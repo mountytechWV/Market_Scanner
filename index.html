@@ -77,7 +77,7 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
 .bd.unv{border-style:dashed}
 .c-KQ,.c-MM,.c-97C,.c-52W{color:var(--yellow)} .c-ON{color:var(--blue)} .c-TML,.c-HV{color:var(--sky)} .c-DB{color:var(--green)}
 .c-SB4,.c-SBW,.c-SB9{color:var(--sb)} .c-PEG{color:var(--white)} .c-ER{color:var(--gray)}
-.c-KELL,.c-KRE,.c-SNORT{color:#ff9f43} .c-KWARN,.c-PSHORT{color:var(--red)}
+.c-KELL,.c-KRE,.c-SNORT,.c-KFOCUS{color:#ff9f43} .c-KWARN,.c-PSHORT{color:var(--red)}
 .c-RSNH{color:#7db3ff} .c-DDS{color:#2dd4bf}
 .bd.fill.c-RSNH{background:#7db3ff}
 .rsd{font:700 9px/1 ui-monospace,Menlo,Consolas,monospace;margin-left:-1px}
@@ -88,7 +88,7 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
 .rsbox{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)}
 .c-EP,.c-VCP,.c-PP{color:var(--yellow)} .c-CWH,.c-FB{color:var(--blue)}
 .bd.fill.c-EP,.bd.fill.c-VCP,.bd.fill.c-PP{background:var(--yellow)} .bd.fill.c-CWH,.bd.fill.c-FB{background:var(--blue)} .bd.fill.c-PSHORT{background:var(--red)}
-.bd.fill.c-KELL,.bd.fill.c-SNORT{background:#ff9f43}
+.bd.fill.c-KELL,.bd.fill.c-SNORT,.bd.fill.c-KFOCUS{background:#ff9f43}
 .st-1{color:var(--gray)} .st-2{color:var(--green)} .st-2C{color:var(--purple)} .st-3{color:var(--blue)} .st-4{color:var(--red)}
 .bd.fill{color:#0b0f14 !important}
 .bd.fill.c-KQ{background:var(--yellow)} .bd.fill.c-DB{background:var(--green)} .bd.fill.c-PEG{background:var(--white)}
@@ -101,6 +101,50 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
 .kv div span{color:var(--muted)}
 .setup{margin-top:6px;font-size:11.5px} .setup .t{font-weight:700}
 .links{display:flex;gap:12px;margin-top:8px;font-size:12px}
+
+/* ---------- Row layout v3: badges on top, big score ---------- */
+.row .head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px}
+.rmain{min-width:0}
+.brow{display:flex;gap:3px;flex-wrap:nowrap;overflow:hidden;min-height:19px}
+.brow .bd,.bd[data-code]{flex:none;cursor:pointer;color:var(--c);border-color:var(--c)}
+.bd.fill{background:var(--c);color:#0b0f14 !important}
+.bd.more{color:var(--muted);border-color:#3a4a5c;cursor:pointer}
+.tline{margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tline b{font-size:15px;letter-spacing:.3px} .tline .chg,.tline .etf{font-size:11.5px;margin-left:6px}
+.row .meta{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.row .meta b{font-weight:700}
+.er{color:#f5c542}
+.bigsc{width:52px;height:52px;border-radius:50%;border:3px solid var(--c);color:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.bigsc b{font:800 18px/1 ui-monospace,Menlo,Consolas,monospace}
+.bigsc small{font-size:8.5px;color:var(--muted);margin-top:2px;letter-spacing:.4px;text-transform:uppercase}
+.wl .bigsc{width:58px;height:58px} .wl .bigsc b{font-size:20px}
+/* key strip */
+.keystrip{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:10px 12px 2px;scrollbar-width:none}
+.keystrip::-webkit-scrollbar{display:none}
+@media(min-width:900px){ .keystrip{flex-wrap:wrap;overflow:visible} }
+.keystrip .kl{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);flex:none;margin-right:2px}
+.kk{flex:none;display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.kk:hover{border-color:#3a4a5c}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.kh{flex:none;margin-left:auto;font-size:11.5px;color:var(--muted);padding-left:10px}
+.keystrip .bd{flex:none;font-size:10.5px;padding:4px 6px}
+/* popup */
+.pop{position:absolute;z-index:45;width:min(380px,92vw);background:#121a23;border:1px solid #33465a;border-radius:12px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.55)}
+.pop[hidden]{display:none}
+@media(max-width:640px){ .pop{position:fixed;left:8px !important;right:8px;bottom:calc(72px + env(safe-area-inset-bottom));top:auto !important;width:auto;max-height:60vh;overflow:auto} }
+.ph{display:flex;align-items:center;gap:8px} .ph b{font-size:14px}
+.px{margin-left:auto;background:none;border:0;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:0 2px}
+.pf{font-size:11.5px;margin-top:2px;font-weight:600}
+.psec{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:10px 0 4px}
+.pl{margin:0;padding-left:18px;font-size:12.5px;line-height:1.55} .pl li{margin-bottom:3px}
+.pst{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+.pnow{font-size:12.5px;line-height:1.5}
+.plist{display:grid;gap:6px;margin-top:8px} .pli{display:flex;align-items:center;gap:8px;font-size:12.5px}
+/* guide */
+.gfam{margin:14px 0} .gfam h3{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 8px}
+.gitems{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.gi{display:flex;gap:10px;align-items:flex-start;background:#121a23;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px}
+.gi .bd{margin-top:1px}
 
 /* ---------- Watchlist ---------- */
 .wl{max-width:760px;margin:0 auto}
@@ -240,6 +284,7 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
 </header>
 
 <div class="wrap" id="msg"></div>
+<div class="wrap keystrip" id="keystrip"></div>
 
 <main class="page">
   <!-- WATCHLIST -->
@@ -339,45 +384,219 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
 
 <div class="modal" id="help">
   <div class="box">
-    <div style="display:flex;align-items:center"><h2 style="margin:0;font-size:18px">Badge guide</h2><span class="grow"></span><button class="iconbtn" id="helpClose">Close</button></div>
-    <div class="legend" style="margin-top:10px">
-      <b>Relative strength</b>: square = RS rank 1-99 with its 4-week change (▲/▼). <b>RSNH</b> RS line (price ÷ SPY) at a 52-week high; filled = it's leading, with price still 3%+ below its own high (IBD's "blue dot" idea) · <b>Rising RS</b> list: RS rank up 15+ points in 4 weeks to 70+ · <b>HOLD</b> strong on down days: on SPY's down days (0.5%+) in the last 25 sessions, the stock gave up 25% or less of the market's drop, RS 70+ and above its 50-day.<br>
-      <b>NEW</b> = new to this scan since the previous scan. Each column lists what dropped off at the bottom.<br>
-      <b>Qullamaggie</b>: <b>KQ</b> flag breakout · <b>EP</b> Episodic Pivot: 10%+ gap on 3X+ volume in the last 5 days, still holding (news or earnings) · <b>PS</b> Parabolic Short: 50%+ run off the 20-day low, 3+ straight up days, 20%+ above the 10 EMA (outlined = still running, filled red = first red day, the crack)<br>
-      <b>Minervini</b>: <b>MM</b> Trend Template · <b>VCP</b> Volatility Contraction Pattern: 2-6 pullbacks that each get smaller, last one 12% or less, volume drying up (filled = breakout on 1.4X volume) · <b>PP</b> Power Play: 100%+ in about 8 weeks, then a flag no deeper than 25%<br>
-      <b>O'Neil</b>: <b>ON</b> CAN SLIM filter · <b>CwH</b> Cup with Handle: 12-40% cup after a 25%+ advance, 5-30 day handle no deeper than 15% in the upper half · <b>FB</b> Flat Base: 5+ weeks within 15% after a 20%+ advance · breakouts need 1.4X (40% above average) volume. Market Pulse is on the Market tab.<br>
-      Chart patterns (VCP, CwH, Flat Base, Power Play) are computer approximations. They catch clear examples but always check the chart.<br>
-      <b>Oliver Kell</b> (Cycle of Price Action, daily chart, extension from the 10 EMA, volume vs. the prior 20 days):
-      <b>WP</b> Wedge Pop: first close back above the 10/20 EMA on 2X+ volume after living below the 20 EMA ·
-      <b>EC</b> EMA Crossback: pullback to the rising 10 EMA on light volume, holding the 20 EMA ·
-      <b>B&amp;B</b> Base n' Break: breakout from a base in an uptrend on 1.5X+ volume (outlined = within 3% of the break) ·
-      <b>RE</b> Reversal Extension: reversal day after being stretched 2.5+ ADRs below the 10 EMA at a new low ·
-      <b>SNORT</b> Bull Snort: up 3%+ (and 1+ ADR) on 2X+ volume, closing near the high (filled = 3X+) ·
-      <b>EXT</b> extended 3+ ADRs above the 10 EMA · <b>EXH</b> Exhaustion Extension (4.5+ ADRs after a 25%+ month, on volume or a gap) · <b>WD</b> Wedge Drop: first close below the 10 and 20 EMA after a run<br>
-      <b>KQ</b> Qullamaggie flag: 30%+ run, tight base near highs riding the 10/20 EMAs, top 10% momentum, ADR 3.5%+<br>
-      <b>MM</b> Minervini Trend Template<br>
-      <b>ON</b> O'Neil: within 15% of high, RS 80+, quarterly EPS growth 25%+ and sales growth 20%+<br>
-      <b>DB</b> Darvas box breakout near 52-week highs (outlined = sitting just under the box top)<br>
-      <b>PEG</b> Power Earnings Gap in the last 15 days: 10%+ gap on 3x volume, still above the gap-day low (dashed = earnings unconfirmed, GAP = not earnings)<br>
-      <b>SB4</b> up 4%+ on higher volume · <b>SBW</b> up 20%+ in 5 days · <b>SB9</b> 9M+ shares on an up day<br>
-      <b>97C</b> top 3% of all liquid stocks on both 1-week and 1-month return<br>
-      <b>TML</b> liquid growth: $100M+/day traded, sales growth 25%+, RS 70+<br>
-      <b>52W</b> new 52-week high in the last 5 sessions · <b>HV1/3/5</b> highest volume in 1, 3 or 5 years · <b>ER-n</b> earnings in n days<br>
-      <b>Stage</b> Weinstein stage vs. the 30-week MA: <b>1A/1B</b> basing, <b>2A</b> early, <b>2B</b> mature, <b>2C</b> extended advance, <b>3A/3B</b> topping, <b>4A/4B</b> declining<br>
-      <b>Filled</b> KQ / DB / PEG = triggered today. <b>Square</b> RS rank 1-99. <b>Circle</b> Setup score 1-99 (RS, closeness to pivot, tightening).<br>
-      <b>Second line</b> market cap · 1-week % · ADR %. Sector ETF in green or red = its move that day.<br>
-      <b>Groups</b> industry Score = average of its Week and Month rank among all industries. ★ = stock is in today's scans.<br><br>
-      Not financial advice. Always check the chart.
-    </div>
+    <div style="display:flex;align-items:center"><h2 style="margin:0;font-size:18px">Badge key</h2><span class="grow"></span><button class="iconbtn" id="helpClose">Close</button></div>
+    <div id="guideBody" style="margin-top:6px"></div>
   </div>
 </div>
+<div class="pop" id="pop" hidden></div>
 <div class="toast" id="toast"></div>
 
 <script>
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const SCAN_COLORS = {RSNH:"#7db3ff",RSUP:"#7db3ff",DDS:"#2dd4bf",EP:"#f5c542",PSHORT:"#ff6b6b",VCP:"#f5c542",PP:"#f5c542",CWH:"#4c7dff",FB:"#4c7dff",KELL:"#ff9f43",KRE:"#ffbe7a",KWARN:"#ff6b6b",SNORT:"#ff9f43",WL:"#e6edf3",KQ:"#f5c542",MM:"#f5c542",ON:"#4c7dff",DB:"#3ddc84",PEG:"#e6edf3",SB4:"#5fd3a5",SBW:"#5fd3a5",SB9:"#5fd3a5","97C":"#f5c542",TML:"#6cc7ff","52W":"#f5c542",HV:"#6cc7ff"};
-const BADGE_ORDER = ["PSHORT","KWARN","EP","PEG","VCP","PP","CWH","FB","RSNH","DDS","KELL","KRE","SNORT","KQ","MM","ON","TML","SB9","SBW","SB4","97C","HV","52W","DB"];
+/* ---------- Badge families (one color per trader) + definitions ---------- */
+const FAMILIES = [
+  {id:"short", name:"Short signals", color:"#ff5c5c", codes:["PSHORT","KWARN"]},
+  {id:"kq",    name:"Qullamaggie",   color:"#f2b84b", codes:["KQ","EP"]},
+  {id:"mm",    name:"Minervini",     color:"#e9e46b", codes:["MM","VCP","PP"]},
+  {id:"on",    name:"O'Neil / IBD",  color:"#5b8cff", codes:["ON","CWH","FB","PEG"]},
+  {id:"kell",  name:"Oliver Kell",   color:"#ff8f4d", codes:["KFOCUS","KELL","KRE","SNORT"]},
+  {id:"rs",    name:"Relative strength", color:"#b38cff", codes:["RSNH","DDS","97C"]},
+  {id:"sb",    name:"Stockbee",      color:"#4fd1a5", codes:["SB4","SBW","SB9"]},
+  {id:"db",    name:"Darvas",        color:"#45d36b", codes:["DB"]},
+  {id:"mom",   name:"Momentum",      color:"#5cc8ff", codes:["TML","52W","HV"]},
+];
+const FAM_OF = {}; FAMILIES.forEach(f => f.codes.forEach(c => FAM_OF[c] = f));
+const colorOf = code => (FAM_OF[code] || {color:"#e6edf3"}).color;
+const BADGE_ORDER = FAMILIES.flatMap(f => f.codes);
+const SCAN_COLORS = new Proxy({}, {get: (_, code) => code === "WL" ? "#e6edf3" : code === "RSUP" ? colorOf("RSNH") : colorOf(code)});
+const OUTLINE_FILL = "Outlined = setting up or holding. Filled = triggered today.";
+
+const BADGE_INFO = {
+  KQ:  {name:"Qullamaggie flag breakout", short:"Tight flag after a big run, riding the 10/20 EMAs", how:[
+        "Top 10% of all liquid stocks on 1, 3 or 6-month return, and ADR (average daily range) of 3.5% or more.",
+        "Ran up 30%+ from a low into a high within the last ~3 months.",
+        "Then based for 3–40 days without giving back more than 25% of that high.",
+        "Price above the 20 EMA, the 10 EMA above the 20 EMA, and price above the 50-day."],
+        states:"Outlined = within 10% (or 2.5 ADRs) below the base high. Filled = closed above the base high today."},
+  EP:  {name:"Episodic Pivot", short:"10%+ gap on huge volume (news or earnings)", how:[
+        "Gapped up 10%+ (open vs. prior close) within the last 5 trading days.",
+        "Gap-day volume at least 3x the 50-day average.",
+        "Still trading above the gap-day low.",
+        "Checked against earnings dates to label it earnings or news. \"Quiet before\" = less than +20% in the 3 months before the gap."],
+        states:"Filled = gapped today."},
+  PSHORT:{name:"Parabolic Short", short:"Huge, fast run that's starting to crack", how:[
+        "Up 50%+ from its 20-day low.",
+        "3 or more higher closes in a row.",
+        "Peak at least 20% above the 10 EMA."],
+        states:"Outlined = still running (watch it). Filled red = the first red day after the run (closed below its open and below yesterday), the crack Qullamaggie shorts."},
+  MM:  {name:"Minervini Trend Template", short:"Stock is in a confirmed Stage 2 uptrend", how:[
+        "Price $12+ (Minervini never buys under $12).",
+        "Price above the 50, 150 and 200-day moving averages, stacked 50 > 150 > 200.",
+        "200-day rising over the past month.",
+        "At least 30% above the 52-week low and within 25% of the 52-week high.",
+        "RS rank 70 or higher."]},
+  VCP: {name:"Volatility Contraction Pattern", short:"Pullbacks shrink, volume dries up", how:[
+        "Price $12+.",
+        "Uptrend: price above the 50-day, 50-day above the 150-day, 150-day rising.",
+        "A base 15–65 days long that starts at its high.",
+        "Swings bigger than about 1 ADR are measured: 2–6 pullbacks, each smaller than the one before (e.g. 21% → 11% → 6%).",
+        "First pullback 40% or less, last one 12% or less and no more than half the first.",
+        "Volume drying up: last 5 days under 80% of the 50-day average."],
+        states:"Outlined = within 5% below the pivot (last swing high). Filled = closed above the pivot on 1.4x+ average volume."},
+  PP:  {name:"Power Play", short:"Doubled in ~8 weeks, then a tight flag", how:[
+        "Price $12+.",
+        "Up 100%+ from a low into a high within about 40 trading days.",
+        "Then a flag of 3–30 days no deeper than 25% from that high."],
+        states:"Outlined = within 10% of the flag high. Filled = closed above it."},
+  ON:  {name:"O'Neil CAN SLIM filter", short:"Strong earnings and sales near highs", how:[
+        "Price $15+ (O'Neil's rule: avoid cheap stocks).",
+        "Within 15% of the 52-week high and above the 50-day.",
+        "RS rank 80 or higher.",
+        "Latest quarter EPS growth 25%+ and sales growth 20%+ vs. a year ago (from Yahoo)."]},
+  CWH: {name:"Cup with Handle", short:"Rounded base plus a short shallow handle", how:[
+        "Price $15+.",
+        "Follows a 25%+ advance.",
+        "Cup 12–40% deep: at least 10 days down and 10 days back up, recovering to within 10% of the left-side high.",
+        "Handle of 5–30 days, no deeper than 15%, staying in the upper half of the cup.",
+        "Breakout volume must be 1.4x+ the 50-day average (O'Neil's 40% rule)."],
+        states:"Outlined = within 5% below the handle high. Filled = closed above it on 1.4x+ volume."},
+  FB:  {name:"Flat Base", short:"5+ weeks moving sideways within 15%", how:[
+        "Price $15+.",
+        "At least 25 trading days (5 weeks) where the whole range stays within 15%.",
+        "Came after a 20%+ advance, and price is above the 50-day."],
+        states:"Outlined = within 5% of the base high. Filled = closed above it on 1.4x+ volume."},
+  PEG: {name:"Power Earnings Gap", short:"Big earnings gap that's still holding", how:[
+        "Price $15+.",
+        "Gapped up 10%+ on 3x+ the 50-day average volume within the last 15 days.",
+        "Closed in the upper half of the gap day's range.",
+        "Still above the gap-day low.",
+        "Checked against earnings dates: solid = earnings confirmed, dashed = unconfirmed, GAP = not an earnings gap."],
+        states:"Filled = gapped today."},
+  KFOCUS:{name:"Kell Focus 12", short:"The 12 best Kell buy setups today, ranked", how:[
+        "Starts from every Kell buy setup (Wedge Pop, EMA Crossback, Base n' Break).",
+        "Focus score = RS rank 35% + industry group score from the Groups tab 25% + tightness 20% + closeness to the trigger 20%.",
+        "Closeness: within 0 ADRs of the trigger scores 100, 3+ ADRs away scores 0. Triggers: WP = the prior 5-day high, EC = today's high, B&B = the base high.",
+        "Earnings in the next 5 days takes 30 points off, pushing the stock down the list.",
+        "Only the top 12 get the badge. The number on it is the rank (KF1 is the best)."],
+        states:"Filled = the setup triggered today (Wedge Pop or a Base n' Break breakout). Outlined = still setting up."},
+  "KELL:WP":{name:"Kell Wedge Pop", short:"First push back above the 10/20 EMAs on volume", how:[
+        "Leaders only: price $50+, $50M+ average daily dollar volume, RS 85+.",
+        "At least 6 of the prior 10 closes were below the 20 EMA.",
+        "Today closed above both the 10 and 20 EMA.",
+        "Volume at least 2x the prior 20-day average.",
+        "Closed in the upper half of the day and above the last 5 days' highs."]},
+  "KELL:EC":{name:"Kell EMA Crossback", short:"Pullback to the rising 10 EMA on light volume", how:[
+        "Leaders only: price $50+, $50M+ average daily dollar volume, RS 85+.",
+        "Uptrend: 10 EMA > 20 EMA > 50-day, with the 50-day and 20 EMA rising.",
+        "In the last 3 days the low touched the 10 EMA (within 0.5%), and the close held the 20 EMA.",
+        "Pullback volume below the 20-day average.",
+        "The stock had run at least 2 ADRs above the 10 EMA in the weeks before."]},
+  "KELL:BB":{name:"Kell Base n' Break", short:"Breakout from a base in an uptrend", how:[
+        "Uptrend: 10 EMA > 20 EMA > 50-day, 50-day rising.",
+        "Leaders only: price $50+, $50M+ average daily dollar volume, RS 85+.",
+        "A base at least 10 days old (counted from its high, looking back up to 25 days) and no more than 15% deep.",
+        "The range is tightening: the last 5 days' range is under 80% of the range early in the base."],
+        states:"Outlined = within 3% below the base high. Filled = closed above it on 1.5x+ volume."},
+  KRE: {name:"Kell Reversal Extension", short:"Snap-back after being stretched far below the 10 EMA", how:[
+        "Price $50+ and $50M+ average daily dollar volume (no RS minimum, since these are beaten-down stocks).",
+        "A 50-day low within the last 3 days, where the close was 2.5+ ADRs below the 10 EMA.",
+        "The 20 EMA is falling.",
+        "Today closed up, above yesterday's high, in the top 40% of its range, and still below the 20 EMA.",
+        "Aggressive, counter-trend entry."]},
+  SNORT:{name:"Bull Snort", short:"Big up day on 2x+ volume, closing near the high", how:[
+        "Leaders only: price $50+, $50M+ average daily dollar volume, RS 85+.",
+        "Up at least 3% and at least 1 ADR today.",
+        "Volume at least 2x the prior 20-day average.",
+        "Closed in the top 30% of the day's range."],
+        states:"Filled = volume 3x or more."},
+  "KWARN:EXT":{name:"Kell Extended", short:"Too far above the 10 EMA to chase", how:[
+        "Close is 3+ ADRs above the 10 EMA.",
+        "The 20 EMA is rising (still an uptrend, just stretched)."]},
+  "KWARN:EXH":{name:"Kell Exhaustion Extension", short:"Climactic stretch: Kell's sell / trim signal", how:[
+        "Close is 4.5+ ADRs above the 10 EMA.",
+        "Up 25%+ over the past month.",
+        "On 2x+ volume or a gap up of at least 1 ADR."]},
+  "KWARN:WD":{name:"Kell Wedge Drop", short:"First close below the 10 and 20 EMA after a run", how:[
+        "At least 8 of the prior 10 closes were above the 20 EMA, and the 20 EMA rose over the past 10 days.",
+        "Today is the first close below both the 10 and 20 EMA."]},
+  RSNH:{name:"RS Line New High", short:"Stock vs. SPY at a 52-week high", how:[
+        "RS line = the stock's price ÷ SPY's price.",
+        "The RS line is at its highest level of the past 52 weeks."],
+        states:"Filled = the RS line is leading: price itself is still 3%+ below its own 52-week high (IBD's \"blue dot\" idea)."},
+  DDS: {name:"Strong on down days (HOLD)", short:"Held up when the market fell", how:[
+        "Looks at the last 25 sessions, on days SPY fell 0.5% or more (needs at least 3 such days).",
+        "Adds up the stock's moves on those days and compares with SPY's total drop.",
+        "The stock gave up 25% or less of SPY's drop (a negative number means it actually rose).",
+        "RS rank 70+ and price above the 50-day."]},
+  "97C":{name:"97 Club", short:"Top 3% on both week and month performance", how:[
+        "1-week return in the top 3% of all liquid stocks.",
+        "1-month return in the top 3% as well."]},
+  SB4: {name:"Stockbee 4% gainer", short:"Momentum burst day", how:["Up 4% or more today.","Volume higher than yesterday, at least 100,000 shares."]},
+  SBW: {name:"Stockbee 20% weekly", short:"Up 20%+ in 5 days", how:["Up 20% or more over the last 5 trading days."]},
+  SB9: {name:"Stockbee 9M mover", short:"9 million+ shares on an up day", how:["9,000,000 or more shares traded today, and closed up."]},
+  DB:  {name:"Darvas box", short:"Breakout from a box near 52-week highs", how:[
+        "Box top = a high that isn't exceeded for the next 3 days. Box bottom = a low that isn't undercut for 3 days.",
+        "Box top within 10% of the 52-week high, and the box no taller than 25%."],
+        states:"Outlined = within 3% below the box top. Filled = closed above the top within the last 3 days on 1.5x+ the 50-day volume."},
+  TML: {name:"Liquid growth", short:"Heavily traded, fast-growing leader", how:[
+        "Average daily dollar volume (20 days) of $100M or more.",
+        "Latest quarter sales growth 25%+ vs. a year ago.",
+        "RS rank 70+ and above the 50-day."]},
+  "52W":{name:"52-week high", short:"New high in the last 5 sessions", how:["Made a new 52-week high within the last 5 trading days."]},
+  HV:  {name:"Highest volume", short:"Record volume: 1, 3 or 5 years", how:["Today's volume is the highest in 1 year (HV1), 3 years (HV3) or 5 years (HV5)."]},
+};
+const BADGE_WHAT = {
+  KQ: "Kristjan Kullamägi's (Qullamaggie) main breakout setup. A top momentum stock makes a big move, then rests in a tight, orderly flag while its short moving averages catch up. The buy is the break above the flag's high.",
+  EP: "Qullamaggie's Episodic Pivot: a stock gaps up hard on a big surprise (earnings, news, a new product) with huge volume. The best ones were ignored for months before the gap. The idea is that the surprise starts a new trend.",
+  PSHORT: "Qullamaggie's Parabolic Short: a stock that has gone nearly straight up for days. These runs usually end with a sharp reversal, and the short entry comes when it finally cracks.",
+  MM: "Mark Minervini's Trend Template, the checklist he uses to decide whether a stock is in a healthy Stage 2 uptrend. It isn't a buy signal by itself; it's the list he picks setups from.",
+  VCP: "Minervini's Volatility Contraction Pattern: a base where each pullback is smaller than the last and volume dries up. Sellers are running out, so the buy is a breakout through the pivot on rising volume.",
+  PP: "Minervini's Power Play, also called a high tight flag: a stock roughly doubles in about two months, then barely pulls back. It's one of the most explosive setups but also rare.",
+  ON: "William O'Neil's CAN SLIM screen: strong recent earnings and sales growth, top relative strength, and trading near its highs. It flags the kind of company O'Neil looked for before checking the chart pattern.",
+  CWH: "O'Neil's best-known base: a rounded, U-shaped correction that recovers near its old high, followed by a small, quiet pullback (the handle). The buy is the break above the handle's high on strong volume.",
+  FB: "O'Neil's Flat Base: a stock that has already moved up rests sideways in a tight range for at least five weeks. It often forms after a breakout from a deeper base.",
+  PEG: "Power Earnings Gap: a big gap up on earnings with heavy volume that the stock keeps holding. A sign institutions are buying after the news (a Gil Morales and Chris Kacher term from the O'Neil school).",
+  KFOCUS: "A short list in the spirit of how Kell actually trades: a handful of the strongest names, not dozens. It takes every Kell buy setup and keeps the best 12, favoring top RS stocks in strong industry groups that are tight and close to their trigger.",
+  "KELL:WP": "Oliver Kell's Wedge Pop: after drifting below its moving averages, the stock pops back above the 10 and 20 EMA on strong volume. It's often the first buy point of a new uptrend in his Cycle of Price Action.",
+  "KELL:EC": "Oliver Kell's EMA Crossback: in an uptrend, the stock pulls back quietly to its rising 10 EMA and holds. A lower-risk add or entry point in an existing trend.",
+  "KELL:BB": "Oliver Kell's Base n' Break: the stock pauses in a base during its uptrend, then breaks out of it on volume. A continuation buy.",
+  KRE: "Oliver Kell's Reversal Extension: a stock that's been stretched far below its averages snaps back with a strong reversal day. An early, aggressive, counter-trend entry.",
+  SNORT: "Oliver Kell's Bull Snort: a strong up day on heavy volume that closes near its high. It shows big buyers stepping in.",
+  "KWARN:EXT": "Kell's warning that a stock is stretched too far above its 10 EMA. Not a sell by itself, but a poor spot to buy; it usually needs to rest first.",
+  "KWARN:EXH": "Kell's Exhaustion Extension: a climactic, overextended run that often marks a short-term top. His signal to sell or trim into strength.",
+  "KWARN:WD": "Kell's Wedge Drop: after a run, the stock loses both its 10 and 20 EMA. It often marks the end of that leg up and is a warning to exit or a possible short.",
+  RSNH: "The RS line compares a stock with the S&P 500 (SPY). A new high means it's beating the market more than at any point in the past year. When the RS line hits a new high before the price does, it's a classic sign of a future leader.",
+  DDS: "Shows stocks that held up while the market was falling. Stocks that refuse to go down on the market's bad days are often the next leaders when the market turns up.",
+  "97C": "The 97 Club: stocks in the top 3% of the whole market for both the past week and the past month. Short-term performance leaders.",
+  SB4: "Pradeep Bonde's (Stockbee) momentum burst scan: a 4%+ up day on rising volume, often the start of a short, fast move.",
+  SBW: "Stockbee's weekly momentum scan: stocks up 20% or more in a week, showing strong short-term demand.",
+  SB9: "Stockbee's 9M mover: an up day on 9 million+ shares, showing heavy interest from big money.",
+  DB: "Nicolas Darvas's box method: he drew boxes around a stock's trading range near new highs and bought when it broke above the top of the box.",
+  TML: "Liquid growth: heavily traded companies with fast sales growth and strong relative strength, the type of names big funds can build positions in.",
+  "52W": "The stock made a new 52-week high in the past week. Stocks at new highs have no overhead supply from trapped buyers.",
+  HV: "Today's volume was the highest in one, three or five years. Record volume often marks a major turning point or the start of a big move.",
+};
+const NUMBER_INFO = [
+  ["Setup score (big circle)", "1-99. RS rank 45%, how close price is to the setup's pivot in ADRs 35%, and volatility tightening (5-day vs. 20-day range) 20%. Built for long setups."],
+  ["RS rank", "1-99 vs. all liquid stocks: last 3 months weighted 40%, then 6, 9 and 12 months 20% each. ▲/▼ = change over 4 weeks."],
+  ["Stage", "Weinstein stage vs. the 30-week (150-day) average: 1A/1B basing, 2A early / 2B mature / 2C extended advance, 3A/3B topping, 4A/4B declining."],
+  ["ER", "Earnings in this many calendar days."],
+  ["SI · DTC", "Short interest as % of float, and days to cover (shown on short-side lists)."],
+  ["NEW", "New to this scan since the previous scan. Each column lists what dropped off at the bottom."],
+];
+const infoKey = (code, b) => (code === "KELL" || code === "KWARN") && b && b.phase ? `${code}:${b.phase}` : code;
+function badgeLabel(code, b){
+  if(code === "KELL") return {WP:"WP",EC:"EC",BB:"B&amp;B"}[b.phase] || "KELL";
+  if(code === "KWARN") return b.phase || "WARN";
+  if(code === "KFOCUS") return b.rank ? "KF" + b.rank : "KF";
+  return {KRE:"RE", DDS:"HOLD", PSHORT:"PS", CWH:"CwH"}[code] || (code === "HV" ? "HV" + (b.years || 1) : code === "PEG" && b.earnings === false ? "GAP" : code);
+}
+function badgeChip(code, b, ticker){
+  const fill = b.state === "breakout" ? " fill" : "", unv = code === "PEG" && b.earnings !== true && b.earnings !== false ? " unv" : "";
+  const info = BADGE_INFO[infoKey(code, b)] || {name:code};
+  return `<span class="bd${fill}${unv}" style="--c:${colorOf(code)}" data-code="${code}" data-t="${esc(ticker||"")}" title="${esc(info.name)}: click for details">${badgeLabel(code, b)}</span>`;
+}
 const TRADERS = [
   {id:"all", name:"All scans", list:true, color:"#e6edf3", codes:null, blurb:"Every scan side by side. Pick a trader on the left to focus."},
   {id:"wl", name:"Top Watchlist", list:true, color:"#e6edf3", codes:["WL"], blurb:"The 25 highest Setup scores across every long setup (shorts left out)."},
@@ -386,12 +605,13 @@ const TRADERS = [
   {id:"kq", name:"Qullamaggie", color:"#f5c542", codes:["KQ","EP","PSHORT"], blurb:"Kristjan Kullamägi: breakouts from tight flags after big moves, Episodic Pivots on big news or earnings gaps, and Parabolic Shorts."},
   {id:"mm", name:"Minervini", color:"#f5c542", codes:["MM","VCP","PP"], blurb:"Mark Minervini: the Trend Template filter, Volatility Contraction Patterns and Power Plays."},
   {id:"on", name:"O'Neil / IBD", color:"#4c7dff", codes:["ON","CWH","FB","PEG"], blurb:"William O'Neil: CAN SLIM stock filter, Cup with Handle and Flat Base patterns, and Power Earnings Gaps. Market direction (Follow-Through Days) is on the Market tab."},
-  {id:"kell", name:"Oliver Kell", color:"#ff9f43", codes:["KELL","KRE","KWARN","SNORT"], blurb:"Oliver Kell's Cycle of Price Action: Reversal Extension, Wedge Pop, EMA Crossback, Base n' Break, then Exhaustion and Wedge Drop warnings."},
+  {id:"kell", name:"Oliver Kell", color:"#ff9f43", codes:["KFOCUS","KELL","KRE","KWARN","SNORT"], blurb:"Oliver Kell's Cycle of Price Action. Focus 12 is the short list to actually watch. All Kell lists are $50+ stocks trading $50M+ a day; buy setups also need RS 85+."},
   {id:"sb", name:"Stockbee", color:"#5fd3a5", codes:["SB4","SBW","SB9"], blurb:"Pradeep Bonde's momentum burst scans."},
   {id:"db", name:"Darvas", color:"#3ddc84", codes:["DB"], blurb:"Nicolas Darvas box breakouts near 52-week highs (outlined = sitting just under the box top)."},
   {id:"mom", name:"Momentum lists", color:"#6cc7ff", codes:["TML","52W","HV"], blurb:"General leadership lists: liquid growth, new highs and record volume."},
 ];
 const SHORT_CODES = ["PSHORT","KWARN"];
+TRADERS.forEach(t => { const f = FAMILIES.find(x => x.id === t.id); if(f) t.color = f.color; });
 const SECTOR_COLORS = ["#5aa9ff","#4fd1c5","#f5c542","#ff7a59","#c792ea","#3ddc84","#ff5c8a","#9aa5ff","#e0a96d","#7fd3ff","#b5e853"];
 const touch = window.matchMedia("(hover:none)").matches;
 const state = { data:null, view:"watchlist", trader:"all", scan:null, sort:"score", q:"", layout:"grid" };
@@ -464,35 +684,10 @@ async function load(date){
 
 /* ---------- Shared row rendering ---------- */
 function badgeList(s, skip){
-  const out = [];
-  if(s.erDays != null) out.push(`<span class="bd c-ER" title="Earnings in ${s.erDays} days">ER-${s.erDays}</span>`);
-  BADGE_ORDER.forEach(k => {
-    const b = s.badges[k]; if(!b || (k === skip && !["KELL","KWARN"].includes(k))) return;
-    let label = k, cls = `bd c-${k}`, tip = k;
-    if(["KQ","DB","PEG","KELL","SNORT","EP","PSHORT","VCP","PP","CWH","FB","RSNH"].includes(k) && b.state === "breakout") cls += " fill";
-    if(k === "RSNH") tip = b.lead ? `RS line at a new high while price is ${Math.abs(b.priceFromHigh)}% below its high (leading)` : "RS line at a 52-week high";
-    if(k === "DDS"){ label = "HOLD"; tip = `Held up on ${b.days} market down days (captured ${b.capture}% of SPY's drop)`; }
-    if(k === "PSHORT"){ label = "PS"; tip = b.state === "breakout" ? "Parabolic Short: first red day (the crack)" : `Parabolic run, ${b.upDays} up days`; }
-    if(k === "CWH"){ label = "CwH"; tip = "Cup with Handle" + (b.state === "setup" ? ", near the pivot" : " breakout"); }
-    if(k === "EP"){ tip = `Episodic Pivot ${b.date}`; if(b.earnings === true) tip += " (earnings)"; else if(b.earnings === false) tip += " (news)"; }
-    if(k === "VCP") tip = "VCP " + (b.contractions || []).join(" → ") + "%";
-    if(k === "PP") tip = "Power Play";
-    if(k === "FB") tip = "Flat Base";
-    if(k === "KELL"){ label = {WP:"WP",EC:"EC",BB:"B&amp;B"}[b.phase] || "KELL"; tip = {WP:"Kell Wedge Pop",EC:"Kell EMA Crossback",BB:b.state==="setup"?"Kell base, near the break":"Kell Base n' Break"}[b.phase]; }
-    if(k === "KRE"){ label = "RE"; tip = "Kell Reversal Extension"; }
-    if(k === "KWARN"){ label = b.phase; tip = {EXT:"Extended from the 10 EMA",EXH:"Exhaustion Extension",WD:"Wedge Drop"}[b.phase]; }
-    if(k === "SNORT"){ tip = `Bull Snort ${b.rv}x volume`; }
-    if(k === "PEG"){ if(b.earnings === false) label = "GAP"; else if(b.earnings !== true) cls += " unv"; tip = `Gap ${b.date}`; }
-    if(k === "HV"){ label = "HV" + (b.years || 1); tip = `Highest volume in ${b.years || 1} yr`; }
-    if(k === "DB") tip = b.state === "setup" ? "Darvas: in box" : "Darvas breakout";
-    if(k === "KQ") tip = "KQ " + b.state;
-    out.push(`<span class="${cls}" title="${esc(tip)}">${label}</span>`);
-  });
-  out.push(`<span class="rs" style="color:${rsColor(s.rs)};border-color:${rsColor(s.rs)}" title="RS rank${s.rs20!=null?` · 4 weeks ago ${s.rs20} · 1 week ago ${s.rs5}`:""}">${s.rs}</span>`);
-  const d20 = s.rs20 != null ? s.rs - s.rs20 : 0;
-  if(Math.abs(d20) >= 5) out.push(`<span class="rsd ${d20>0?"up":"dn"}" title="RS rank change over 4 weeks">${d20>0?"▲":"▼"}${Math.abs(d20)}</span>`);
-  if(s.stage && s.stage.stage) out.push(`<span class="bd ${stCls(s.stage.stage)}" title="Weinstein stage ${s.stage.stage}, ${s.stage.ext}% vs 30-wk MA">${s.stage.stage}</span>`);
-  return out.join("");
+  const codes = BADGE_ORDER.filter(k => s.badges[k] && !(k === skip && !["KELL","KWARN"].includes(k)));
+  const rank = k => (k === skip ? 0 : 2) + (s.badges[k].state === "breakout" ? 0 : 1);
+  codes.sort((a, b) => rank(a) - rank(b) || BADGE_ORDER.indexOf(a) - BADGE_ORDER.indexOf(b));
+  return codes.map(k => badgeChip(k, s.badges[k], s.ticker)).join("");
 }
 
 function spark(s){
@@ -524,19 +719,21 @@ function rsBlock(s){
   if(s.shortFloat != null || s.shortRatio != null) L.push(`<div class="setup"><span class="t" style="color:#ff6b6b">Short interest</span> · ${s.shortFloat != null ? s.shortFloat + "% of float" : "–"} · ${s.shortRatio != null ? s.shortRatio + " days to cover" : "–"}${s.shortFloat >= 20 ? " (crowded, squeeze risk)" : ""}</div>`);
   return L.length || s.rsLine ? `<div class="rsbox">${rsSpark(s)}${s.rsLine ? `<div class="sub">RS line (price ÷ SPY), last 60 days</div>` : ""}${L.join("")}</div>` : "";
 }
-function details(s){
-  const b = s.badges, L = [];
-  const line = (k, title, body) => L.push(`<div class="setup"><span class="t c-${k}">${title}</span> · ${body}</div>`);
+function detailParts(s){
+  const b = s.badges, P = {};
+  const line = (k, title, body) => { P[k] = {title, body}; };
   if(b.EP) line("EP", "Episodic Pivot", `${b.EP.date}: +${fmt(b.EP.gapPct,1)}% gap on ${fmt(b.EP.rv,1)}x volume${b.EP.earnings===true?" (earnings)":b.EP.earnings===false?" (news, not earnings)":""}, ${b.EP.neglected?"after a quiet stretch (":"after a "}${sign(b.EP.priorMove)} 3-month move${b.EP.neglected?")":""}, holding above the $${fmt(b.EP.gapLow)} gap-day low`);
   if(b.PSHORT) line("PSHORT", b.PSHORT.state==="breakout"?"Parabolic Short: the crack":"Parabolic run (watch)", `+${fmt(b.PSHORT.run,0)}% off the 20-day low, ${b.PSHORT.upDays} up days, peak ${fmt(b.PSHORT.ext10,1)}% above the 10 EMA ($${fmt(b.PSHORT.peak)})${b.PSHORT.state==="breakout"?". First red day after the run":""}`);
   if(b.VCP) line("VCP", b.VCP.state==="breakout"?"VCP breakout":"VCP, near the pivot", `pullbacks ${(b.VCP.contractions||[]).join("% → ")}% over ${b.VCP.baseBars} days, pivot $${fmt(b.VCP.pivot)}${b.VCP.dryUp?", volume drying up":""}${b.VCP.state==="breakout"?`, ${fmt(b.VCP.rv,1)}x volume`:""}`);
   if(b.PP) line("PP", "Power Play", `+${fmt(b.PP.move,0)}% run, then a ${b.PP.flagBars}-day flag ${fmt(b.PP.depth,1)}% deep, pivot $${fmt(b.PP.pivot)} (${sign(b.PP.distPct)})`);
   if(b.CWH) line("CWH", b.CWH.state==="breakout"?"Cup with Handle breakout":"Cup with Handle", `${b.CWH.cupWeeks}-week cup ${fmt(b.CWH.cupDepth,1)}% deep, ${b.CWH.handleDays}-day handle ${fmt(b.CWH.handleDepth,1)}% deep${b.CWH.handleDry?" on lighter volume":""}, pivot $${fmt(b.CWH.pivot)} (${sign(b.CWH.distPct)})`);
   if(b.FB) line("FB", b.FB.state==="breakout"?"Flat Base breakout":"Flat Base", `${fmt(b.FB.weeks,1)} weeks within ${fmt(b.FB.range,1)}% after a +${fmt(b.FB.priorAdv,0)}% advance, pivot $${fmt(b.FB.pivot)} (${sign(b.FB.distPct)})`);
+  if(b.KFOCUS){ const f = b.KFOCUS;
+    line("KFOCUS", `Kell Focus #${f.rank}`, `focus score ${f.focus} (group ${f.group}, ${f.prox}% to trigger${f.trigger?` $${fmt(f.trigger)}`:""})${f.erSoon?". Earnings within 5 days, ranked lower":""}`); }
   if(b.KELL){ const k = b.KELL;
     if(k.phase==="WP") line("KELL", "Wedge Pop", `first push back above the 10/20 EMA on ${fmt(k.rv,1)}x volume after ${k.barsBelow} of 10 closes below the 20 EMA${k.tight?", tight wedge":""}`);
     if(k.phase==="EC") line("KELL", "EMA Crossback", `pulled back to the rising 10 EMA ($${fmt(k.ema10)}) and held the 20 EMA ($${fmt(k.ema20)}) on ${fmt(k.pullbackVol)}x avg volume`);
-    if(k.phase==="BB") line("KELL", k.state==="setup"?"Base, near the break":"Base n' Break", `base high $${fmt(k.baseHigh)}, ${fmt(k.baseDepth,1)}% deep${k.state==="setup"?`, ${fmt(k.distPct)}% below the break`:`, broke out on ${fmt(k.rv,1)}x volume`}`); }
+    if(k.phase==="BB") line("KELL", k.state==="setup"?"Base, near the break":"Base n' Break", `${k.baseDays?k.baseDays+"-day base, ":""}high $${fmt(k.baseHigh)}, ${fmt(k.baseDepth,1)}% deep${k.state==="setup"?`, ${fmt(k.distPct)}% below the break`:`, broke out on ${fmt(k.rv,1)}x volume`}`); }
   if(b.KRE) line("KRE", "Reversal Extension", `reversal day after closing ${fmt(b.KRE.stretchAdr,1)} ADRs below the 10 EMA at the $${fmt(b.KRE.low)} low. Aggressive, counter-trend entry`);
   if(b.SNORT) line("SNORT", "Bull Snort", `+${fmt(b.SNORT.chg,1)}% on ${fmt(b.SNORT.rv,1)}x relative volume${b.SNORT.rv>=3?" (strong)":""}`);
   if(b.KWARN){ const w = b.KWARN;
@@ -555,20 +752,38 @@ function details(s){
   if(b["97C"]) line("97C", "97 Club", `percentile week ${b["97C"].p1w} / month ${b["97C"].p1m}`);
   if(b["52W"]) line("52W", "52-week high", `$${fmt(b["52W"].high)} set ${b["52W"].daysAgo?b["52W"].daysAgo+"d ago":"today"}`);
   if(b.HV) line("HV", `HV${b.HV.years||1}`, `${fmt(b.HV.volM,1)}M shares, most in ${b.HV.years||1} yr`);
-  return L.join("");
+  if(b.RSNH) line("RSNH", "RS line new high", b.RSNH.lead ? `RS line at a 52-week high while price is still ${Math.abs(b.RSNH.priceFromHigh)}% below its own high` : `RS line and price both at or near 52-week highs`);
+  if(b.DDS) line("DDS", "Held up on down days", `${b.DDS.days} SPY down days in 25 sessions (SPY ${b.DDS.spySum}%): stock ${b.DDS.stockSum>=0?"+":""}${b.DDS.stockSum}%, up on ${b.DDS.upDays}, captured ${b.DDS.capture}% of the drop`);
+  return P;
+}
+function details(s){
+  const P = detailParts(s);
+  return BADGE_ORDER.filter(k => P[k]).map(k => `<div class="setup"><span class="t" style="color:${colorOf(k)}">${P[k].title}</span> · ${P[k].body}</div>`).join("");
 }
 
 function rowHTML(s, skip){
   const isNew = skip && skip !== "WL" ? (s.newIn || []).includes(skip) : s.isNew;
-  const shortMeta = (skip === "PSHORT" || skip === "KWARN") && s.shortFloat != null ? ` · SI ${s.shortFloat}%${s.shortRatio!=null?` · DTC ${s.shortRatio}`:""}` : "";
+  const up = s.chg >= 0, cls = up ? "up" : "dn";
   const etf = s.sectorEtf ? `<span class="etf ${s.sectorEtf.chg<0?"dn":"up"}" title="${esc(s.sector)} ETF ${s.sectorEtf.chg!=null?sign(s.sectorEtf.chg):""}">${s.sectorEtf.sym}</span>` : "";
-  const meta = [mcapTxt(s.marketCap), s.weekChg!=null ? `<span class="${s.weekChg<0?"dn":"up"}">${sign(s.weekChg)}</span>` : "", `${fmt(s.adr,1)}%`].filter(Boolean).join(" · ");
-  return `<div class="row ${s.chg<0?"down":""}">
+  const d20 = s.rs20 != null ? s.rs - s.rs20 : 0;
+  const st = s.stage && s.stage.stage;
+  const meta = [
+    mcapTxt(s.marketCap),
+    s.weekChg != null ? `1W <span class="${s.weekChg<0?"dn":"up"}">${sign(s.weekChg)}</span>` : "",
+    `ADR ${fmt(s.adr,1)}%`,
+    `<span title="RS rank${s.rs20!=null?` · 4 weeks ago ${s.rs20} · 1 week ago ${s.rs5}`:""}">RS <b style="color:${rsColor(s.rs)}">${s.rs}</b>${Math.abs(d20)>=5?` <span class="${d20>0?"up":"dn"}">${d20>0?"▲":"▼"}${Math.abs(d20)}</span>`:""}</span>`,
+    st ? `<b class="${stCls(st)}" title="Weinstein stage">${st}</b>` : "",
+    s.erDays != null ? `<span class="er" title="Earnings in ${s.erDays} days">ER ${s.erDays}d</span>` : "",
+    (SHORT_CODES.includes(skip) || state.trader === "short") && s.shortFloat != null ? `SI ${s.shortFloat}%${s.shortRatio!=null?` · DTC ${s.shortRatio}`:""}` : "",
+  ].filter(Boolean).join(" · ");
+  return `<div class="row ${up?"":"down"}">
     <div class="head">
-      <div class="tk"><b class="${s.chg<0?"dn":"up"}">${esc(s.ticker)}</b><span class="chg ${s.chg<0?"dn":"up"}">${sign(s.chg)}</span>${etf}${isNew && state.data.prevDate ? `<span class="newtag" title="New since ${esc(state.data.prevDate)}">NEW</span>` : ""}
-        <div class="meta">${meta}${shortMeta}</div></div>
-      <div class="badges">${badgeList(s, skip)}</div>
-      <div class="sc" style="border-color:${scoreColor(s.score)};color:${scoreColor(s.score)}" title="Setup score">${s.score}</div>
+      <div class="rmain">
+        <div class="brow" data-t="${esc(s.ticker)}">${badgeList(s, skip)}</div>
+        <div class="tline"><b class="${cls}">${esc(s.ticker)}</b><span class="chg ${cls}">${sign(s.chg)}</span>${etf}${isNew && state.data.prevDate ? `<span class="newtag" title="New since ${esc(state.data.prevDate)}">NEW</span>` : ""}</div>
+        <div class="meta">${meta}</div>
+      </div>
+      <div class="bigsc" style="--c:${scoreColor(s.score)}" title="Setup score: click for how it's calculated" data-score="1"><b>${s.score}</b><small>score</small></div>
     </div>
     <div class="detail">
       <div class="sub" style="margin-top:6px">${esc(s.name)}${s.industry?" · "+esc(s.industry):""}</div>
@@ -586,6 +801,103 @@ function rowHTML(s, skip){
         <a href="https://www.webull.com/quote/${encodeURIComponent(s.ticker.toLowerCase())}" target="_blank" rel="noopener">Webull ↗</a>
       </div>
     </div></div>`;
+}
+
+/* ---------- Badge fitting (one row, "+N" for the rest) ---------- */
+function fitBadges(root){
+  (root || document).querySelectorAll(".brow").forEach(row => {
+    row.querySelector(".more")?.remove();
+    const items = [...row.querySelectorAll(".bd")];
+    items.forEach(b => b.style.display = "");
+    if(!row.clientWidth || row.scrollWidth <= row.clientWidth + 1) return;
+    const more = document.createElement("span");
+    more.className = "bd more"; more.dataset.more = row.dataset.t; more.textContent = "+" + items.length;
+    row.appendChild(more);
+    let hidden = 0;
+    for(let i = items.length - 1; i > 0 && row.scrollWidth > row.clientWidth + 1; i--){ items[i].style.display = "none"; hidden++; more.textContent = "+" + hidden; }
+    if(!hidden) more.remove();
+  });
+}
+let fitTimer; addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => fitBadges(), 150); });
+
+/* ---------- Badge popup ---------- */
+const findStock = t => state.data && state.data.stocks.find(x => x.ticker === t);
+function closePop(){ $("#pop").hidden = true; }
+function placePop(anchor){
+  const pop = $("#pop"); pop.hidden = false;
+  if(innerWidth <= 640){ pop.style.left = pop.style.top = ""; return; }
+  const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  let left = Math.min(Math.max(8, r.left), innerWidth - w - 12);
+  let top = r.bottom + 8;
+  if(top + h > innerHeight - 8 && r.top - h - 8 > 8) top = r.top - h - 8;
+  pop.style.left = (left + scrollX) + "px"; pop.style.top = (top + scrollY) + "px";
+}
+function infoHTML(info, chip){
+  return `<div class="ph">${chip}<b>${esc(info.name)}</b><button class="px" aria-label="Close" onclick="closePop()">×</button></div>
+    ${info.fam ? `<div class="pf" style="color:${info.fam.color}">${esc(info.fam.name)}</div>` : ""}
+    ${info.what ? `<div class="psec">What it is</div><div class="pnow">${esc(info.what)}</div>` : ""}
+    <div class="psec">How it's calculated</div><ul class="pl">${info.how.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    ${info.states ? `<div class="pst">${esc(info.states)}</div>` : ""}`;
+}
+function openBadgePop(code, ticker, anchor){
+  const s = findStock(ticker), b = s ? s.badges[code] : {state:"hit"};
+  const key = infoKey(code, b);
+  const info = {...(BADGE_INFO[key] || {name:code, how:["No description yet."]}), fam: FAM_OF[code], what: BADGE_WHAT[key]};
+  const part = s ? detailParts(s)[code] : null;
+  $("#pop").innerHTML = infoHTML(info, badgeChip(code, b || {}, "")) +
+    (part ? `<div class="psec">${esc(ticker)} right now</div><div class="pnow">${part.body}</div>` : "");
+  placePop(anchor);
+}
+function openMorePop(ticker, anchor){
+  const s = findStock(ticker); if(!s) return;
+  const codes = BADGE_ORDER.filter(k => s.badges[k]);
+  $("#pop").innerHTML = `<div class="ph"><b>${esc(ticker)}: all ${codes.length} badges</b><button class="px" aria-label="Close" onclick="closePop()">×</button></div>
+    <div class="plist">${codes.map(k => `<div class="pli">${badgeChip(k, s.badges[k], ticker)}<span>${esc((BADGE_INFO[infoKey(k, s.badges[k])]||{name:k}).name)}</span></div>`).join("")}</div>
+    <div class="pst">Click a badge for how it's calculated.</div>`;
+  placePop(anchor);
+}
+function openScorePop(anchor){
+  $("#pop").innerHTML = `<div class="ph"><b>Setup score</b><button class="px" aria-label="Close" onclick="closePop()">×</button></div>
+    <div class="psec">How it's calculated</div><ul class="pl">
+    <li>RS rank (1-99), weighted 45%.</li><li>How close price is to the setup's pivot, in ADRs, weighted 35%. Within 0 ADRs scores 100, 3+ ADRs away scores 0.</li>
+    <li>Volatility tightening (5-day average range vs. 20-day), weighted 20%.</li></ul>
+    <div class="pst">Green 80+, light green 65+, amber 50+, red under 50. Built for long setups: on short lists it reads as "how strong the stock is", not "how good the short is".</div>`;
+  placePop(anchor);
+}
+
+/* ---------- Badge key + guide ---------- */
+function keyEntries(){
+  const out = [];
+  FAMILIES.forEach(f => f.codes.forEach(code => {
+    const keys = code === "KELL" ? ["WP","EC","BB"].map(p => [`KELL:${p}`, {phase:p, state:"hit"}])
+               : code === "KWARN" ? ["EXT","EXH","WD"].map(p => [`KWARN:${p}`, {phase:p, state:"hit"}])
+               : [[code, {state:"hit"}]];
+    keys.forEach(([key, b]) => out.push({f, code, key, b}));
+  }));
+  return out;
+}
+function renderKey(){
+  $("#keystrip").innerHTML = `<span class="kl">Badge key</span>` +
+    keyEntries().map(e => `<span class="bd" style="--c:${e.f.color}" data-gkey="${e.key}" data-code="${e.code}" title="${esc(BADGE_INFO[e.key].name)} (${esc(e.f.name)})">${badgeLabel(e.code, e.b)}</span>`).join("") +
+    `<span class="kh">Click any badge for what it is and how it's calculated</span>`;
+}
+function renderGuide(){
+  const fams = FAMILIES.map(f => {
+    const items = [];
+    f.codes.forEach(code => {
+      const keys = code === "KELL" ? ["WP","EC","BB"].map(p => [`KELL:${p}`, {phase:p, state:"hit"}])
+                 : code === "KWARN" ? ["EXT","EXH","WD"].map(p => [`KWARN:${p}`, {phase:p, state:"hit"}])
+                 : [[code, {state:"hit"}]];
+      keys.forEach(([key, b]) => items.push(`<div class="gi"><span class="bd" style="--c:${f.color}" data-gkey="${key}" data-code="${code}">${badgeLabel(code, b)}</span><div><b>${esc(BADGE_INFO[key].name)}</b><div class="sub">${esc(BADGE_INFO[key].short)}</div></div></div>`));
+    });
+    return `<section class="gfam" id="gfam-${f.id}"><h3><span class="sw" style="background:${f.color}"></span>${esc(f.name)}</h3><div class="gitems">${items.join("")}</div></section>`;
+  }).join("");
+  $("#guideBody").innerHTML = `<div class="pst" style="margin:0 0 10px">${OUTLINE_FILL} Click a badge below for exactly how it's calculated.</div>${fams}
+    <section class="gfam"><h3>Numbers on each row</h3>${NUMBER_INFO.map(([a,b]) => `<div class="gi"><div><b>${esc(a)}</b><div class="sub">${esc(b)}</div></div></div>`).join("")}</section>`;
+}
+function openGuide(famId){
+  $("#help").classList.add("on");
+  if(famId) setTimeout(() => document.getElementById("gfam-" + famId)?.scrollIntoView({block:"start", behavior:"smooth"}), 30);
 }
 
 function allocHTML(rows){
@@ -659,7 +971,7 @@ function renderScans(){
   const cols = columns();
   $("#scanCount").textContent = `${cols.length} scan${cols.length>1?"s":""} · ${new Set(cols.flatMap(c => c.rows.map(r => r.ticker))).size} stocks`;
   $("#cols").innerHTML = cols.map(c => {
-    const rows = sortRows(c.rows);
+    const rows = c.code === "KFOCUS" ? sortRows(c.rows).sort((a,b) => a.badges.KFOCUS.rank - b.badges.KFOCUS.rank) : sortRows(c.rows);
     return `<section class="col" id="col-${esc(c.code)}" data-c="${esc(c.code)}">
       <div class="colhead" style="background:${SCAN_COLORS[c.code] || "#e6edf3"}">
         <div class="cnt">${rows.length}</div><div class="nm">${esc(c.name)}</div>
@@ -673,7 +985,7 @@ function renderScans(){
 }
 function pickTrader(id, scan){
   state.trader = id; state.scan = scan || null;
-  store.set("trader", id); renderScans();
+  store.set("trader", id); renderScans(); closePop(); requestAnimationFrame(() => fitBadges());
   window.scrollTo({top:0, behavior:"smooth"});
 }
 function applyLayout(mode){
@@ -769,12 +1081,14 @@ function renderSectors(){
   $("#secTable").innerHTML = e.sectors.length ? head("Sector") + etfRows(e.sectors) : `<tr><td class="sub">Sector data appears after the next scan.</td></tr>`;
 }
 
-function renderAll(){ if(!state.data) return; renderWatchlist(); renderScans(); renderGroups(); renderSectors(); }
+function renderAll(){ if(!state.data) return; renderWatchlist(); renderScans(); renderGroups(); renderSectors(); requestAnimationFrame(() => fitBadges()); }
 
 /* ---------- Tabs ---------- */
 function showView(v){
   state.view = v; store.set("view", v);
   $$(".view").forEach(el => el.classList.toggle("on", el.id === "v-" + v));
+  $("#keystrip").style.display = (v === "watchlist" || v === "scans") ? "" : "none";
+  closePop(); requestAnimationFrame(() => fitBadges());
   $$("#tabs .tab, #bottomnav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   window.scrollTo({top:0});
 }
@@ -818,10 +1132,20 @@ async function snap(el, name, width){
 
 /* ---------- Events ---------- */
 document.addEventListener("click", e => {
+  const bd = e.target.closest(".bd[data-code]");
+  if(bd){
+    e.stopPropagation();
+    if(bd.dataset.gkey){ const info = {...BADGE_INFO[bd.dataset.gkey], fam: FAM_OF[bd.dataset.code], what: BADGE_WHAT[bd.dataset.gkey]}; $("#pop").innerHTML = infoHTML(info, bd.outerHTML); placePop(bd); return; }
+    openBadgePop(bd.dataset.code, bd.dataset.t, bd); return;
+  }
+  const more = e.target.closest(".bd.more"); if(more){ e.stopPropagation(); openMorePop(more.dataset.more, more); return; }
+  if(e.target.closest(".bigsc")){ e.stopPropagation(); openScorePop(e.target.closest(".bigsc")); return; }
+  if(!e.target.closest("#pop")) closePop();
+  const kk = e.target.closest(".kk"); if(kk){ openGuide(kk.dataset.fam); return; }
   const head = e.target.closest(".row .head");
   if(head && !e.target.closest("a")){ head.parentElement.classList.toggle("open"); return; }
 });
-$("#wlCount").onchange = renderWatchlist; $("#wlSort").onchange = renderWatchlist;
+$("#wlCount").onchange = () => { renderWatchlist(); fitBadges(); }; $("#wlSort").onchange = () => { renderWatchlist(); fitBadges(); };
 $$("[data-copy-wl]").forEach(b => b.onclick = () => copyTickers(wlRows(), b.dataset.copyWl));
 $("#wlSnap").onclick = () => snap($("#wlCard"), "watchlist", 760);
 $("#side").onclick = e => {
@@ -835,12 +1159,12 @@ $("#cols").onclick = e => {
   const cp = e.target.closest("button[data-copy]"); if(cp){ copyTickers(rows, cp.dataset.copy); return; }
   if(e.target.closest("button[data-snap]")) snap(col, c.name.toLowerCase().replace(/[^a-z0-9]+/g,"-"), 520);
 };
-$("#sort").onchange = e => { state.sort = e.target.value; renderScans(); };
-$("#search").oninput = e => { state.q = e.target.value.trim().toUpperCase(); renderScans(); };
-$("#layout").onchange = e => applyLayout(e.target.value);
+$("#sort").onchange = e => { state.sort = e.target.value; renderScans(); fitBadges(); };
+$("#search").oninput = e => { state.q = e.target.value.trim().toUpperCase(); renderScans(); fitBadges(); };
+$("#layout").onchange = e => { applyLayout(e.target.value); fitBadges(); };
 $("#prev").onclick = () => stepCols(-1); $("#next").onclick = () => stepCols(1);
 document.addEventListener("keydown", e => {
-  if(e.key === "Escape") $("#help").classList.remove("on");
+  if(e.key === "Escape"){ $("#help").classList.remove("on"); closePop(); }
   if(state.view === "scans" && state.layout === "row" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
     if(e.key === "ArrowRight") stepCols(1); if(e.key === "ArrowLeft") stepCols(-1);
   }
@@ -849,11 +1173,12 @@ $("#gMin").onchange = renderGroups; $("#gOnly").onchange = renderGroups;
 $("#gExpand").onclick = () => { const all = $$("#groups details"); const open = !all.every(d => d.open); all.forEach(d => d.open = open); $("#gExpand").textContent = open ? "Collapse all" : "Expand all"; };
 $("#gSnap").onclick = () => snap($("#groups"), "groups", 900);
 $("#sSnap").onclick = () => snap($("#sectorsWrap"), "sectors", 760);
-$("#helpBtn").onclick = () => $("#help").classList.add("on");
+$("#helpBtn").onclick = () => openGuide();
 $("#helpClose").onclick = () => $("#help").classList.remove("on");
 $("#help").onclick = e => { if(e.target.id === "help") $("#help").classList.remove("on"); };
 
 /* ---------- Start ---------- */
+renderKey(); renderGuide();
 applyLayout(store.get("layout") || (touch || innerWidth < 900 ? "row" : "grid"));
 showView(store.get("view") || "watchlist");
 state.trader = TRADERS.some(t => t.id === store.get("trader")) ? store.get("trader") : "all";
