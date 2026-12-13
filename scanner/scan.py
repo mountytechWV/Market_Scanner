@@ -106,7 +106,9 @@ CFG = {
     "kell_min_dvol": 50e6,        # all Kell lists: $50M+ average daily dollar volume
     "kell_min_rs": 85,            # Kell buy setups + Bull Snort: leaders only
     "kell_focus_n": 12,           # Kell Focus list size
-    "kell_focus_er_days": 5,      # earnings this close pushes a stock down the Focus list          # Exhaustion Extension: 4.5+ ADRs above the 10 EMA after a big run, on volume or a gap
+    "kell_focus_er_days": 5,
+    "kell_focus_min_score": 60,   # Kell Focus: setup score must be 60+ too
+    "kell_ec_max_drop_adr": 1.5,  # EMA Crossback: the pullback must be orderly (5-day drop no more than 1.5 ADRs)      # earnings this close pushes a stock down the Focus list          # Exhaustion Extension: 4.5+ ADRs above the 10 EMA after a big run, on volume or a gap
 
     # Qullamaggie: Episodic Pivot + Parabolic Short
     "ep_lookback": 5, "ep_min_gap": 0.10, "ep_vol_mult": 3.0,
@@ -617,9 +619,10 @@ def detect_kell(o, h, l, c, v, adr, cfg=CFG) -> dict:
         touched = any(l[k] <= e10[k] * 1.005 for k in range(n - 3, n))
         prior_run = float(np.max(c[-20:-3] / e10[-20:-3] - 1)) >= 2 * a
         light = v[-3:].mean() < base_vol
-        if touched and c[-1] >= e20[-1] and prior_run and light:
+        orderly = (c[-1] / c[-6] - 1) >= -cfg["kell_ec_max_drop_adr"] * a
+        if touched and c[-1] >= e20[-1] and prior_run and light and orderly:
             out["KELL"] = {"state": "setup", "phase": "EC", "ema10": round(float(e10[-1]), 2),
-                           "ema20": round(float(e20[-1]), 2), "trigger": round(float(h[-1]), 2), "pullbackVol": round(float(v[-3:].mean() / base_vol), 2)}
+                           "ema20": round(float(e20[-1]), 2), "trigger": round(float(e10[-1]), 2), "pullbackVol": round(float(v[-3:].mean() / base_vol), 2)}
 
     # Warnings: Exhaustion Extension > Extended > Wedge Drop
     run = c[-1] / c[-21] - 1
@@ -1117,7 +1120,7 @@ def kell_focus(stocks: list[dict], groups: dict, cfg=CFG) -> None:
     ranked = []
     for s in stocks:
         k = s["badges"].get("KELL")
-        if not k:
+        if not k or s["score"] < cfg["kell_focus_min_score"]:
             continue
         grp = ind_score.get(s.get("industry"), 50.0)
         adr_px = s["close"] * s["adr"] / 100
@@ -1127,7 +1130,7 @@ def kell_focus(stocks: list[dict], groups: dict, cfg=CFG) -> None:
         tight = s.get("tightness", 50)
         if k["phase"] == "BB":
             tight = max(tight, 100 * (1 - k["baseDepth"] / (cfg["kell_bb_max_depth"] * 100)))
-        fs = 0.35 * s["rs"] + 0.25 * grp + 0.20 * tight + 0.20 * prox
+        fs = 0.30 * s["rs"] + 0.20 * grp + 0.15 * tight + 0.15 * prox + 0.20 * s["score"]
         er = s.get("erDays")
         er_soon = er is not None and er <= cfg["kell_focus_er_days"]
         if er_soon:
