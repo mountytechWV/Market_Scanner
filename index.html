@@ -475,8 +475,10 @@ const BADGE_INFO = {
         states:"Filled = gapped today."},
   KFOCUS:{name:"Kell Focus 12", short:"The 12 best Kell buy setups today, ranked", how:[
         "Starts from every Kell buy setup (Wedge Pop, EMA Crossback, Base n' Break).",
-        "Focus score = RS rank 35% + industry group score from the Groups tab 25% + tightness 20% + closeness to the trigger 20%.",
-        "Closeness: within 0 ADRs of the trigger scores 100, 3+ ADRs away scores 0. Triggers: WP = the prior 5-day high, EC = today's high, B&B = the base high.",
+        "Only stocks with a setup score of 60+ qualify.",
+        "Focus score = RS rank 30% + industry group score from the Groups tab 20% + setup score 20% + tightness 15% + closeness to the entry 15%.",
+        "Closeness: within 0 ADRs of the entry scores 100, 3+ ADRs away scores 0. Entry: WP = the prior 5-day high, EC = the 10 EMA, B&B = the base high.",
+        "In this column the circle shows the Focus score, and the list is sorted by it.",
         "Earnings in the next 5 days takes 30 points off, pushing the stock down the list.",
         "Only the top 12 get the badge. The number on it is the rank (KF1 is the best)."],
         states:"Filled = the setup triggered today (Wedge Pop or a Base n' Break breakout). Outlined = still setting up."},
@@ -491,6 +493,7 @@ const BADGE_INFO = {
         "Uptrend: 10 EMA > 20 EMA > 50-day, with the 50-day and 20 EMA rising.",
         "In the last 3 days the low touched the 10 EMA (within 0.5%), and the close held the 20 EMA.",
         "Pullback volume below the 20-day average.",
+        "Orderly: down no more than 1.5 ADRs over the last 5 days (no sharp drops).",
         "The stock had run at least 2 ADRs above the 10 EMA in the weeks before."]},
   "KELL:BB":{name:"Kell Base n' Break", short:"Breakout from a base in an uptrend", how:[
         "Uptrend: 10 EMA > 20 EMA > 50-day, 50-day rising.",
@@ -783,7 +786,9 @@ function rowHTML(s, skip){
         <div class="tline"><b class="${cls}">${esc(s.ticker)}</b><span class="chg ${cls}">${sign(s.chg)}</span>${etf}${isNew && state.data.prevDate ? `<span class="newtag" title="New since ${esc(state.data.prevDate)}">NEW</span>` : ""}</div>
         <div class="meta">${meta}</div>
       </div>
-      <div class="bigsc" style="--c:${scoreColor(s.score)}" title="Setup score: click for how it's calculated" data-score="1"><b>${s.score}</b><small>score</small></div>
+      ${skip === "KFOCUS" && s.badges.KFOCUS
+        ? `<div class="bigsc" style="--c:${scoreColor(s.badges.KFOCUS.focus)}" title="Kell Focus score (rank #${s.badges.KFOCUS.rank}): click for how it's calculated" data-gkey="KFOCUS" data-code="KFOCUS"><b>${s.badges.KFOCUS.focus}</b><small>focus</small></div>`
+        : `<div class="bigsc" style="--c:${scoreColor(s.score)}" title="Setup score: click for how it's calculated" data-score="1"><b>${s.score}</b><small>score</small></div>`}
     </div>
     <div class="detail">
       <div class="sub" style="margin-top:6px">${esc(s.name)}${s.industry?" · "+esc(s.industry):""}</div>
@@ -1139,7 +1144,10 @@ document.addEventListener("click", e => {
     openBadgePop(bd.dataset.code, bd.dataset.t, bd); return;
   }
   const more = e.target.closest(".bd.more"); if(more){ e.stopPropagation(); openMorePop(more.dataset.more, more); return; }
-  if(e.target.closest(".bigsc")){ e.stopPropagation(); openScorePop(e.target.closest(".bigsc")); return; }
+  const sc = e.target.closest(".bigsc");
+  if(sc){ e.stopPropagation();
+    if(sc.dataset.gkey){ const k = sc.dataset.gkey; $("#pop").innerHTML = infoHTML({...BADGE_INFO[k], fam: FAM_OF[k], what: BADGE_WHAT[k]}, `<span class="bd" style="--c:${colorOf(k)}">KF</span>`); placePop(sc); return; }
+    openScorePop(sc); return; }
   if(!e.target.closest("#pop")) closePop();
   const kk = e.target.closest(".kk"); if(kk){ openGuide(kk.dataset.fam); return; }
   const head = e.target.closest(".row .head");
