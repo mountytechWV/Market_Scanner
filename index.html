@@ -77,6 +77,8 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
 .bd.unv{border-style:dashed}
 .c-KQ,.c-MM,.c-97C,.c-52W{color:var(--yellow)} .c-ON{color:var(--blue)} .c-TML,.c-HV{color:var(--sky)} .c-DB{color:var(--green)}
 .c-SB4,.c-SBW,.c-SB9{color:var(--sb)} .c-PEG{color:var(--white)} .c-ER{color:var(--gray)}
+.c-KELL,.c-KRE,.c-SNORT{color:#ff9f43} .c-KWARN{color:var(--red)}
+.bd.fill.c-KELL,.bd.fill.c-SNORT{background:#ff9f43}
 .st-1{color:var(--gray)} .st-2{color:var(--green)} .st-2C{color:var(--purple)} .st-3{color:var(--blue)} .st-4{color:var(--red)}
 .bd.fill{color:#0b0f14 !important}
 .bd.fill.c-KQ{background:var(--yellow)} .bd.fill.c-DB{background:var(--green)} .bd.fill.c-PEG{background:var(--white)}
@@ -224,6 +226,7 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
         <select id="preset" aria-label="View">
           <option value="all">View: All scans</option>
           <option value="kq">View: Qullamaggie</option>
+          <option value="kell">View: Oliver Kell</option>
           <option value="mm">View: Minervini</option>
           <option value="on">View: O'Neil</option>
           <option value="sb">View: Stockbee</option>
@@ -295,6 +298,13 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
   <div class="box">
     <div style="display:flex;align-items:center"><h2 style="margin:0;font-size:18px">Badge guide</h2><span class="grow"></span><button class="iconbtn" id="helpClose">Close</button></div>
     <div class="legend" style="margin-top:10px">
+      <b>Oliver Kell</b> (Cycle of Price Action, daily chart, extension from the 10 EMA, volume vs. the prior 20 days):
+      <b>WP</b> Wedge Pop: first close back above the 10/20 EMA on 2X+ volume after living below the 20 EMA ·
+      <b>EC</b> EMA Crossback: pullback to the rising 10 EMA on light volume, holding the 20 EMA ·
+      <b>B&amp;B</b> Base n' Break: breakout from a base in an uptrend on 1.5X+ volume (outlined = within 3% of the break) ·
+      <b>RE</b> Reversal Extension: reversal day after being stretched 2.5+ ADRs below the 10 EMA at a new low ·
+      <b>SNORT</b> Bull Snort: up 3%+ (and 1+ ADR) on 2X+ volume, closing near the high (filled = 3X+) ·
+      <b>EXT</b> extended 3+ ADRs above the 10 EMA · <b>EXH</b> Exhaustion Extension (4.5+ ADRs after a 25%+ month, on volume or a gap) · <b>WD</b> Wedge Drop: first close below the 10 and 20 EMA after a run<br>
       <b>KQ</b> Qullamaggie flag: 30%+ run, tight base near highs riding the 10/20 EMAs, top 10% momentum, ADR 3.5%+<br>
       <b>MM</b> Minervini Trend Template<br>
       <b>ON</b> O'Neil: within 15% of high, RS 80+, quarterly EPS growth 25%+ and sales growth 20%+<br>
@@ -317,9 +327,9 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
 <script>
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const SCAN_COLORS = {WL:"#e6edf3",KQ:"#f5c542",MM:"#f5c542",ON:"#4c7dff",DB:"#3ddc84",PEG:"#e6edf3",SB4:"#5fd3a5",SBW:"#5fd3a5",SB9:"#5fd3a5","97C":"#f5c542",TML:"#6cc7ff","52W":"#f5c542",HV:"#6cc7ff"};
-const BADGE_ORDER = ["PEG","KQ","MM","ON","TML","SB9","SBW","SB4","97C","HV","52W","DB"];
-const PRESETS = {all:null, kq:["KQ"], mm:["MM"], on:["ON"], sb:["SB9","SB4","SBW"], setups:["KQ","DB","PEG"], mom:["97C","52W","HV"]};
+const SCAN_COLORS = {KELL:"#ff9f43",KRE:"#ffbe7a",KWARN:"#ff6b6b",SNORT:"#ff9f43",WL:"#e6edf3",KQ:"#f5c542",MM:"#f5c542",ON:"#4c7dff",DB:"#3ddc84",PEG:"#e6edf3",SB4:"#5fd3a5",SBW:"#5fd3a5",SB9:"#5fd3a5","97C":"#f5c542",TML:"#6cc7ff","52W":"#f5c542",HV:"#6cc7ff"};
+const BADGE_ORDER = ["KWARN","PEG","KELL","KRE","SNORT","KQ","MM","ON","TML","SB9","SBW","SB4","97C","HV","52W","DB"];
+const PRESETS = {kell:["KELL","KRE","KWARN","SNORT"], all:null, kq:["KQ"], mm:["MM"], on:["ON"], sb:["SB9","SB4","SBW"], setups:["KQ","DB","PEG"], mom:["97C","52W","HV"]};
 const SECTOR_COLORS = ["#5aa9ff","#4fd1c5","#f5c542","#ff7a59","#c792ea","#3ddc84","#ff5c8a","#9aa5ff","#e0a96d","#7fd3ff","#b5e853"];
 const touch = window.matchMedia("(hover:none)").matches;
 const state = { data:null, view:"watchlist", hidden:new Set(), sort:"score", q:"", layout:"grid" };
@@ -395,9 +405,13 @@ function badgeList(s, skip){
   const out = [];
   if(s.erDays != null) out.push(`<span class="bd c-ER" title="Earnings in ${s.erDays} days">ER-${s.erDays}</span>`);
   BADGE_ORDER.forEach(k => {
-    const b = s.badges[k]; if(!b || k === skip) return;
+    const b = s.badges[k]; if(!b || (k === skip && !["KELL","KWARN"].includes(k))) return;
     let label = k, cls = `bd c-${k}`, tip = k;
-    if(["KQ","DB","PEG"].includes(k) && b.state === "breakout") cls += " fill";
+    if(["KQ","DB","PEG","KELL","SNORT"].includes(k) && b.state === "breakout") cls += " fill";
+    if(k === "KELL"){ label = {WP:"WP",EC:"EC",BB:"B&amp;B"}[b.phase] || "KELL"; tip = {WP:"Kell Wedge Pop",EC:"Kell EMA Crossback",BB:b.state==="setup"?"Kell base, near the break":"Kell Base n' Break"}[b.phase]; }
+    if(k === "KRE"){ label = "RE"; tip = "Kell Reversal Extension"; }
+    if(k === "KWARN"){ label = b.phase; tip = {EXT:"Extended from the 10 EMA",EXH:"Exhaustion Extension",WD:"Wedge Drop"}[b.phase]; }
+    if(k === "SNORT"){ tip = `Bull Snort ${b.rv}x volume`; }
     if(k === "PEG"){ if(b.earnings === false) label = "GAP"; else if(b.earnings !== true) cls += " unv"; tip = `Gap ${b.date}`; }
     if(k === "HV"){ label = "HV" + (b.years || 1); tip = `Highest volume in ${b.years || 1} yr`; }
     if(k === "DB") tip = b.state === "setup" ? "Darvas: in box" : "Darvas breakout";
@@ -424,6 +438,16 @@ function spark(s){
 function details(s){
   const b = s.badges, L = [];
   const line = (k, title, body) => L.push(`<div class="setup"><span class="t c-${k}">${title}</span> · ${body}</div>`);
+  if(b.KELL){ const k = b.KELL;
+    if(k.phase==="WP") line("KELL", "Wedge Pop", `first push back above the 10/20 EMA on ${fmt(k.rv,1)}x volume after ${k.barsBelow} of 10 closes below the 20 EMA${k.tight?", tight wedge":""}`);
+    if(k.phase==="EC") line("KELL", "EMA Crossback", `pulled back to the rising 10 EMA ($${fmt(k.ema10)}) and held the 20 EMA ($${fmt(k.ema20)}) on ${fmt(k.pullbackVol)}x avg volume`);
+    if(k.phase==="BB") line("KELL", k.state==="setup"?"Base, near the break":"Base n' Break", `base high $${fmt(k.baseHigh)}, ${fmt(k.baseDepth,1)}% deep${k.state==="setup"?`, ${fmt(k.distPct)}% below the break`:`, broke out on ${fmt(k.rv,1)}x volume`}`); }
+  if(b.KRE) line("KRE", "Reversal Extension", `reversal day after closing ${fmt(b.KRE.stretchAdr,1)} ADRs below the 10 EMA at the $${fmt(b.KRE.low)} low. Aggressive, counter-trend entry`);
+  if(b.SNORT) line("SNORT", "Bull Snort", `+${fmt(b.SNORT.chg,1)}% on ${fmt(b.SNORT.rv,1)}x relative volume${b.SNORT.rv>=3?" (strong)":""}`);
+  if(b.KWARN){ const w = b.KWARN;
+    if(w.phase==="EXH") line("KWARN", "Exhaustion Extension", `${fmt(w.extAdr,1)} ADRs above the 10 EMA after a +${fmt(w.run,0)}% month. Kell sell / trim signal`);
+    if(w.phase==="EXT") line("KWARN", "Extended", `${fmt(w.extAdr,1)} ADRs (${fmt(w.ext10,1)}%) above the 10 EMA. Don't chase`);
+    if(w.phase==="WD") line("KWARN", "Wedge Drop", `first close below the 10 and 20 EMA after a run above them`); }
   if(b.KQ) line("KQ", `KQ flag ${b.KQ.state}`, `pivot $${fmt(b.KQ.pivot)} (${sign(b.KQ.distPct)}), prior run +${fmt(b.KQ.priorMove,1)}%, base ${b.KQ.baseBars} bars / ${fmt(b.KQ.baseDepth,1)}% deep, higher lows ${b.KQ.higherLows?"yes":"no"}, vol ${fmt(b.KQ.volRatio)}x`);
   if(b.MM) line("MM", "Trend Template", `${fmt(b.MM.fromHigh,1)}% from 52-wk high, +${fmt(b.MM.aboveLow,0)}% above low`);
   if(b.ON) line("ON", "O'Neil", `EPS growth ${b.ON.epsGrowth}%, sales growth ${b.ON.salesGrowth}% (latest quarter YoY)`);
