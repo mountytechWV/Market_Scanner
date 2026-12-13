@@ -3,223 +3,418 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
 <title>MT Setup Scanner</title>
 <style>
-  :root{
-    --bg:#0b0f14; --panel:#131a22; --row:#18212b; --line:#243140; --text:#e6edf3; --muted:#8b9aab;
-    --green:#3ddc84; --red:#ff5c5c; --yellow:#f5c542; --teal:#4fd1c5; --sb:#5fd3a5; --blue:#4c7dff;
-    --sky:#6cc7ff; --purple:#c792ea; --white:#e6edf3; --gray:#8b9aab;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-  body{padding:env(safe-area-inset-top) 0 40px}
-  .top{max-width:1200px;margin:0 auto;padding:12px 12px 0}
-  header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
-  h1{font-size:20px;margin:0} h1 span{color:var(--green)}
-  .sub{color:var(--muted);font-size:12px}
-  select,input{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
-  .banner{background:#3a2a05;border:1px solid #7a5b10;color:#ffd77a;padding:8px 10px;border-radius:8px;margin-bottom:10px;font-size:13px}
-  .err{background:#3a0d0d;border-color:#7a1d1d;color:#ffb3b3}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
-  .panel h2{font-size:11px;letter-spacing:1px;color:var(--muted);margin:0;text-transform:uppercase;display:flex;justify-content:space-between;cursor:pointer}
-  .alloc{display:grid;grid-template-columns:minmax(90px,40%) 1fr 58px;gap:4px 8px;align-items:center;font-size:12px;margin-top:8px}
-  .alloc[hidden]{display:none}
-  .alloc .lbl{text-align:right;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .alloc .lbl.sec{color:var(--text);font-weight:600}
-  .bar{height:9px;border-radius:3px}
-  .alloc .n{color:var(--muted);font-variant-numeric:tabular-nums}
-  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:none}
-  .chips::-webkit-scrollbar{display:none}
-  .chip{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer;user-select:none;white-space:nowrap}
-  .chip b{color:var(--text);margin-left:4px}
-  .chip.off{opacity:.4}
-  .controls{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
-  #search{width:100px}
-  .grow{flex:1}
-  /* columns */
-  .cols{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 12px 10px;scroll-padding:0 12px}
-  @media(min-width:1224px){.cols{padding-left:calc((100vw - 1200px)/2 + 12px)}}
-  .col{flex:0 0 min(92vw,380px);scroll-snap-align:start;background:#0f151c;border:1px solid var(--line);border-radius:12px;overflow:hidden;align-self:flex-start}
-  .colhead{padding:8px 10px;text-align:center;color:#0b0f14;position:relative}
-  .colhead .cnt{font-size:20px;font-weight:800;line-height:1}
-  .colhead .nm{font-size:12px;font-weight:600}
-  .colhead .cp{position:absolute;top:8px;right:8px;display:flex;gap:4px}
-  .colhead .cp button{background:rgba(0,0,0,.25);color:#0b0f14;border:0;border-radius:6px;font:700 10px/1 inherit;padding:5px 6px;cursor:pointer}
-  .colbody{padding:6px}
-  .row{background:var(--row);border-left:3px solid var(--green);border-radius:7px;margin-bottom:5px;overflow:hidden}
-  .row.down{border-left-color:var(--red)}
-  .head{display:flex;align-items:center;gap:6px;padding:7px 8px;cursor:pointer}
-  .tk{min-width:0;flex:1 1 auto}
-  .tk b{font-size:14px;letter-spacing:.3px}
-  .tk .chg,.tk .etf{font-size:11px;margin-left:5px}
-  .up{color:var(--green)} .dn{color:var(--red)}
-  .tk .meta{color:var(--muted);font-size:10.5px;white-space:nowrap}
-  .badges{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:0 1 auto}
-  .bd{font:700 9.5px/1 ui-monospace,Menlo,monospace;padding:4px 5px;border-radius:5px;border:1.5px solid currentColor;letter-spacing:.3px;white-space:nowrap}
-  .bd.fill{color:#0b0f14 !important}
-  .bd.unv{border-style:dashed}
-  .c-KQ,.c-MM,.c-97C,.c-52W{color:var(--yellow)}
-  .c-ON{color:var(--blue)} .c-TML,.c-HV{color:var(--sky)} .c-DB{color:var(--green)}
-  .c-SB4,.c-SBW,.c-SB9{color:var(--sb)} .c-PEG{color:var(--white)} .c-ER{color:var(--gray)}
-  .c-2A,.c-2B{color:var(--green)} .c-2C{color:var(--purple)} .c-1,.c-3{color:var(--gray)} .c-4{color:var(--red)}
-  .bd.fill.c-KQ,.bd.fill.c-DB,.bd.fill.c-PEG{background:currentColor}
-  .bd.fill.c-KQ{background:var(--yellow)} .bd.fill.c-DB{background:var(--green)} .bd.fill.c-PEG{background:var(--white)}
-  .rs{font:700 10px/1 ui-monospace,Menlo,monospace;border:1.5px solid;border-radius:5px;padding:4px 4px;min-width:22px;text-align:center}
-  .sc{font:700 10px/1 ui-monospace,Menlo,monospace;width:26px;height:26px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;flex:none}
-  .detail{display:none;padding:0 8px 10px;border-top:1px solid var(--line)}
-  .row.open .detail{display:block}
-  .detail svg{width:100%;height:100px;display:block;margin:8px 0 4px}
-  .kv{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:11.5px;margin:6px 0}
-  .kv div span{color:var(--muted)}
-  .setup{margin-top:6px;font-size:11.5px}
-  .setup .t{font-weight:700}
-  .links{display:flex;gap:12px;margin-top:8px;font-size:12px}
-  a{color:var(--sky);text-decoration:none}
-  .btn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer}
-  .legend{font-size:12px;color:var(--muted);line-height:1.65}
-  .legend b{color:var(--text)}
-  .empty{color:var(--muted);text-align:center;padding:20px 0;font-size:12px}
-  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
-  .toast.show{opacity:1}
+:root{
+  --bg:#0b0f14; --bg2:#0f151c; --panel:#131a22; --row:#18212b; --line:#243140; --text:#e6edf3; --muted:#8b9aab;
+  --green:#3ddc84; --red:#ff5c5c; --yellow:#f5c542; --sb:#5fd3a5; --blue:#4c7dff; --sky:#6cc7ff; --purple:#c792ea; --white:#e6edf3; --gray:#8b9aab;
+  --accent:#3ddc84;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+@media(min-width:900px){ body{padding-bottom:30px} }
+a{color:var(--sky);text-decoration:none}
+button{font:inherit}
+select,input{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
+.sub{color:var(--muted);font-size:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 12px}
+
+/* ---------- App bar + tabs ---------- */
+.appbar{position:sticky;top:0;z-index:20;background:rgba(11,15,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.appbar .wrap{display:flex;align-items:center;gap:12px;height:58px}
+.logo{display:flex;align-items:center;gap:10px;min-width:0}
+.logo .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#3ddc84,#1f9d5c);color:#06210f;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:14px;letter-spacing:.5px;flex:none}
+.logo .t{font-weight:800;font-size:16px;white-space:nowrap} .logo .t span{color:var(--green)}
+.logo .s{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo>div{min-width:0}
+.tabs{display:none;gap:4px;margin-left:18px}
+.tab{background:none;border:0;color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+.tab:hover{color:var(--text);background:var(--panel)}
+.tab.on{color:var(--text);background:var(--panel);box-shadow:inset 0 -2px 0 var(--accent)}
+@media(min-width:900px){ .tabs{display:flex} .bottomnav{display:none !important} }
+.grow{flex:1}
+.iconbtn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 10px;cursor:pointer;white-space:nowrap}
+.iconbtn:hover{border-color:#3a4a5c}
+.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:rgba(15,21,28,.97);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav button{flex:1;background:none;border:0;color:var(--muted);padding:8px 0 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;cursor:pointer}
+.bottomnav button svg{width:22px;height:22px}
+.bottomnav button.on{color:var(--green)}
+
+.page{padding-top:14px}
+.view{display:none} .view.on{display:block}
+.pagehead{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pagehead h2{margin:0;font-size:19px}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.banner{background:#3a2a05;border:1px solid #7a5b10;color:#ffd77a;padding:8px 10px;border-radius:8px;margin:12px 0 0;font-size:13px}
+.err{background:#3a0d0d;border-color:#7a1d1d;color:#ffb3b3}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.cardpad{padding:12px}
+
+/* ---------- Allocation ---------- */
+.allocbox{padding:12px 14px 10px;background:#0d1319;border-bottom:1px solid var(--line)}
+.allocbox h3{font-size:11px;letter-spacing:1px;color:var(--muted);margin:0 0 8px;text-transform:uppercase}
+.alloc{display:grid;grid-template-columns:minmax(90px,42%) 1fr 58px;gap:4px 8px;align-items:center;font-size:12px}
+.alloc .lbl{text-align:right;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alloc .lbl.sec{color:var(--text);font-weight:700}
+.bar{height:9px;border-radius:3px}
+.track{background:#1a232d;border-radius:3px}
+.alloc .n{color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ---------- Stock rows + badges ---------- */
+.rows{padding:6px}
+.row{background:var(--row);border-left:3px solid var(--green);border-radius:7px;margin-bottom:5px;overflow:hidden}
+.row.down{border-left-color:var(--red)}
+.head{display:flex;align-items:center;gap:6px;padding:7px 8px;cursor:pointer}
+.tk{min-width:0;flex:1 1 auto}
+.tk b{font-size:14px;letter-spacing:.3px}
+.tk .chg,.tk .etf{font-size:11px;margin-left:5px}
+.up{color:var(--green)} .dn{color:var(--red)}
+.tk .meta{color:var(--muted);font-size:10.5px;white-space:nowrap}
+.badges{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:0 1 auto}
+.bd{font:700 9.5px/1 ui-monospace,Menlo,Consolas,monospace;padding:4px 5px;border-radius:5px;border:1.5px solid currentColor;letter-spacing:.3px;white-space:nowrap}
+.bd.unv{border-style:dashed}
+.c-KQ,.c-MM,.c-97C,.c-52W{color:var(--yellow)} .c-ON{color:var(--blue)} .c-TML,.c-HV{color:var(--sky)} .c-DB{color:var(--green)}
+.c-SB4,.c-SBW,.c-SB9{color:var(--sb)} .c-PEG{color:var(--white)} .c-ER{color:var(--gray)}
+.st-1{color:var(--gray)} .st-2{color:var(--green)} .st-2C{color:var(--purple)} .st-3{color:var(--blue)} .st-4{color:var(--red)}
+.bd.fill{color:#0b0f14 !important}
+.bd.fill.c-KQ{background:var(--yellow)} .bd.fill.c-DB{background:var(--green)} .bd.fill.c-PEG{background:var(--white)}
+.rs{font:700 10px/1 ui-monospace,Menlo,Consolas,monospace;border:1.5px solid;border-radius:5px;padding:4px;min-width:22px;text-align:center}
+.sc{font:700 10px/1 ui-monospace,Menlo,Consolas,monospace;width:26px;height:26px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;flex:none}
+.detail{display:none;padding:0 8px 10px;border-top:1px solid var(--line)}
+.row.open .detail{display:block}
+.detail svg{width:100%;height:100px;display:block;margin:8px 0 4px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:11.5px;margin:6px 0}
+.kv div span{color:var(--muted)}
+.setup{margin-top:6px;font-size:11.5px} .setup .t{font-weight:700}
+.links{display:flex;gap:12px;margin-top:8px;font-size:12px}
+
+/* ---------- Watchlist ---------- */
+.wl{max-width:760px;margin:0 auto}
+.wl .row .head{padding:10px 10px}
+.wl .tk b{font-size:16px}
+
+/* ---------- Scans (columns) ---------- */
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer;user-select:none;white-space:nowrap}
+.chip b{color:var(--text);margin-left:4px}
+.chip.off{opacity:.35}
+.cols{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 12px 10px;scroll-padding:0 12px}
+.cols.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));overflow:visible;scroll-snap-type:none;max-width:1900px;margin:0 auto}
+.col{flex:0 0 min(92vw,380px);scroll-snap-align:start;background:var(--bg2);border:1px solid var(--line);border-radius:12px;overflow:hidden;align-self:flex-start}
+.cols.grid .col{align-self:start;scroll-margin-top:70px}
+.cols.grid .colbody{max-height:68vh;overflow-y:auto}
+@media (hover:hover) and (pointer:fine){ .cols.row .colbody{max-height:calc(100vh - 290px);overflow-y:auto} }
+.colhead{padding:8px 10px;text-align:center;color:#0b0f14;position:relative}
+.colhead .cnt{font-size:20px;font-weight:800;line-height:1}
+.colhead .nm{font-size:12px;font-weight:700}
+.colhead .cp{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.colhead .cp button{background:rgba(0,0,0,.22);color:#0b0f14;border:0;border-radius:6px;font:700 10px/1 inherit;padding:5px 6px;cursor:pointer}
+.colbody{padding:6px}
+.colbody::-webkit-scrollbar,.cols::-webkit-scrollbar{width:8px;height:10px}
+.colbody::-webkit-scrollbar-thumb,.cols::-webkit-scrollbar-thumb{background:#2a3644;border-radius:5px}
+.navbtn[hidden]{display:none}
+.empty{color:var(--muted);text-align:center;padding:20px 0;font-size:12px}
+
+/* ---------- Groups tree ---------- */
+.gsec{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--bg2);overflow:hidden}
+.gsec>summary,.gtheme>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 12px;font-weight:700}
+.gsec>summary::-webkit-details-marker,.gtheme>summary::-webkit-details-marker{display:none}
+.gsec>summary .caret,.gtheme>summary .caret{transition:transform .15s;color:var(--muted);font-size:11px}
+.gsec[open]>summary .caret,.gtheme[open]>summary .caret{transform:rotate(90deg)}
+.gsec>summary .meta,.gtheme>summary .meta{font-weight:400;color:var(--muted);font-size:12.5px}
+.gsec>summary,.gtheme>summary{flex-wrap:wrap}
+@media(max-width:640px){ .gsec>summary .meta,.gtheme>summary .meta{flex-basis:100%;padding-left:20px;font-size:12px} }
+.gtheme{border:1px solid var(--line);border-radius:10px;margin:0 10px 10px;background:#121a23}
+.gtheme>summary{font-size:13.5px}
+.gind{border:1px solid var(--line);border-radius:8px;margin:0 10px 10px;padding:10px;background:#0f151c}
+.gind .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.gind .nm{font-weight:700;font-size:13px}
+.gind .sec{color:var(--muted);font-size:11px}
+.pills{display:flex;gap:4px;margin-left:auto;align-items:center}
+.pill{font:600 10.5px/1 ui-monospace,Menlo,Consolas,monospace;padding:4px 6px;border-radius:4px;background:#1a232d;color:var(--muted)}
+.pill b{color:var(--text)} .pill.hot{background:#123a24;color:#8be3ae} .pill.hot b{color:#c8f5d8}
+.tchips{display:flex;flex-wrap:wrap;gap:6px}
+.tchip{display:flex;align-items:center;gap:6px;background:#18212b;border-left:3px solid var(--green);border-radius:5px;padding:5px 8px;font-size:12px;font-weight:700;color:var(--text)}
+.tchip.dn{border-left-color:var(--red)}
+.tchip small{font-weight:500;font-size:10.5px}
+.tchip.inscan{box-shadow:inset 0 0 0 1px #3ddc8466}
+.tchip.inscan::after{content:"★";color:var(--yellow);font-size:10px}
+
+/* ---------- Sectors table ---------- */
+.stable{width:100%;border-collapse:collapse}
+.stable th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:10px 12px;background:#131c27;letter-spacing:.4px}
+.stable td{padding:11px 12px;border-top:1px solid var(--line);font-size:14px}
+.stable td.nm{font-weight:700;border-left:4px solid var(--gray)}
+.stable tr.s2 td.nm{border-left-color:var(--green)} .stable tr.s3 td.nm{border-left-color:var(--blue)}
+.stable tr.s4 td.nm{border-left-color:var(--red)} .stable tr.s1 td.nm{border-left-color:var(--gray)}
+.stable .bdbig{font:700 12px/1 ui-monospace,Menlo,Consolas,monospace;padding:5px 7px;border:1.5px solid currentColor;border-radius:6px;display:inline-block;min-width:34px;text-align:center}
+.stable .sym{font-weight:800;color:#7db3ff}
+.stable .num{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:640px){ .stable .hide-sm{display:none} .stable td,.stable th{padding:9px 8px} }
+
+/* ---------- Modal ---------- */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
+.modal.on{display:flex}
+.modal .box{background:var(--bg2);border:1px solid var(--line);border-radius:14px;max-width:720px;width:100%;padding:16px 18px}
+.legend{font-size:13px;color:var(--muted);line-height:1.7}
+.legend b{color:var(--text)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+.toast.show{opacity:1}
+
+/* ---------- Image export ---------- */
+#snaphost{position:fixed;left:-10000px;top:0;background:var(--bg);padding:14px}
+#snaphost .noexp{display:none !important}
+#snaphost .colbody,#snaphost .cols.grid .colbody{max-height:none !important;overflow:visible !important}
+#snaphost .detail{display:none !important}
+.snapfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;color:var(--muted);font-size:12px}
+.snapfoot .logo .mark{width:24px;height:24px;font-size:10px;border-radius:6px}
+.snapfoot .logo .t{font-size:13px}
 </style>
 </head>
 <body>
-<div class="top">
-  <header>
-    <div>
-      <h1>MT <span>Setup</span> Scanner</h1>
-      <div class="sub" id="asof">Loading…</div>
+
+<header class="appbar">
+  <div class="wrap">
+    <div class="logo">
+      <div class="mark">MT</div>
+      <div><div class="t">MT <span>Setup</span> Scanner</div><div class="s" id="asof">Loading…</div></div>
     </div>
-    <select id="date" aria-label="Scan date"></select>
-  </header>
-  <div id="msg"></div>
-
-  <div class="panel">
-    <h2 id="allocToggle"><span>Allocation · Sector → Industry</span><span id="allocArrow">▸</span></h2>
-    <div class="alloc" id="alloc" hidden></div>
-  </div>
-
-  <div class="chips" id="chips"></div>
-  <div class="controls">
-    <select id="sort" aria-label="Sort">
-      <option value="score">Sort: Setup score</option>
-      <option value="rs">Sort: RS rank</option>
-      <option value="chg">Sort: % change</option>
-      <option value="wk">Sort: 1W %</option>
-      <option value="adr">Sort: ADR %</option>
-      <option value="dist">Sort: Closest to pivot</option>
-      <option value="mcap">Sort: Market cap</option>
-    </select>
-    <input id="search" placeholder="Ticker" autocapitalize="characters" aria-label="Search ticker">
+    <nav class="tabs" id="tabs">
+      <button class="tab" data-v="watchlist">Watchlist</button>
+      <button class="tab" data-v="scans">Scans</button>
+      <button class="tab" data-v="groups">Groups</button>
+      <button class="tab" data-v="sectors">Sectors</button>
+    </nav>
     <span class="grow"></span>
-    <span class="sub">Swipe for more scans →</span>
+    <select id="date" aria-label="Scan date"></select>
+    <button class="iconbtn" id="helpBtn" title="Badge guide">?</button>
   </div>
-</div>
+</header>
 
-<div class="cols" id="cols"></div>
+<div class="wrap" id="msg"></div>
 
-<div class="top">
-  <div class="panel legend" style="margin-top:6px">
-    <h2 style="cursor:default;margin-bottom:6px"><span>Legend</span></h2>
-    <b>KQ</b> Qullamaggie flag: 30%+ run, tight base near highs riding the 10/20 EMAs, top 10% momentum, ADR 3.5%+ ·
-    <b>MM</b> Minervini Trend Template ·
-    <b>ON</b> O'Neil: within 15% of high, RS 80+, quarterly EPS growth 25%+ and sales 20%+ ·
-    <b>DB</b> Darvas box breakout near 52-week highs ·
-    <b>PEG</b> Power Earnings Gap: 10%+ gap on 3x volume, still above the gap-day low (dashed = earnings not confirmed, GAP = not earnings) ·
-    <b>SB4</b> up 4%+ on higher volume · <b>SBW</b> up 20%+ in 5 days · <b>SB9</b> 9M+ shares on an up day ·
-    <b>97C</b> top 3% on day, week and month returns ·
-    <b>TML</b> $100M+/day traded, sales growth 25%+, RS 70+ ·
-    <b>52W</b> new 52-week high in the last 5 sessions ·
-    <b>HV1/3/5</b> highest volume in 1, 3 or 5 years ·
-    <b>ER-n</b> earnings in n calendar days ·
-    <b>1 / 2A / 2B / 2C / 3 / 4</b> Weinstein stage vs. the 30-week MA (2A early, 2B mature, 2C extended).<br>
-    <b>Filled</b> KQ/DB/PEG = triggered today. <b>Square</b> RS rank 1-99. <b>Circle</b> Setup score 1-99 (RS, closeness to pivot, tightening).
-    Second line: market cap · 1-week % · ADR %. Sector ETF in green/red = its move that day.<br>
-    Not financial advice. Always check the chart.
+<main class="page">
+  <!-- WATCHLIST -->
+  <section class="view wrap" id="v-watchlist">
+    <div class="pagehead">
+      <h2>Top Watchlist</h2><span class="sub" id="wlSub"></span><span class="grow"></span>
+    </div>
+    <div class="toolbar">
+      <select id="wlCount" aria-label="How many"><option value="12">Top 12</option><option value="25" selected>Top 25</option><option value="40">Top 40</option></select>
+      <select id="wlSort" aria-label="Sort"><option value="score">Sort: Setup score</option><option value="rs">Sort: RS rank</option><option value="chg">Sort: % change</option></select>
+      <span class="grow"></span>
+      <button class="iconbtn" data-copy-wl="x">Copy for X</button>
+      <button class="iconbtn" data-copy-wl="tv">Copy for TV</button>
+      <button class="iconbtn" id="wlSnap">Save image</button>
+    </div>
+    <div class="wl card" id="wlCard">
+      <div class="allocbox"><h3>Allocation · Sector → Industry</h3><div class="alloc" id="wlAlloc"></div></div>
+      <div class="rows" id="wlRows"></div>
+    </div>
+  </section>
+
+  <!-- SCANS -->
+  <section class="view" id="v-scans">
+    <div class="wrap">
+      <div class="pagehead"><h2>Scans</h2><span class="sub">Tap a chip to show or hide a scan</span></div>
+      <div class="toolbar">
+        <select id="preset" aria-label="View">
+          <option value="all">View: All scans</option>
+          <option value="kq">View: Qullamaggie</option>
+          <option value="mm">View: Minervini</option>
+          <option value="on">View: O'Neil</option>
+          <option value="sb">View: Stockbee</option>
+          <option value="setups">View: Breakouts &amp; gaps</option>
+          <option value="mom">View: Momentum</option>
+          <option value="custom" hidden>View: Custom</option>
+        </select>
+        <select id="sort" aria-label="Sort">
+          <option value="score">Sort: Setup score</option><option value="rs">Sort: RS rank</option>
+          <option value="chg">Sort: % change</option><option value="wk">Sort: 1W %</option>
+          <option value="adr">Sort: ADR %</option><option value="dist">Sort: Closest to pivot</option>
+          <option value="mcap">Sort: Market cap</option>
+        </select>
+        <input id="search" placeholder="Ticker" autocapitalize="characters" aria-label="Search ticker" style="width:96px">
+        <select id="layout" aria-label="Layout"><option value="grid">Layout: Grid</option><option value="row">Layout: Side by side</option></select>
+        <span class="grow"></span>
+        <button class="iconbtn navbtn" id="prev" title="Previous scan">◀</button>
+        <button class="iconbtn navbtn" id="next" title="Next scan">▶</button>
+        <span class="sub" id="hint"></span>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="cols" id="cols"></div>
+  </section>
+
+  <!-- GROUPS -->
+  <section class="view wrap" id="v-groups">
+    <div class="pagehead">
+      <h2>Leading Stocks in Leading Groups</h2>
+      <span class="sub">Sector → Theme → Industry, scored on 1-week and 1-month strength</span>
+    </div>
+    <div class="toolbar">
+      <select id="gMin" aria-label="Minimum industry score">
+        <option value="0">Industries: all</option><option value="50">Industry score 50+</option>
+        <option value="60" selected>Industry score 60+</option><option value="70">Industry score 70+</option><option value="80">Industry score 80+</option>
+      </select>
+      <select id="gOnly" aria-label="Which stocks">
+        <option value="leaders">Stocks: RS 80+ in Stage 2</option><option value="scan">Stocks: only ones in today's scans ★</option>
+      </select>
+      <span class="grow"></span>
+      <button class="iconbtn" id="gExpand">Expand all</button>
+      <button class="iconbtn" id="gSnap">Save image</button>
+    </div>
+    <div id="gNote"></div>
+    <div id="groups"></div>
+  </section>
+
+  <!-- SECTORS -->
+  <section class="view wrap" id="v-sectors">
+    <div class="pagehead">
+      <h2>Market &amp; Sectors</h2><span class="sub">Weinstein stage and RS (vs. all liquid stocks) for index and sector ETFs</span>
+      <span class="grow"></span><button class="iconbtn" id="sSnap">Save image</button>
+    </div>
+    <div id="sectorsWrap" style="max-width:760px">
+      <div class="card" style="margin-bottom:12px"><table class="stable" id="idxTable"></table></div>
+      <div class="card"><table class="stable" id="secTable"></table></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottomnav" id="bottomnav">
+  <button data-v="watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Watchlist</button>
+  <button data-v="scans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/></svg>Scans</button>
+  <button data-v="groups"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg>Groups</button>
+  <button data-v="sectors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Sectors</button>
+</nav>
+
+<div class="modal" id="help">
+  <div class="box">
+    <div style="display:flex;align-items:center"><h2 style="margin:0;font-size:18px">Badge guide</h2><span class="grow"></span><button class="iconbtn" id="helpClose">Close</button></div>
+    <div class="legend" style="margin-top:10px">
+      <b>KQ</b> Qullamaggie flag: 30%+ run, tight base near highs riding the 10/20 EMAs, top 10% momentum, ADR 3.5%+<br>
+      <b>MM</b> Minervini Trend Template<br>
+      <b>ON</b> O'Neil: within 15% of high, RS 80+, quarterly EPS growth 25%+ and sales growth 20%+<br>
+      <b>DB</b> Darvas box breakout near 52-week highs (outlined = sitting just under the box top)<br>
+      <b>PEG</b> Power Earnings Gap in the last 15 days: 10%+ gap on 3x volume, still above the gap-day low (dashed = earnings unconfirmed, GAP = not earnings)<br>
+      <b>SB4</b> up 4%+ on higher volume · <b>SBW</b> up 20%+ in 5 days · <b>SB9</b> 9M+ shares on an up day<br>
+      <b>97C</b> top 3% of all liquid stocks on both 1-week and 1-month return<br>
+      <b>TML</b> liquid growth: $100M+/day traded, sales growth 25%+, RS 70+<br>
+      <b>52W</b> new 52-week high in the last 5 sessions · <b>HV1/3/5</b> highest volume in 1, 3 or 5 years · <b>ER-n</b> earnings in n days<br>
+      <b>Stage</b> Weinstein stage vs. the 30-week MA: <b>1A/1B</b> basing, <b>2A</b> early, <b>2B</b> mature, <b>2C</b> extended advance, <b>3A/3B</b> topping, <b>4A/4B</b> declining<br>
+      <b>Filled</b> KQ / DB / PEG = triggered today. <b>Square</b> RS rank 1-99. <b>Circle</b> Setup score 1-99 (RS, closeness to pivot, tightening).<br>
+      <b>Second line</b> market cap · 1-week % · ADR %. Sector ETF in green or red = its move that day.<br>
+      <b>Groups</b> industry Score = average of its Week and Month rank among all industries. ★ = stock is in today's scans.<br><br>
+      Not financial advice. Always check the chart.
+    </div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
 
 <script>
 const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
 const SCAN_COLORS = {WL:"#e6edf3",KQ:"#f5c542",MM:"#f5c542",ON:"#4c7dff",DB:"#3ddc84",PEG:"#e6edf3",SB4:"#5fd3a5",SBW:"#5fd3a5",SB9:"#5fd3a5","97C":"#f5c542",TML:"#6cc7ff","52W":"#f5c542",HV:"#6cc7ff"};
 const BADGE_ORDER = ["PEG","KQ","MM","ON","TML","SB9","SBW","SB4","97C","HV","52W","DB"];
+const PRESETS = {all:null, kq:["KQ"], mm:["MM"], on:["ON"], sb:["SB9","SB4","SBW"], setups:["KQ","DB","PEG"], mom:["97C","52W","HV"]};
 const SECTOR_COLORS = ["#5aa9ff","#4fd1c5","#f5c542","#ff7a59","#c792ea","#3ddc84","#ff5c8a","#9aa5ff","#e0a96d","#7fd3ff","#b5e853"];
-const state = { data:null, hidden:new Set(), sort:"score", q:"", allocOpen:false };
+const touch = window.matchMedia("(hover:none)").matches;
+const state = { data:null, view:"watchlist", hidden:new Set(), sort:"score", q:"", layout:"grid" };
 
 const fmt = (n,d=2) => n==null ? "–" : Number(n).toFixed(d);
-const sign = n => (n>0?"+":"") + fmt(n, Math.abs(n)>=100?0:1) + "%";
+const sign = n => n==null ? "–" : (n>0?"+":"") + fmt(n, Math.abs(n)>=100?0:1) + "%";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const scoreColor = s => s>=80 ? "#3ddc84" : s>=65 ? "#a3e635" : s>=50 ? "#f5c542" : "#ff5c5c";
-const rsColor = r => r>=90 ? "#3ddc84" : r>=80 ? "#a3e635" : r>=70 ? "#f5c542" : "#8b9aab";
+const rsColor = r => r>=90 ? "#3ddc84" : r>=80 ? "#a3e635" : r>=70 ? "#f5c542" : r>=50 ? "#8b9aab" : "#ff5c5c";
+const stCls = st => !st ? "st-1" : st==="2C" ? "st-2C" : "st-" + st[0];
 const tvSymbol = t => t.replace(/-/g, ".");
 const mcapTxt = m => m==null ? "" : m >= 1000 ? "$"+(m/1000).toFixed(2)+"T" : "$"+fmt(m,1)+"B";
+const store = { get(k){ try{ return localStorage.getItem("mt-"+k); }catch{ return null; } }, set(k,v){ try{ localStorage.setItem("mt-"+k, v); }catch{} } };
 
-async function getJSON(url){ const r = await fetch(url,{cache:"no-store"}); if(!r.ok) throw new Error(url+" → "+r.status); return r.json(); }
+/* ---------- Data loading (web server -> .json, opened from disk -> .js) ---------- */
+async function getData(name){
+  if(location.protocol !== "file:"){
+    const r = await fetch(`data/${name}.json`, {cache:"no-store"});
+    if(!r.ok) throw new Error(`data/${name}.json → ${r.status}`);
+    return r.json();
+  }
+  window.MT_DATA = window.MT_DATA || {};
+  delete window.MT_DATA[name];
+  await new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = `data/${name}.js?t=${Date.now()}`;
+    s.onload = () => { s.remove(); res(); };
+    s.onerror = () => { s.remove(); rej(new Error(`data/${name}.js not found`)); };
+    document.head.appendChild(s);
+  });
+  return window.MT_DATA[name];
+}
+
+async function statusBanners(){
+  const st = await getData("status").catch(() => null);
+  if(!st) return "";
+  const when = new Date(st.lastRun).toLocaleString([], {dateStyle:"medium", timeStyle:"short"});
+  let html = "";
+  if(!st.ok) html += `<div class="banner err">Last scan failed (${esc(when)}): ${esc(st.message)}</div>`;
+  if(st.provider === "schwab" && st.tokenDaysLeft != null && st.tokenDaysLeft <= 2)
+    html += `<div class="banner">Schwab login ${st.tokenDaysLeft <= 0 ? "has expired" : `expires in about ${fmt(st.tokenDaysLeft,1)} days`}. Double-click "Relogin Schwab.bat" before the next scan.</div>`;
+  return html;
+}
 
 async function init(){
   try{
-    const idx = await getJSON("data/index.json").catch(()=>({dates:[]}));
+    const idx = await getData("index").catch(() => ({dates:[]}));
     const sel = $("#date");
-    sel.innerHTML = (idx.dates.length ? idx.dates : ["latest"]).map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join("");
+    sel.innerHTML = (idx.dates.length ? idx.dates : ["latest"]).map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
     sel.onchange = () => load(sel.value);
     await load("latest");
   }catch(e){
-    $("#msg").innerHTML = `<div class="banner err">Couldn't load scan data (${esc(e.message)}). Run the "Nightly setup scan" workflow in GitHub Actions to create it.</div>`;
-    $("#asof").textContent = "No data";
+    $("#msg").innerHTML = (await statusBanners()) + `<div class="banner err">Couldn't load scan data (${esc(e.message)}). Run a scan first.</div>`;
+    $("#asof").textContent = "No data yet";
   }
 }
 
 async function load(date){
-  const d = await getJSON(date==="latest" ? "data/latest.json" : `data/history/${date}.json`);
-  if(!d.scans){ // v1 file
-    d.scans = ["KQ","DB","PEG"].map(c=>({code:c,name:{KQ:"Qullamaggie",DB:"Darvas Breakout",PEG:"Power Earnings Gap"}[c]}));
-  }
+  const d = await getData(date === "latest" ? "latest" : `history/${date}`);
+  d.scans ||= ["KQ","DB","PEG"].map(c => ({code:c, name:c}));
+  d.groups ||= {coverage:0, sectors:[]};
+  d.etfs ||= {indexes:[], sectors:[]};
   state.data = d;
-  if(date==="latest" && d.asOf){ const o=[...$("#date").options].find(x=>x.value===d.asOf); if(o) $("#date").value=d.asOf; }
-  const gen = d.generated ? new Date(d.generated).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}) : "";
+  if(date === "latest" && d.asOf){ const o = [...$("#date").options].find(x => x.value === d.asOf); if(o) $("#date").value = d.asOf; }
   const spy = d.sectorEtfs && d.sectorEtfs.SPY != null ? ` · SPY ${sign(d.sectorEtfs.SPY)}` : "";
-  $("#asof").textContent = `As of ${d.asOf} close · ${d.count} stocks from ${d.scanned} liquid names${spy} · built ${gen}`;
-  $("#msg").innerHTML = d.demo ? `<div class="banner">Demo data: made-up tickers so you can preview the page. Real results appear after the first GitHub Actions run.</div>` : "";
-  render();
+  $("#asof").textContent = `${d.asOf} close · ${d.count} stocks from ${d.scanned} liquid names${spy}`;
+  $("#msg").innerHTML = (await statusBanners()) + (d.demo ? `<div class="banner">Demo data: made-up tickers so you can preview the app. Real results appear after your first scan.</div>` : "");
+  renderAll();
 }
 
-function columns(){
-  const d = state.data;
-  const cols = [{code:"WL", name:"Top Watchlist", rows: d.stocks.slice().sort((a,b)=>b.score-a.score).slice(0,25)}];
-  d.scans.forEach(s => cols.push({code:s.code, name:s.name, rows:d.stocks.filter(x => x.badges[s.code])}));
-  return cols;
-}
-
-function sortRows(rows){
-  const key = {score:s=>-s.score, rs:s=>-s.rs, chg:s=>-s.chg, wk:s=>-(s.weekChg??0), adr:s=>-s.adr,
-               dist:s=>Math.abs(s.pivotDistAdr), mcap:s=>-(s.marketCap??0)}[state.sort];
-  return rows.filter(s => !state.q || s.ticker.includes(state.q)).sort((a,b)=>key(a)-key(b));
-}
-
-function badgeList(s){
+/* ---------- Shared row rendering ---------- */
+function badgeList(s, skip){
   const out = [];
-  if(s.erDays!=null) out.push(`<span class="bd c-ER" title="Earnings in ${s.erDays} days">ER-${s.erDays}</span>`);
+  if(s.erDays != null) out.push(`<span class="bd c-ER" title="Earnings in ${s.erDays} days">ER-${s.erDays}</span>`);
   BADGE_ORDER.forEach(k => {
-    const b = s.badges[k]; if(!b) return;
+    const b = s.badges[k]; if(!b || k === skip) return;
     let label = k, cls = `bd c-${k}`, tip = k;
-    if(["KQ","DB","PEG"].includes(k) && b.state==="breakout") cls += " fill";
-    if(k==="PEG"){ if(b.earnings===false) label="GAP"; else if(b.earnings!==true) cls+=" unv"; tip=`Gap ${b.date}`; }
-    if(k==="HV"){ label = "HV" + (b.years||1); tip = `Highest volume in ${b.years||1} yr`; }
-    if(k==="DB") tip = b.state==="setup" ? "Darvas: in box" : "Darvas breakout";
-    if(k==="KQ") tip = "KQ " + b.state;
+    if(["KQ","DB","PEG"].includes(k) && b.state === "breakout") cls += " fill";
+    if(k === "PEG"){ if(b.earnings === false) label = "GAP"; else if(b.earnings !== true) cls += " unv"; tip = `Gap ${b.date}`; }
+    if(k === "HV"){ label = "HV" + (b.years || 1); tip = `Highest volume in ${b.years || 1} yr`; }
+    if(k === "DB") tip = b.state === "setup" ? "Darvas: in box" : "Darvas breakout";
+    if(k === "KQ") tip = "KQ " + b.state;
     out.push(`<span class="${cls}" title="${esc(tip)}">${label}</span>`);
   });
   out.push(`<span class="rs" style="color:${rsColor(s.rs)};border-color:${rsColor(s.rs)}" title="RS rank">${s.rs}</span>`);
-  if(s.stage) out.push(`<span class="bd c-${s.stage.stage}" title="Weinstein stage ${s.stage.stage}, ${s.stage.ext}% vs 30-wk MA">${s.stage.stage}</span>`);
+  if(s.stage && s.stage.stage) out.push(`<span class="bd ${stCls(s.stage.stage)}" title="Weinstein stage ${s.stage.stage}, ${s.stage.ext}% vs 30-wk MA">${s.stage.stage}</span>`);
   return out.join("");
 }
 
 function spark(s){
-  const pts = s.spark, W=600, H=100, pad=6;
+  const pts = s.spark || [], W = 600, H = 100, pad = 6;
+  if(pts.length < 2) return "";
   const lo = Math.min(...pts, s.pivot)*0.995, hi = Math.max(...pts, s.pivot)*1.005;
   const x = i => pad + i*(W-2*pad)/(pts.length-1), y = p => H-pad-(p-lo)/(hi-lo)*(H-2*pad);
-  const d = pts.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(p).toFixed(1)).join(" ");
+  const d = pts.map((p,i) => (i?"L":"M") + x(i).toFixed(1) + " " + y(p).toFixed(1)).join(" ");
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
     <line x1="0" x2="${W}" y1="${y(s.pivot)}" y2="${y(s.pivot)}" stroke="#f5c542" stroke-dasharray="6 5" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
     <path d="${d}" fill="none" stroke="${pts.at(-1)>=pts[0]?"#3ddc84":"#ff5c5c"}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
@@ -238,20 +433,20 @@ function details(s){
   if(b.SB4) line("SB4", "4% gainer", `+${fmt(b.SB4.chg,1)}% on ${fmt(b.SB4.volVsPrior)}x yesterday's volume`);
   if(b.SBW) line("SBW", "20% weekly", `+${fmt(b.SBW.weekChg,1)}% in 5 days`);
   if(b.SB9) line("SB9", "9M mover", `${fmt(b.SB9.volM,1)}M shares`);
-  if(b["97C"]) line("97C", "97 Club", `percentile day ${b["97C"].p1d} / week ${b["97C"].p1w} / month ${b["97C"].p1m}`);
+  if(b["97C"]) line("97C", "97 Club", `percentile week ${b["97C"].p1w} / month ${b["97C"].p1m}`);
   if(b["52W"]) line("52W", "52-week high", `$${fmt(b["52W"].high)} set ${b["52W"].daysAgo?b["52W"].daysAgo+"d ago":"today"}`);
   if(b.HV) line("HV", `HV${b.HV.years||1}`, `${fmt(b.HV.volM,1)}M shares, most in ${b.HV.years||1} yr`);
   return L.join("");
 }
 
-function rowHTML(s){
+function rowHTML(s, skip){
   const etf = s.sectorEtf ? `<span class="etf ${s.sectorEtf.chg<0?"dn":"up"}" title="${esc(s.sector)} ETF ${s.sectorEtf.chg!=null?sign(s.sectorEtf.chg):""}">${s.sectorEtf.sym}</span>` : "";
-  const meta = [mcapTxt(s.marketCap), s.weekChg!=null ? `<span class="${s.weekChg<0?"dn":"up"}">1W ${sign(s.weekChg)}</span>` : "", `ADR ${fmt(s.adr,1)}%`].filter(Boolean).join(" · ");
+  const meta = [mcapTxt(s.marketCap), s.weekChg!=null ? `<span class="${s.weekChg<0?"dn":"up"}">${sign(s.weekChg)}</span>` : "", `${fmt(s.adr,1)}%`].filter(Boolean).join(" · ");
   return `<div class="row ${s.chg<0?"down":""}">
     <div class="head">
       <div class="tk"><b class="${s.chg<0?"dn":"up"}">${esc(s.ticker)}</b><span class="chg ${s.chg<0?"dn":"up"}">${sign(s.chg)}</span>${etf}
         <div class="meta">${meta}</div></div>
-      <div class="badges">${badgeList(s)}</div>
+      <div class="badges">${badgeList(s, skip)}</div>
       <div class="sc" style="border-color:${scoreColor(s.score)};color:${scoreColor(s.score)}" title="Setup score">${s.score}</div>
     </div>
     <div class="detail">
@@ -271,66 +466,217 @@ function rowHTML(s){
     </div></div>`;
 }
 
-function renderAlloc(rows){
+function allocHTML(rows){
   const total = rows.length || 1, sectors = {};
-  rows.forEach(s => { const sec=s.sector||"Unknown", ind=s.industry||"Unknown";
-    sectors[sec] ??= {n:0, ind:{}}; sectors[sec].n++; sectors[sec].ind[ind]=(sectors[sec].ind[ind]||0)+1; });
-  const max = Math.max(1, ...Object.values(sectors).map(x=>x.n));
+  rows.forEach(s => { const sec = s.sector || "Unknown", ind = s.industry || "Unknown";
+    sectors[sec] ??= {n:0, ind:{}}; sectors[sec].n++; sectors[sec].ind[ind] = (sectors[sec].ind[ind]||0) + 1; });
+  const max = Math.max(1, ...Object.values(sectors).map(x => x.n));
   let html = "";
-  Object.entries(sectors).sort((a,b)=>b[1].n-a[1].n).forEach(([sec,o],i) => {
+  Object.entries(sectors).sort((a,b) => b[1].n - a[1].n).forEach(([sec,o], i) => {
     const col = SECTOR_COLORS[i % SECTOR_COLORS.length];
-    html += `<div class="lbl sec">${esc(sec)}</div><div><div class="bar" style="width:${o.n/max*100}%;background:${col}"></div></div><div class="n">${Math.round(o.n/total*100)}% · ${o.n}</div>`;
-    Object.entries(o.ind).sort((a,b)=>b[1]-a[1]).slice(0,4).forEach(([ind,n]) => {
-      html += `<div class="lbl">${esc(ind)}</div><div><div class="bar" style="width:${n/max*100}%;background:${col};opacity:.7"></div></div><div class="n">${Math.round(n/total*100)}% · ${n}</div>`;
+    html += `<div class="lbl sec">${esc(sec)}</div><div class="track"><div class="bar" style="width:${o.n/max*100}%;background:${col}"></div></div><div class="n">${Math.round(o.n/total*100)}% · ${o.n}</div>`;
+    Object.entries(o.ind).sort((a,b) => b[1]-a[1]).slice(0,4).forEach(([ind,n]) => {
+      html += `<div class="lbl">${esc(ind)}</div><div class="track"><div class="bar" style="width:${n/max*100}%;background:${col};opacity:.7"></div></div><div class="n">${Math.round(n/total*100)}% · ${n}</div>`;
     });
   });
-  $("#alloc").innerHTML = html;
-  $("#alloc").hidden = !state.allocOpen;
-  $("#allocArrow").textContent = state.allocOpen ? "▾" : "▸";
+  return html || `<div class="sub">No sector data yet</div>`;
 }
 
-function render(){
+const sorters = {score:s=>-s.score, rs:s=>-s.rs, chg:s=>-s.chg, wk:s=>-(s.weekChg??0), adr:s=>-s.adr,
+                 dist:s=>Math.abs(s.pivotDistAdr), mcap:s=>-(s.marketCap??0)};
+
+/* ---------- Watchlist ---------- */
+function wlRows(){
+  const n = +$("#wlCount").value, key = sorters[$("#wlSort").value];
+  return state.data.stocks.slice().sort((a,b) => b.score - a.score).slice(0, n).sort((a,b) => key(a) - key(b));
+}
+function renderWatchlist(){
+  const rows = wlRows();
+  $("#wlSub").textContent = `${rows.length} highest Setup scores · ${state.data.asOf}`;
+  $("#wlAlloc").innerHTML = allocHTML(rows);
+  $("#wlRows").innerHTML = rows.map(s => rowHTML(s)).join("") || `<div class="empty">No stocks</div>`;
+}
+
+/* ---------- Scans ---------- */
+function columns(){
+  const d = state.data;
+  const cols = [{code:"WL", name:"Top Watchlist", rows: d.stocks.slice().sort((a,b)=>b.score-a.score).slice(0,25)}];
+  d.scans.forEach(s => cols.push({code:s.code, name:s.name, rows:d.stocks.filter(x => x.badges[s.code])}));
+  return cols;
+}
+function sortRows(rows){ const key = sorters[state.sort]; return rows.filter(s => !state.q || s.ticker.includes(state.q)).sort((a,b) => key(a)-key(b)); }
+function applyPreset(name){
+  const list = PRESETS[name];
+  state.hidden = new Set(list ? ["WL", ...state.data.scans.map(s=>s.code)].filter(c => !list.includes(c)) : []);
+  $("#preset").value = name; store.set("preset", name);
+  renderScans();
+}
+function renderScans(){
   const cols = columns();
   $("#chips").innerHTML = cols.map(c => `<span class="chip ${state.hidden.has(c.code)?"off":""}" data-c="${esc(c.code)}" style="border-color:${SCAN_COLORS[c.code]}66">${esc(c.code==="WL"?"Top":c.code)}<b>${c.rows.length}</b></span>`).join("");
-  renderAlloc(state.data.stocks);
   $("#cols").innerHTML = cols.filter(c => !state.hidden.has(c.code)).map(c => {
     const rows = sortRows(c.rows);
     return `<section class="col" id="col-${esc(c.code)}" data-c="${esc(c.code)}">
       <div class="colhead" style="background:${SCAN_COLORS[c.code]}">
         <div class="cnt">${rows.length}</div><div class="nm">${esc(c.name)}</div>
-        <div class="cp"><button data-copy="x">X</button><button data-copy="tv">TV</button></div>
+        <div class="cp noexp"><button data-copy="x" title="Copy tickers for X">X</button><button data-copy="tv" title="Copy for TradingView">TV</button><button data-snap title="Save image">IMG</button></div>
       </div>
-      <div class="colbody">${rows.length ? rows.map(rowHTML).join("") : `<div class="empty">Nothing passed this scan today.</div>`}</div>
+      <div class="colbody">${rows.length ? rows.map(s => rowHTML(s, c.code)).join("") : `<div class="empty">Nothing passed this scan.</div>`}</div>
     </section>`;
-  }).join("");
+  }).join("") || `<div class="empty" style="width:100%">All scans are hidden. Pick a view or tap a chip.</div>`;
+}
+function applyLayout(mode){
+  state.layout = mode;
+  $("#cols").classList.toggle("grid", mode === "grid");
+  $("#cols").classList.toggle("row", mode !== "grid");
+  $("#layout").value = mode;
+  $("#prev").hidden = $("#next").hidden = (mode === "grid" || touch);
+  $("#hint").textContent = mode === "grid" ? "" : touch ? "Swipe for more scans →" : "◀ ▶, arrow keys or Shift + wheel";
+  store.set("layout", mode);
+}
+function stepCols(dir){ const box = $("#cols"), col = box.querySelector(".col"); if(col) box.scrollBy({left: dir*(col.offsetWidth+10), behavior:"smooth"}); }
+
+/* ---------- Groups ---------- */
+function renderGroups(){
+  const g = state.data.groups, min = +$("#gMin").value, onlyScan = $("#gOnly").value === "scan";
+  $("#gNote").innerHTML = g.coverage && g.coverage < 90
+    ? `<div class="banner" style="margin:0 0 10px">Building group data: ${g.coverage}% of stocks have sector and industry info so far. It fills in over the next few nightly runs.</div>` : "";
+  const pill = (lbl, v, hot) => `<span class="pill ${hot?"hot":""}">${lbl} <b>${v}</b></span>`;
+  let html = "";
+  g.sectors.forEach((sec, si) => {
+    let themesHTML = "", nInd = 0, nTh = 0;
+    sec.themes.forEach(th => {
+      let indHTML = "", cnt = 0;
+      th.industries.forEach(ind => {
+        if(ind.score < min) return;
+        const leaders = ind.leaders.filter(l => !onlyScan || l.scan);
+        if(!leaders.length) return;
+        cnt++;
+        indHTML += `<div class="gind">
+          <div class="top"><span class="nm">${esc(ind.name)}</span><span class="sec">· ${esc(sec.name)}</span>
+            <span class="pills">${pill("SCORE", fmt(ind.score,1), ind.score>=80)}${pill("WK", ind.wk, ind.wk>=90)}${pill("MTH", ind.mth, ind.mth>=90)}<span class="sub" style="margin-left:4px">${leaders.length} stk</span></span></div>
+          <div class="tchips">${leaders.map(l => `<a class="tchip ${l.chg<0?"dn":""} ${l.scan?"inscan":""}" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol(l.t))}" target="_blank" rel="noopener" title="RS ${l.rs}${l.scan?" · in today's scans":""}">${esc(l.t)} <small class="${l.chg<0?"dn":"up"}">${sign(l.chg)}</small></a>`).join("")}</div>
+        </div>`;
+      });
+      if(!cnt) return;
+      nTh++; nInd += cnt;
+      themesHTML += `<details class="gtheme" open><summary><span class="caret">▶</span>${esc(th.name)} <span class="meta">— Score ${fmt(th.score,1)} · Wk ${th.wk} · Mth ${th.mth} · ${cnt} ind</span></summary>${indHTML}</details>`;
+    });
+    if(!nInd) return;
+    html += `<details class="gsec" ${si < 4 ? "open" : ""}><summary><span class="caret">▶</span>📁 ${esc(sec.name)} <span class="meta">— Score ${fmt(sec.score,1)} · Wk ${sec.wk} · Mth ${sec.mth} · ${nTh} themes · ${nInd} ind</span></summary>${themesHTML}</details>`;
+  });
+  $("#groups").innerHTML = html || `<div class="empty">No industries match these filters${g.sectors.length ? "" : " (group data appears after the next scan)"}.</div>`;
 }
 
-function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1600); }
-async function copy(text, n){ try{ await navigator.clipboard.writeText(text); toast(`Copied ${n} tickers`); }catch{ prompt("Copy:", text); } }
+/* ---------- Sectors ---------- */
+function etfRows(list){
+  return list.map(r => `<tr class="s${(r.stage||"1")[0]}">
+    <td class="nm">${esc(r.name)}</td>
+    <td><span class="bdbig ${stCls(r.stage)}">${esc(r.stage || "–")}</span></td>
+    <td><span class="bdbig" style="color:${rsColor(r.rs)}">${r.rs}</span></td>
+    <td class="num hide-sm ${r.chg<0?"dn":"up"}">${sign(r.chg)}</td>
+    <td class="num hide-sm ${r.wk<0?"dn":"up"}">${sign(r.wk)}</td>
+    <td class="num hide-sm ${r.mth<0?"dn":"up"}">${sign(r.mth)}</td>
+    <td class="sym">${esc(r.sym)}</td></tr>`).join("");
+}
+function renderSectors(){
+  const e = state.data.etfs;
+  const head = first => `<tr><th>${first}</th><th>Stage</th><th>RS</th><th class="num hide-sm">Day</th><th class="num hide-sm">1W</th><th class="num hide-sm">1M</th><th>ETF</th></tr>`;
+  $("#idxTable").innerHTML = e.indexes.length ? head("Market") + etfRows(e.indexes) : `<tr><td class="sub">Index data appears after the next scan.</td></tr>`;
+  $("#secTable").innerHTML = e.sectors.length ? head("Sector") + etfRows(e.sectors) : `<tr><td class="sub">Sector data appears after the next scan.</td></tr>`;
+}
 
+function renderAll(){ if(!state.data) return; renderWatchlist(); renderScans(); renderGroups(); renderSectors(); }
+
+/* ---------- Tabs ---------- */
+function showView(v){
+  state.view = v; store.set("view", v);
+  $$(".view").forEach(el => el.classList.toggle("on", el.id === "v-" + v));
+  $$("#tabs .tab, #bottomnav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  window.scrollTo({top:0});
+}
+$$("#tabs .tab, #bottomnav button").forEach(b => b.onclick = () => showView(b.dataset.v));
+
+/* ---------- Copy + image export ---------- */
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800); }
+async function copyTickers(rows, kind){
+  const text = kind === "x" ? rows.map(s => "$" + tvSymbol(s.ticker)).join(" ") : rows.map(s => tvSymbol(s.ticker)).join(",");
+  try{ await navigator.clipboard.writeText(text); toast(`Copied ${rows.length} tickers`); }catch{ prompt("Copy:", text); }
+}
+let h2cPromise;
+function loadH2C(){
+  h2cPromise ||= new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+    s.onload = () => res(window.html2canvas); s.onerror = () => { h2cPromise = null; rej(new Error("Couldn't load the image tool (needs internet)")); };
+    document.head.appendChild(s);
+  });
+  return h2cPromise;
+}
+async function snap(el, name, width){
+  toast("Building image…");
+  try{
+    const h2c = await loadH2C();
+    const host = document.createElement("div"); host.id = "snaphost";
+    host.style.width = (width || el.offsetWidth + 28) + "px";
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll("details").forEach(d => d.open = true);
+    host.appendChild(clone);
+    host.insertAdjacentHTML("beforeend", `<div class="snapfoot"><div class="logo"><div class="mark">MT</div><div class="t">MT <span>Setup</span> Scanner</div></div><div>Data as of ${esc(state.data.asOf)} close · Not financial advice</div></div>`);
+    document.body.appendChild(host);
+    const canvas = await h2c(host, {backgroundColor:"#0b0f14", scale:2, useCORS:true, logging:false});
+    host.remove();
+    const a = document.createElement("a");
+    a.download = `mt-${name}-${state.data.asOf}.png`;
+    a.href = canvas.toDataURL("image/png"); a.click();
+    toast("Image saved");
+  }catch(e){ document.getElementById("snaphost")?.remove(); toast(e.message); }
+}
+
+/* ---------- Events ---------- */
+document.addEventListener("click", e => {
+  const head = e.target.closest(".row .head");
+  if(head && !e.target.closest("a")){ head.parentElement.classList.toggle("open"); return; }
+});
+$("#wlCount").onchange = renderWatchlist; $("#wlSort").onchange = renderWatchlist;
+$$("[data-copy-wl]").forEach(b => b.onclick = () => copyTickers(wlRows(), b.dataset.copyWl));
+$("#wlSnap").onclick = () => snap($("#wlCard"), "watchlist", 760);
 $("#chips").onclick = e => {
   const c = e.target.closest(".chip"); if(!c) return;
-  const code = c.dataset.c, el = document.getElementById("col-"+code);
-  if(el && !state.hidden.has(code)){ el.scrollIntoView({behavior:"smooth", inline:"start", block:"nearest"}); return; }
-  state.hidden.delete(code); render();
-  setTimeout(()=>document.getElementById("col-"+code)?.scrollIntoView({behavior:"smooth", inline:"start", block:"nearest"}), 50);
+  const code = c.dataset.c;
+  state.hidden.has(code) ? state.hidden.delete(code) : state.hidden.add(code);
+  $("#preset").value = "custom"; store.set("preset", "custom");
+  renderScans();
 };
-$("#chips").oncontextmenu = e => { const c=e.target.closest(".chip"); if(!c) return; e.preventDefault(); state.hidden.add(c.dataset.c); render(); };
+$("#preset").onchange = e => applyPreset(e.target.value);
 $("#cols").onclick = e => {
-  const btn = e.target.closest("button[data-copy]");
-  if(btn){
-    const code = btn.closest(".col").dataset.c, col = columns().find(c=>c.code===code), rows = sortRows(col.rows);
-    copy(btn.dataset.copy==="x" ? rows.map(s=>"$"+tvSymbol(s.ticker)).join(" ") : rows.map(s=>tvSymbol(s.ticker)).join(","), rows.length);
-    return;
-  }
-  if(e.target.closest("a")) return;
-  const head = e.target.closest(".head"); if(head) head.parentElement.classList.toggle("open");
+  const col = e.target.closest(".col"); if(!col) return;
+  const c = columns().find(x => x.code === col.dataset.c), rows = sortRows(c.rows);
+  const cp = e.target.closest("button[data-copy]"); if(cp){ copyTickers(rows, cp.dataset.copy); return; }
+  if(e.target.closest("button[data-snap]")) snap(col, c.name.toLowerCase().replace(/[^a-z0-9]+/g,"-"), 520);
 };
-$("#sort").onchange = e => { state.sort = e.target.value; render(); };
-$("#search").oninput = e => { state.q = e.target.value.trim().toUpperCase(); render(); };
-$("#allocToggle").onclick = () => { state.allocOpen = !state.allocOpen; renderAlloc(state.data.stocks); };
+$("#sort").onchange = e => { state.sort = e.target.value; renderScans(); };
+$("#search").oninput = e => { state.q = e.target.value.trim().toUpperCase(); renderScans(); };
+$("#layout").onchange = e => applyLayout(e.target.value);
+$("#prev").onclick = () => stepCols(-1); $("#next").onclick = () => stepCols(1);
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape") $("#help").classList.remove("on");
+  if(state.view === "scans" && state.layout === "row" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
+    if(e.key === "ArrowRight") stepCols(1); if(e.key === "ArrowLeft") stepCols(-1);
+  }
+});
+$("#gMin").onchange = renderGroups; $("#gOnly").onchange = renderGroups;
+$("#gExpand").onclick = () => { const all = $$("#groups details"); const open = !all.every(d => d.open); all.forEach(d => d.open = open); $("#gExpand").textContent = open ? "Collapse all" : "Expand all"; };
+$("#gSnap").onclick = () => snap($("#groups"), "groups", 900);
+$("#sSnap").onclick = () => snap($("#sectorsWrap"), "sectors", 760);
+$("#helpBtn").onclick = () => $("#help").classList.add("on");
+$("#helpClose").onclick = () => $("#help").classList.remove("on");
+$("#help").onclick = e => { if(e.target.id === "help") $("#help").classList.remove("on"); };
 
-init();
+/* ---------- Start ---------- */
+applyLayout(store.get("layout") || (touch || innerWidth < 900 ? "row" : "grid"));
+showView(store.get("view") || "watchlist");
+init().then(() => { const p = store.get("preset"); if(state.data && p && p !== "custom" && PRESETS[p] !== undefined) applyPreset(p); });
 </script>
 </body>
 </html>
