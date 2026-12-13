@@ -152,7 +152,7 @@ def download_bars(tickers: list[str], start: str, chunk: int = 200) -> dict[str,
         df = None
         for attempt in range(3):
             try:
-                df = yf.download(batch, start=start, interval="1d", auto_adjust=True,
+                df = yf.download(batch, start=start, interval="1d", auto_adjust=False,  # split-adjusted only, like Schwab and most charts
                                  actions=False, group_by="ticker", threads=True, progress=False)
                 break
             except Exception as e:
