@@ -98,6 +98,33 @@ CFG = {
     "kell_ext_adr": 3.0,          # Extended: close 3+ ADRs above the 10 EMA
     "kell_exh_adr": 4.5,          # Exhaustion Extension: 4.5+ ADRs above the 10 EMA after a big run, on volume or a gap
 
+    # Qullamaggie: Episodic Pivot + Parabolic Short
+    "ep_lookback": 5, "ep_min_gap": 0.10, "ep_vol_mult": 3.0,
+    "ps_min_run": 0.50,           # up 50%+ off the 20-day low
+    "ps_min_ext": 0.20,           # peak 20%+ above the 10 EMA
+    "ps_min_up_days": 3,          # 3+ consecutive up closes
+
+    # Minervini: VCP + Power Play
+    "vcp_min_bars": 15, "vcp_max_bars": 65, "vcp_last_max": 0.12, "vcp_first_max": 0.40,
+    "vcp_dryup": 0.8,             # last 5 days' volume under 80% of the 50-day average
+    "pp_min_move": 1.0, "pp_move_bars": 40, "pp_max_depth": 0.25, "pp_max_flag": 30,
+
+    # O'Neil: Cup with Handle, Flat Base, Follow-Through Day
+    "cwh_min_depth": 0.12, "cwh_max_depth": 0.40, "cwh_handle_max": 0.15,
+    "fb_min_bars": 25, "fb_max_range": 0.15, "fb_prior_adv": 0.20,
+    "oneil_bo_vol": 1.4,          # breakout volume 40%+ above the 50-day average
+    "ftd_correction": 0.08,       # index must fall 8%+ for a rally attempt to count
+    "ftd_min_gain": 0.0125,       # follow-through day: up 1.25%+ on higher volume, day 4 or later
+    "dist_min_drop": 0.002,       # distribution day: down 0.2%+ on higher volume
+
+    # Relative strength
+    "rsup_min_gain": 15,          # Rising RS: RS rank up 15+ points in 4 weeks...
+    "rsup_min_rs": 70,            # ...and now at least 70
+    "rsnh_lead_gap": 0.03,        # RS line at a new high while price is 3%+ below its own high = "leading"
+    "dds_market_drop": 0.005,     # a market down day = SPY down 0.5%+
+    "dds_min_days": 3,            # need at least 3 market down days in the last 25 sessions
+    "dds_max_capture": 25,        # stock captured 25% or less of SPY's drop on those days (negative = it rose)
+
     # Others
     "c97_pct": 97,                # top 3% on BOTH 1-week and 1-month return
     "profile_budget": 800,        # max extra company profiles fetched per run (fills the group data over a few nights)
@@ -109,6 +136,10 @@ CFG = {
 }
 
 SCANS = [
+    ("RSNH", "RS Line New High"), ("RSUP", "Rising RS"), ("DDS", "Strong on Down Days"),
+    ("EP", "Episodic Pivot"), ("PSHORT", "Parabolic Short"),
+    ("VCP", "VCP"), ("PP", "Power Play"),
+    ("CWH", "Cup with Handle"), ("FB", "Flat Base"),
     ("KELL", "Kell Buy Setups"), ("KRE", "Kell Reversal Extension"), ("KWARN", "Kell Warnings"),
     ("SNORT", "Bull Snort"),
     ("KQ", "Qullamaggie"), ("MM", "Minervini Trend Template"), ("ON", "O'Neil"),
@@ -205,6 +236,7 @@ def fetch_info(tickers: list[str]) -> dict[str, dict]:
                     "salesGrowth": i.get("revenueGrowth"),
                     "earningsTs": [x for x in ts if x],
                     "shares": i.get("sharesOutstanding"),
+                    "shortFloat": i.get("shortPercentOfFloat"), "shortRatio": i.get("shortRatio"),
                 }
             except Exception:
                 time.sleep(2)
@@ -314,21 +346,25 @@ def schwab_bars(client, tickers: list[str], start: str, per_min: int = 110, work
 
 
 def verify_earnings(stocks: list[dict]) -> None:
+    """Mark PEG / EP gaps as earnings (True), non-earnings (False) or unknown (None)."""
     import yfinance as yf
 
     def check(s):
-        peg = s["badges"]["PEG"]
         try:
             ed = yf.Ticker(s["ticker"]).get_earnings_dates(limit=16)
             if ed is None or ed.empty:
                 return
-            gap_day = pd.Timestamp(peg["date"]).date()
-            peg["earnings"] = any(0 <= (gap_day - pd.Timestamp(x).date()).days <= 4 for x in ed.index)
+            days = [pd.Timestamp(x).date() for x in ed.index]
+            for code in ("PEG", "EP"):
+                b = s["badges"].get(code)
+                if b:
+                    gap_day = pd.Timestamp(b["date"]).date()
+                    b["earnings"] = any(0 <= (gap_day - d).days <= 4 for d in days)
         except Exception:
             pass
 
     with ThreadPoolExecutor(6) as ex:
-        list(ex.map(check, [s for s in stocks if "PEG" in s["badges"]]))
+        list(ex.map(check, [s for s in stocks if "PEG" in s["badges"] or "EP" in s["badges"]]))
 
 
 def extend_hv(stocks: list[dict], start5y: str, bars_fn=None) -> None:
@@ -581,10 +617,282 @@ def detect_kell(o, h, l, c, v, adr, cfg=CFG) -> dict:
     return out
 
 
+def _rv50(v, i=-1):
+    n = len(v)
+    i = i % n
+    avg = v[max(0, i - 50):i].mean()
+    return float(v[i] / avg) if avg > 0 else 0.0
+
+
+def detect_ep(o, h, l, c, v, cfg=CFG):
+    """Qullamaggie Episodic Pivot: 10%+ gap on 3x+ volume (earnings or news) in the last few days, still holding."""
+    n = len(c)
+    for i in range(n - 1, max(51, n - 1 - cfg["ep_lookback"]), -1):
+        gap = o[i] / c[i - 1] - 1
+        if gap < cfg["ep_min_gap"]:
+            continue
+        rv = _rv50(v, i)
+        if rv < cfg["ep_vol_mult"]:
+            continue
+        if c[-1] < l[i]:
+            return None
+        prior = c[i - 1] / c[max(0, i - 64)] - 1
+        return {"state": "breakout" if i == n - 1 else "holding", "idx": int(i), "gapPct": round(gap * 100, 1),
+                "rv": round(rv, 1), "gapLow": round(float(l[i]), 2), "gapHigh": round(float(h[i]), 2),
+                "daysAgo": int(n - 1 - i), "priorMove": round(prior * 100, 1), "neglected": bool(prior < 0.20),
+                "earnings": None}
+    return None
+
+
+def detect_pshort(o, h, l, c, v, adr, cfg=CFG):
+    """Qullamaggie Parabolic Short: huge run in days/weeks, 3+ straight up days, far above the 10 EMA.
+    'setup' = still running (watch); 'breakout' (filled) = first red day after the run (the crack)."""
+    n = len(c)
+    if n < 30 or adr <= 0:
+        return None
+    k, ups = n - 2, 0
+    while k > 0 and c[k] > c[k - 1]:
+        ups += 1
+        k -= 1
+    peak, run_low = float(h[-3:].max()), float(l[-20:].min())
+    run = peak / run_low - 1
+    e10 = ema(c, 10)
+    ext = peak / e10[-1] - 1
+    if run < cfg["ps_min_run"] or ext < cfg["ps_min_ext"]:
+        return None
+    if c[-1] > c[-2] and ups + 1 >= cfg["ps_min_up_days"]:
+        state, days = "setup", ups + 1
+    elif c[-1] < c[-2] and c[-1] < o[-1] and ups >= cfg["ps_min_up_days"]:
+        state, days = "breakout", ups
+    else:
+        return None
+    return {"state": state, "run": round(run * 100, 1), "upDays": int(min(days, 30)), "ext10": round(float(ext) * 100, 1),
+            "peak": round(peak, 2)}
+
+
+def _swing_highs(h, start, end, k=3):
+    """Swing highs, with highs within k bars of each other merged (flat tops count once)."""
+    raw = [i for i in range(start, end) if h[i] >= h[max(0, i - k):i + k + 1].max()]
+    out = []
+    for i in raw:
+        if out and i - out[-1] <= k:
+            if h[i] > h[out[-1]]:
+                out[-1] = i
+        else:
+            out.append(i)
+    return out
+
+
+def _zigzag(h, l, start, end, thr):
+    """Alternating swing highs ('H') and lows ('L') that move at least `thr` (fraction) from each other."""
+    piv, trend, hi_i, lo_i = [], "up", start, start
+    for i in range(start + 1, end):
+        if trend == "up":
+            if h[i] > h[hi_i]:
+                hi_i = i
+            elif l[i] < h[hi_i] * (1 - thr):
+                piv.append(("H", hi_i))
+                trend, lo_i = "down", i
+        else:
+            if l[i] < l[lo_i]:
+                lo_i = i
+            elif h[i] > l[lo_i] * (1 + thr):
+                piv.append(("L", lo_i))
+                trend, hi_i = "up", i
+    piv.append(("L", lo_i) if trend == "down" else ("H", hi_i))
+    return piv
+
+
+def detect_vcp(o, h, l, c, v, adr, cfg=CFG):
+    """Minervini VCP: in an uptrend, a base whose pullbacks get smaller (e.g. 25% -> 12% -> 6%) with volume drying up.
+    Swings are found with a zigzag that ignores moves smaller than ~1 ADR."""
+    n = len(c)
+    if n < 160:
+        return None
+    s50, s150 = sma(c, 50), sma(c, 150)
+    if not (c[-1] > s50[-1] > s150[-1] and s150[-1] > s150[-21]):
+        return None
+    start = n - 1 - cfg["vcp_max_bars"]
+    bh_i = start + int(np.argmax(h[start:n - 3]))
+    if n - 1 - bh_i < cfg["vcp_min_bars"]:
+        return None
+    thr = max(0.025, 1.0 * adr / 100)
+    piv = _zigzag(h, l, bh_i, n - 1, thr)
+    legs = [(piv[k][1], piv[k + 1][1]) for k in range(len(piv) - 1) if piv[k][0] == "H" and piv[k + 1][0] == "L"]
+    ds = [1 - float(l[b]) / float(h[a]) for a, b in legs]
+    if not 2 <= len(ds) <= 6:
+        return None
+    shrinking = all(b < a * 0.95 for a, b in zip(ds, ds[1:]))
+    if not (shrinking and ds[0] <= cfg["vcp_first_max"] and ds[-1] <= cfg["vcp_last_max"] and ds[0] >= 2 * ds[-1]):
+        return None
+    pivot = float(h[legs[-1][0]:n - 1].max())
+    vavg = v[-51:-1].mean()
+    dry = bool(v[-6:-1].mean() < cfg["vcp_dryup"] * vavg)
+    rv = _rv50(v)
+    if c[-1] > pivot and rv >= cfg["oneil_bo_vol"]:
+        state = "breakout"
+    elif pivot * 0.95 <= c[-1] <= pivot and dry:
+        state = "setup"
+    else:
+        return None
+    return {"state": state, "pivot": round(pivot, 2), "contractions": [round(d * 100, 1) for d in ds],
+            "dryUp": dry, "rv": round(rv, 1), "baseBars": int(n - 1 - bh_i), "distPct": round((c[-1] / pivot - 1) * 100, 2)}
+
+
+def detect_pp(o, h, l, c, v, cfg=CFG):
+    """Minervini Power Play (high tight flag): ~100%+ in about 8 weeks, then a tight 25%-or-less flag."""
+    n = len(c)
+    if n < cfg["pp_move_bars"] + cfg["pp_max_flag"] + 5:
+        return None
+    w0 = n - 1 - cfg["pp_max_flag"]
+    ph = w0 + int(np.argmax(h[w0:n - 1]))
+    flag = n - 1 - ph
+    if flag < 3:
+        return None
+    pivot = float(h[ph])
+    pre_low = float(l[max(0, ph - cfg["pp_move_bars"]):ph + 1].min())
+    move = pivot / pre_low - 1
+    depth = 1 - float(l[ph + 1:].min()) / pivot
+    if move < cfg["pp_min_move"] or depth > cfg["pp_max_depth"]:
+        return None
+    if c[-1] > pivot:
+        state = "breakout"
+    elif c[-1] >= pivot * 0.90:
+        state = "setup"
+    else:
+        return None
+    return {"state": state, "pivot": round(pivot, 2), "move": round(move * 100, 1), "flagBars": int(flag),
+            "depth": round(depth * 100, 1), "distPct": round((c[-1] / pivot - 1) * 100, 2)}
+
+
+def detect_cwh(o, h, l, c, v, cfg=CFG):
+    """O'Neil Cup with Handle: prior 25%+ advance, a 12-40% cup that recovers to near the left lip,
+    then a 5-30 day handle that holds in the upper half of the cup and is no deeper than 15%."""
+    n = len(c)
+    if n < 120:
+        return None
+    best = None
+    for iL in range(max(20, n - 250), n - 35):
+        L = h[iL]
+        if L < h[max(0, iL - 5):iL + 6].max():
+            continue
+        seg = l[iL + 1:n - 5]
+        if len(seg) < 20:
+            continue
+        ib = iL + 1 + int(np.argmin(seg))
+        bottom = float(l[ib])
+        depth = 1 - bottom / L
+        if not (cfg["cwh_min_depth"] <= depth <= cfg["cwh_max_depth"]) or ib - iL < 10:
+            continue
+        iR = ib + int(np.argmax(h[ib:n - 1]))
+        R = float(h[iR])
+        if not (L * 0.90 <= R <= L * 1.05) or iR - ib < 10:
+            continue
+        handle = n - 1 - iR
+        if not 5 <= handle <= 30:
+            continue
+        hlow = float(l[iR + 1:].min())
+        if 1 - hlow / R > cfg["cwh_handle_max"] or hlow < bottom + 0.5 * (L - bottom):
+            continue
+        pre = float(l[max(0, iL - 130):iL + 1].min())
+        if L / pre - 1 < 0.25:
+            continue
+        best = {"pivot": R, "depth": depth, "cupBars": iR - iL, "handleBars": handle, "handleDepth": 1 - hlow / R,
+                "handleDry": bool(v[iR + 1:n - 1].mean() < v[iL:iR].mean()) if n - 1 > iR + 1 else None}
+    if not best:
+        return None
+    pivot, rv = best["pivot"], _rv50(v)
+    if c[-1] > pivot and rv >= cfg["oneil_bo_vol"]:
+        state = "breakout"
+    elif pivot * 0.95 <= c[-1] <= pivot:
+        state = "setup"
+    else:
+        return None
+    return {"state": state, "pivot": round(pivot, 2), "cupDepth": round(best["depth"] * 100, 1),
+            "cupWeeks": round(best["cupBars"] / 5), "handleDays": int(best["handleBars"]),
+            "handleDepth": round(best["handleDepth"] * 100, 1), "handleDry": best["handleDry"],
+            "rv": round(rv, 1), "distPct": round((c[-1] / pivot - 1) * 100, 2)}
+
+
+def detect_fb(o, h, l, c, v, cfg=CFG):
+    """O'Neil Flat Base: 5+ weeks moving sideways within 15%, after a 20%+ advance, above the 50-day."""
+    n = len(c)
+    if n < 100:
+        return None
+    hi, lo, length = h[n - 2], l[n - 2], 0
+    for k in range(n - 2, max(0, n - 2 - 100), -1):
+        hi, lo = max(hi, h[k]), min(lo, l[k])
+        if hi / lo - 1 > cfg["fb_max_range"]:
+            break
+        length += 1
+    if length < cfg["fb_min_bars"]:
+        return None
+    start = n - 1 - length
+    adv = c[start] / float(c[max(0, start - 65):start + 1].min()) - 1
+    s50 = sma(c, 50)
+    if adv < cfg["fb_prior_adv"] or c[-1] < s50[-1]:
+        return None
+    base_hi = float(h[start:n - 1].max())
+    base_lo = float(l[start:n - 1].min())
+    rv = _rv50(v)
+    if c[-1] > base_hi and rv >= cfg["oneil_bo_vol"]:
+        state = "breakout"
+    elif base_hi * 0.95 <= c[-1] <= base_hi:
+        state = "setup"
+    else:
+        return None
+    return {"state": state, "pivot": round(base_hi, 2), "weeks": round(length / 5, 1),
+            "range": round((base_hi / base_lo - 1) * 100, 1), "priorAdv": round(adv * 100, 1), "rv": round(rv, 1),
+            "distPct": round((c[-1] / base_hi - 1) * 100, 2)}
+
+
+def market_pulse(name: str, sym: str, df: pd.DataFrame, cfg=CFG) -> dict | None:
+    """O'Neil market direction: rally attempt, Follow-Through Day and distribution-day count (ETF volume as proxy)."""
+    if df is None or len(df) < 80:
+        return None
+    c, h, l, v = (df[k].to_numpy(float) for k in ("Close", "High", "Low", "Volume"))
+    dates = [str(pd.Timestamp(x).date()) for x in df.index]
+    n = len(c)
+    dist = sum(1 for k in range(n - 25, n) if c[k] / c[k - 1] - 1 <= -cfg["dist_min_drop"] and v[k] > v[k - 1])
+    i_low = n - 60 + int(np.argmin(l[-60:]))
+    peak = float(h[max(0, i_low - 60):i_low + 1].max())
+    decline = 1 - l[i_low] / peak
+    out = {"name": name, "sym": sym, "distDays": int(dist), "decline": round(decline * 100, 1),
+           "lowDate": dates[i_low], "ftdDate": None, "rallyDay": None}
+    if decline < cfg["ftd_correction"]:
+        out["status"] = "Uptrend"
+    else:
+        d1 = None
+        for k in range(i_low, n):
+            rng = h[k] - l[k]
+            if c[k] > c[k - 1] or (k == i_low and rng > 0 and (c[k] - l[k]) / rng >= 0.5):
+                d1 = k
+                break
+        if d1 is None:
+            out["status"] = "Correction"
+        else:
+            out["rallyDay"] = int(n - d1)
+            ftd = next((k for k in range(d1 + 3, n) if c[k] / c[k - 1] - 1 >= cfg["ftd_min_gain"] and v[k] > v[k - 1]), None)
+            if ftd is not None:
+                out["status"], out["ftdDate"] = "Confirmed uptrend", dates[ftd]
+            else:
+                out["status"] = "Rally attempt"
+    if out["status"] in ("Uptrend", "Confirmed uptrend") and dist >= 6:
+        out["status"] = "Uptrend under pressure"
+    return out
+
+
 # --------------------------------------------------------------------------
 # Technical pass (price/volume only)
 # --------------------------------------------------------------------------
-def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG):
+def _raw_rs(c, k=0):
+    c = c[: len(c) - k] if k else c
+    return 0.4 * ret(c, 63) + 0.2 * ret(c, 126) + 0.2 * ret(c, 189) + 0.2 * ret(c, 252)
+
+
+def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG, bench: pd.DataFrame | None = None):
+    """bench = SPY bars, used for the RS line and down-day strength."""
+    bclose = bench["Close"] if bench is not None and len(bench) else None
     rows = []
     for t, df in bars.items():
         if len(df) < cfg["min_bars"]:
@@ -600,13 +908,15 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
             "date": df.index[-1], "dates": df.index, "dv20": dv20,
             "adr": float((h[-20:] / l[-20:]).mean() - 1) * 100,
             "r1d": ret(c, 1), "r1w": ret(c, 5), "r1": ret(c, 21), "r3": ret(c, 63), "r6": ret(c, 126),
-            "rsRaw": 0.4 * ret(c, 63) + 0.2 * ret(c, 126) + 0.2 * ret(c, 189) + 0.2 * ret(c, 252),
+            "rsRaw": _raw_rs(c), "raw5": _raw_rs(c, 5), "raw20": _raw_rs(c, 20),
             "atrRatio": atr(h, l, c, 5) / max(atr(h, l, c, 20), 1e-9),
+            "spy": bclose.reindex(df.index).ffill().to_numpy(float) if bclose is not None else None,
         })
     if not rows:
         return [], 0, None, []
     df = pd.DataFrame(rows)
     df["rs"] = pct_rank(df["rsRaw"])
+    df["rs5"], df["rs20"] = pct_rank(df["raw5"]), pct_rank(df["raw20"])
     df["mom"] = pd.concat([pct_rank(df["r1"]), pct_rank(df["r3"]), pct_rank(df["r6"])], axis=1).max(axis=1)
     df["p1d"], df["p1w"], df["p1m"] = pct_rank(df["r1d"]), pct_rank(df["r1w"]), pct_rank(df["r1"])
     as_of = str(pd.Timestamp(df["date"].max()).date())
@@ -636,6 +946,20 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
                            "aboveLow": round((c[-1] / lo52 - 1) * 100, 1)}
 
         b.update(detect_kell(o, h, l, c, v, r["adr"], cfg))
+        vcp = detect_vcp(o, h, l, c, v, r["adr"], cfg)
+        if vcp:
+            b["VCP"] = vcp
+        for code, fn in (("CWH", detect_cwh), ("FB", detect_fb), ("PP", detect_pp)):
+            res = fn(o, h, l, c, v, cfg)
+            if res:
+                b[code] = res
+        ps = detect_pshort(o, h, l, c, v, r["adr"], cfg)
+        if ps:
+            b["PSHORT"] = ps
+        ep = detect_ep(o, h, l, c, v, cfg)
+        if ep:
+            ep["date"] = str(pd.Timestamp(r["dates"][ep.pop("idx")]).date())
+            b["EP"] = ep
         db = detect_db(h, l, c, v, cfg)
         if db:
             b["DB"] = db
@@ -661,12 +985,44 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
         if v[-1] >= v[-252:].max():
             b["HV"] = {"state": "hit", "years": 1, "volM": round(v[-1] / 1e6, 1)}
 
+        # ---- Relative strength ----
+        rs_d5, rs_d20 = int(rs - r["rs5"]), int(rs - r["rs20"])
+        if rs >= cfg["rsup_min_rs"] and rs_d20 >= cfg["rsup_min_gain"]:
+            b["RSUP"] = {"state": "hit", "from": int(r["rs20"]), "gain": rs_d20}
+        rs_line, dds = None, None
+        spy = r["spy"]
+        if spy is not None and np.isfinite(spy[-1]) and spy[-1] > 0:
+            rl = c / spy
+            win = rl[-252:]
+            win = win[np.isfinite(win)]
+            if len(win) > 60:
+                rl_hi = float(win.max())
+                if rl[-1] >= rl_hi * 0.999:
+                    price_gap = 1 - c[-1] / hi52
+                    lead = bool(price_gap >= cfg["rsnh_lead_gap"])
+                    b["RSNH"] = {"state": "breakout" if lead else "hit", "lead": lead,
+                                 "priceFromHigh": round(-price_gap * 100, 1)}
+                tail = rl[-60:]
+                rs_line = [round(float(x / tail[0] * 100), 2) if np.isfinite(x) else None for x in tail]
+                rs_line_vs_high = round((rl[-1] / rl_hi - 1) * 100, 1)
+            sr = c[-25:] / c[-26:-1] - 1
+            mr = spy[-25:] / spy[-26:-1] - 1
+            mask = mr <= -cfg["dds_market_drop"]
+            nd = int(mask.sum())
+            if nd >= 1:
+                cap = float(sr[mask].sum() / mr[mask].sum() * 100)
+                dds = {"days": nd, "upDays": int((sr[mask] > 0).sum()), "capture": round(cap),
+                       "stockSum": round(float(sr[mask].sum()) * 100, 1), "spySum": round(float(mr[mask].sum()) * 100, 1)}
+                if nd >= cfg["dds_min_days"] and cap <= cfg["dds_max_capture"] and c[-1] > s50[-1] and rs >= cfg["rsup_min_rs"]:
+                    b["DDS"] = {"state": "hit", **dds}
+
         on_cand = c[-1] >= hi52 * (1 - cfg["on_from_high"]) and rs >= cfg["on_min_rs"] and c[-1] > s50[-1]
         tml_cand = r["dv20"] >= cfg["tml_dollar_vol"] and rs >= cfg["tml_min_rs"] and c[-1] > s50[-1]
         if not b and not on_cand and not tml_cand:
             continue
 
-        pivot = (b.get("KQ", {}).get("pivot") or b.get("DB", {}).get("boxTop")
+        pivot = (b.get("KQ", {}).get("pivot") or b.get("VCP", {}).get("pivot") or b.get("CWH", {}).get("pivot")
+                 or b.get("FB", {}).get("pivot") or b.get("PP", {}).get("pivot") or b.get("DB", {}).get("boxTop")
                  or b.get("PEG", {}).get("gapHigh") or float(h[-21:-1].max()))
         adr_px = c[-1] * r["adr"] / 100
         dist_adr = (c[-1] - pivot) / adr_px if adr_px > 0 else 9
@@ -683,6 +1039,9 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
             "tightness": int(round(tight)),
             "ret1m": round(r["r1"] * 100, 1), "ret3m": round(r["r3"] * 100, 1),
             "stage": weinstein_stage(c),
+            "rs5": int(r["rs5"]), "rs20": int(r["rs20"]), "rsLine": rs_line, "downDays": dds,
+            "rsLineVsHigh": rs_line_vs_high if rs_line else None,
+            "shortFloat": None, "shortRatio": None, "newIn": [], "isNew": False,
             "sector": None, "industry": None, "sectorEtf": None, "marketCap": None, "erDays": None,
             "badges": b, "_on": on_cand, "_tml": tml_cand,
             "spark": [round(float(x), 2) for x in c[-60:]],
@@ -713,6 +1072,10 @@ def apply_info(cands: list[dict], info: dict[str, dict], as_of: str, etf_chg: di
             if 0 <= d <= cfg["er_max_days"]:
                 s["erDays"] = d
                 break
+        if i.get("shortFloat") is not None:
+            s["shortFloat"] = round(i["shortFloat"] * 100, 1)
+        if i.get("shortRatio") is not None:
+            s["shortRatio"] = round(i["shortRatio"], 1)
         eps, sales = i.get("epsGrowth"), i.get("salesGrowth")
         if s["_on"] and eps is not None and sales is not None \
                 and eps >= cfg["on_eps_growth"] and sales >= cfg["on_sales_growth"]:
@@ -852,6 +1215,11 @@ def compute_groups(uni: list[dict], profiles: dict, scan_tickers: set, cfg=CFG) 
     return {"coverage": coverage, "sectors": out}
 
 
+def market_table(etf_bars: dict[str, pd.DataFrame]) -> list[dict]:
+    return [r for r in (market_pulse(nm, sym, etf_bars.get(sym)) for nm, sym in
+                        (("Nasdaq 100", "QQQ"), ("S&P 500", "SPY"), ("Russell 2000", "IWM"))) if r]
+
+
 def etf_table(etf_bars: dict[str, pd.DataFrame], uni: list[dict]) -> dict:
     """Stage + RS (vs. the stock universe) for index and sector ETFs."""
     dist = np.sort(np.array([u["rsRaw"] for u in uni])) if uni else np.array([0.0])
@@ -869,7 +1237,8 @@ def etf_table(etf_bars: dict[str, pd.DataFrame], uni: list[dict]) -> dict:
     order = {"2": 0, "1": 1, "3": 2, "4": 3}
     sectors = [r for r in (row(n, s) for n, s in SECTOR_ETF.items()) if r]
     sectors.sort(key=lambda r: (order.get((r["stage"] or "9")[0], 9), -r["rs"]))
-    return {"indexes": [r for r in (row(n, s) for n, s in INDEX_ETF.items()) if r], "sectors": sectors}
+    return {"indexes": [r for r in (row(n, s) for n, s in INDEX_ETF.items()) if r], "sectors": sectors,
+            "pulse": market_table(etf_bars)}
 
 
 def etf_changes(bars: dict[str, pd.DataFrame]) -> dict[str, float]:
@@ -882,14 +1251,40 @@ def etf_changes(bars: dict[str, pd.DataFrame]) -> dict[str, float]:
     return out
 
 
+def mark_changes(stocks: list[dict], as_of: str) -> dict:
+    """Compare with the most recent earlier scan: tag what's new and list what dropped off each scan."""
+    hist = DATA / "history"
+    prev_files = sorted(p for p in hist.glob("*.json") if p.stem < as_of) if hist.exists() else []
+    if not prev_files:
+        return {"prevDate": None, "dropped": {}}
+    try:
+        prev = json.loads(prev_files[-1].read_text(encoding="utf-8"))
+    except Exception:
+        return {"prevDate": None, "dropped": {}}
+    prev_map, prev_all = {}, set()
+    for ps in prev.get("stocks", []):
+        prev_all.add(ps["ticker"])
+        for code in ps.get("badges", {}):
+            prev_map.setdefault(code, set()).add(ps["ticker"])
+    cur_map = {}
+    for s in stocks:
+        s["isNew"] = s["ticker"] not in prev_all
+        s["newIn"] = [c for c in s["badges"] if s["ticker"] not in prev_map.get(c, set())]
+        for code in s["badges"]:
+            cur_map.setdefault(code, set()).add(s["ticker"])
+    dropped = {code: sorted(tk - cur_map.get(code, set()))[:40] for code, tk in prev_map.items()}
+    return {"prevDate": prev_files[-1].stem, "dropped": {k: v for k, v in dropped.items() if v}}
+
+
 def write_output(stocks, universe_n, scanned_n, as_of, etf_chg, demo=False, cfg=CFG,
                  groups=None, etfs=None) -> Path:
+    changes = mark_changes(stocks, as_of)
     counts = {code: sum(code in s["badges"] for s in stocks) for code, _ in SCANS}
     payload = {
         "version": 2,
         "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "asOf": as_of, "demo": demo, "universe": universe_n, "scanned": scanned_n,
-        "count": len(stocks), "sectorEtfs": etf_chg,
+        "count": len(stocks), "sectorEtfs": etf_chg, "prevDate": changes["prevDate"], "dropped": changes["dropped"],
         "groups": groups or {"coverage": 0, "sectors": []}, "etfs": etfs or {"indexes": [], "sectors": []},
         "scans": [{"code": c, "name": n, "count": counts[c]} for c, n in SCANS],
         "config": cfg, "stocks": stocks,
@@ -990,6 +1385,29 @@ def make_demo_bars(seed: int = 7):
     vol[-8] = 1.4e7
     bars["DPEG"], names["DPEG"] = frame(p, vol, gap_at=n - 8), "Demo Earnings Gap Ltd"
 
+    seg = lambda a, b, k: list(np.linspace(a, b, k))
+    # VCP: uptrend, then 20% -> 11% -> 5% pullbacks with volume drying up
+    vc = seg(30, 100, n - 38) + seg(100, 80, 6) + seg(80, 98, 8) + seg(98, 88, 5) + seg(88, 97, 6) + seg(97, 92.5, 4) + seg(92.5, 96.5, 5) + [96.6, 96.4, 96.5, 96.6]
+    vv = np.r_[np.full(n - 5, 3e6), np.full(5, 1.5e6)]
+    dv = frame(vc, vv)
+    dv["Open"] = np.r_[vc[0], vc[:-1]]
+    dv["High"] = np.maximum(dv["Open"], dv["Close"]) * 1.006
+    dv["Low"] = np.minimum(dv["Open"], dv["Close"]) * 0.994
+    bars["DVCP"], names["DVCP"] = dv, "Demo Contraction Co"
+    # Episodic Pivot: sleepy for months, then a 15% gap on 6x volume two days ago
+    ec = seg(40, 42, n - 3) + [49.0, 49.8, 50.4]
+    ev = np.r_[np.full(n - 3, 2e6), [1.2e7, 4e6, 3e6]]
+    bars["DEPV"], names["DEPV"] = frame(ec, ev), "Demo Episodic Pivot Inc"
+    bars["DEPV"].iloc[-3, 0] = 48.6
+    # Power Play: +120% in 6 weeks, then a 10-day flag
+    pc = seg(20, 22, n - 40) + seg(22, 48, 30) + seg(48, 43, 5) + seg(43, 46.5, 5)
+    bars["DPPL"], names["DPPL"] = frame(pc, np.full(n, 3e6)), "Demo Power Play Corp"
+    # Parabolic: 8 straight up days, then the first red day
+    rc = seg(25, 26, n - 9) + list(26 * np.cumprod(np.full(8, 1.08)))
+    rc.append(rc[-1] * 0.95)
+    bars["DPAR"], names["DPAR"] = frame(rc, np.full(n, 4e6)), "Demo Parabolic Holdings"
+    bars["DPAR"].iloc[-1, 0] = rc[-2] * 1.01
+
     for sym in ALL_ETFS:
         bars[sym] = frame(100 * np.exp(np.cumsum(rng.normal(0.0003, 0.01, n))), np.full(n, 5e6))
     return bars, names
@@ -1000,7 +1418,7 @@ def run_demo() -> None:
     bars, names = make_demo_bars()
     etf_chg = etf_changes(bars)
     etf_bars = {sym: bars.pop(sym) for sym in ALL_ETFS if sym in bars}
-    cands, scanned, as_of, uni = technical_pass(bars, names)
+    cands, scanned, as_of, uni = technical_pass(bars, names, bench=etf_bars.get("SPY"))
     pairs = [("Technology", "Software - Infrastructure"), ("Technology", "Semiconductors"),
              ("Technology", "Software - Application"), ("Healthcare", "Biotechnology"),
              ("Healthcare", "Diagnostics & Research"), ("Healthcare", "Medical Devices"),
@@ -1091,7 +1509,7 @@ def run_scan(args):
     etf_bars = {sym: (bars.get(sym) if sym in names else bars.pop(sym, None)) for sym in etfs}
     print(f"bars for {len(bars)} symbols ({time.time() - t0:.0f}s)")
 
-    cands, scanned, as_of, uni = technical_pass(bars, names)
+    cands, scanned, as_of, uni = technical_pass(bars, names, bench=etf_bars.get("SPY"))
     if not cands:
         raise RuntimeError("No stocks passed the filters. Check the data download in logs/scan.log.")
     print(f"{scanned} liquid stocks, {len(cands)} candidates as of {as_of}; fetching profiles...")
