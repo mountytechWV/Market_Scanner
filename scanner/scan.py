@@ -92,11 +92,21 @@ CFG = {
     "kell_snort_min_gain": 0.03,  # Bull Snort: up at least 3% (or 1 ADR, whichever is larger)
     "kell_re_stretch_adr": 2.5,   # Reversal Extension: close at the low was 2.5+ ADRs below the 10 EMA
     "kell_wp_below_bars": 6,      # Wedge Pop: at least 6 of the prior 10 closes were below the 20 EMA
-    "kell_bb_base_bars": 25,      # Base n' Break: base window
-    "kell_bb_max_depth": 0.25,
+    "kell_bb_base_bars": 25,      # Base n' Break: longest base looked at
+    "kell_bb_min_bars": 10,       # Base n' Break: base must be at least 10 days old (from its high)
+    "kell_bb_max_depth": 0.15,    # Base n' Break: 15% deep at most, and the range must be tightening
     "kell_bb_rv": 1.5,
     "kell_ext_adr": 3.0,          # Extended: close 3+ ADRs above the 10 EMA
-    "kell_exh_adr": 4.5,          # Exhaustion Extension: 4.5+ ADRs above the 10 EMA after a big run, on volume or a gap
+    "kell_exh_adr": 4.5,
+    # Minimum price per trader's lists (everything else uses min_price). Sources: O'Neil buys $15+ Nasdaq /
+    # $20+ NYSE stocks; Minervini never buys under $12; Kell trades $50+ leaders. Qullamaggie and Stockbee
+    # scan down to $1-3, so their lists keep the global $5 floor.
+    "min_price_by_scan": {"MM": 12, "VCP": 12, "PP": 12, "ON": 15, "CWH": 15, "FB": 15, "PEG": 15},
+    "kell_min_price": 50,         # all Kell lists: he trades higher-priced leaders, never under $50
+    "kell_min_dvol": 50e6,        # all Kell lists: $50M+ average daily dollar volume
+    "kell_min_rs": 85,            # Kell buy setups + Bull Snort: leaders only
+    "kell_focus_n": 12,           # Kell Focus list size
+    "kell_focus_er_days": 5,      # earnings this close pushes a stock down the Focus list          # Exhaustion Extension: 4.5+ ADRs above the 10 EMA after a big run, on volume or a gap
 
     # Qullamaggie: Episodic Pivot + Parabolic Short
     "ep_lookback": 5, "ep_min_gap": 0.10, "ep_vol_mult": 3.0,
@@ -140,7 +150,7 @@ SCANS = [
     ("EP", "Episodic Pivot"), ("PSHORT", "Parabolic Short"),
     ("VCP", "VCP"), ("PP", "Power Play"),
     ("CWH", "Cup with Handle"), ("FB", "Flat Base"),
-    ("KELL", "Kell Buy Setups"), ("KRE", "Kell Reversal Extension"), ("KWARN", "Kell Warnings"),
+    ("KFOCUS", "Kell Focus 12"), ("KELL", "Kell Buy Setups"), ("KRE", "Kell Reversal Extension"), ("KWARN", "Kell Warnings"),
     ("SNORT", "Bull Snort"),
     ("KQ", "Qullamaggie"), ("MM", "Minervini Trend Template"), ("ON", "O'Neil"),
     ("DB", "Darvas Breakout"), ("PEG", "Power Earnings Gap"), ("SB4", "SB 4% Daily"),
@@ -582,27 +592,34 @@ def detect_kell(o, h, l, c, v, adr, cfg=CFG) -> dict:
     if (c[-1] > e10[-1] and c[-1] > e20[-1] and below >= cfg["kell_wp_below_bars"]
             and rv >= cfg["kell_rv_min"] and cpos >= 0.5 and c[-1] > h[-6:-1].max()):
         tight = bool((h[-6:-1].max() - l[-6:-1].min()) < (h[-16:-6].max() - l[-16:-6].min()))
-        out["KELL"] = {"state": "breakout", "phase": "WP", "rv": rv_r, "barsBelow": below, "tight": tight}
+        out["KELL"] = {"state": "breakout", "phase": "WP", "rv": rv_r, "barsBelow": below, "tight": tight,
+                       "trigger": round(float(h[-6:-1].max()), 2)}
     uptrend = e10[-1] > e20[-1] > s50[-1] and s50[-1] > s50[-11]
     if "KELL" not in out and uptrend:
         w = cfg["kell_bb_base_bars"]
         bh_i = n - 1 - w + int(np.argmax(h[-w - 1:-1]))
-        bh, bl = float(h[-w - 1:-1].max()), float(l[-w - 1:-1].min())
+        bh = float(h[bh_i])
+        blen = n - 1 - bh_i                          # days in the base, counted from its high
+        bl = float(l[bh_i:n - 1].min())
         depth = 1 - bl / bh
-        if bh_i <= n - 6 and depth <= cfg["kell_bb_max_depth"]:
+        half = max(blen // 2, 3)
+        recent_rng = (h[-6:-1].max() - l[-6:-1].min()) / bh
+        early_rng = (h[bh_i:bh_i + half].max() - l[bh_i:bh_i + half].min()) / bh
+        tightening = bool(recent_rng < early_rng * 0.8)
+        if blen >= cfg["kell_bb_min_bars"] and depth <= cfg["kell_bb_max_depth"] and tightening:
+            info = {"phase": "BB", "baseHigh": round(bh, 2), "baseDepth": round(depth * 100, 1),
+                    "baseDays": int(blen), "trigger": round(bh, 2)}
             if c[-1] > bh and rv >= cfg["kell_bb_rv"]:
-                out["KELL"] = {"state": "breakout", "phase": "BB", "baseHigh": round(bh, 2),
-                               "baseDepth": round(depth * 100, 1), "rv": rv_r}
+                out["KELL"] = {"state": "breakout", **info, "rv": rv_r}
             elif bh * 0.97 <= c[-1] <= bh:
-                out["KELL"] = {"state": "setup", "phase": "BB", "baseHigh": round(bh, 2),
-                               "baseDepth": round(depth * 100, 1), "distPct": round((c[-1] / bh - 1) * 100, 2)}
+                out["KELL"] = {"state": "setup", **info, "distPct": round((c[-1] / bh - 1) * 100, 2)}
     if "KELL" not in out and uptrend and e20[-1] > e20[-6] and c[-1] > s50[-1]:
         touched = any(l[k] <= e10[k] * 1.005 for k in range(n - 3, n))
         prior_run = float(np.max(c[-20:-3] / e10[-20:-3] - 1)) >= 2 * a
         light = v[-3:].mean() < base_vol
         if touched and c[-1] >= e20[-1] and prior_run and light:
             out["KELL"] = {"state": "setup", "phase": "EC", "ema10": round(float(e10[-1]), 2),
-                           "ema20": round(float(e20[-1]), 2), "pullbackVol": round(float(v[-3:].mean() / base_vol), 2)}
+                           "ema20": round(float(e20[-1]), 2), "trigger": round(float(h[-1]), 2), "pullbackVol": round(float(v[-3:].mean() / base_vol), 2)}
 
     # Warnings: Exhaustion Extension > Extended > Wedge Drop
     run = c[-1] / c[-21] - 1
@@ -945,7 +962,12 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
                 b["MM"] = {"state": "hit", "fromHigh": round((c[-1] / hi52 - 1) * 100, 1),
                            "aboveLow": round((c[-1] / lo52 - 1) * 100, 1)}
 
-        b.update(detect_kell(o, h, l, c, v, r["adr"], cfg))
+        if c[-1] >= cfg["kell_min_price"] and r["dv20"] >= cfg["kell_min_dvol"]:
+            kb = detect_kell(o, h, l, c, v, r["adr"], cfg)
+            if rs < cfg["kell_min_rs"]:
+                kb.pop("KELL", None)
+                kb.pop("SNORT", None)
+            b.update(kb)
         vcp = detect_vcp(o, h, l, c, v, r["adr"], cfg)
         if vcp:
             b["VCP"] = vcp
@@ -1087,7 +1109,44 @@ def apply_info(cands: list[dict], info: dict[str, dict], as_of: str, etf_chg: di
     return keep
 
 
+def kell_focus(stocks: list[dict], groups: dict, cfg=CFG) -> None:
+    """Pick the best Kell buy setups (max 12): RS, industry group strength, tightness and
+    closeness to the trigger. Earnings within a few days pushes a stock down the list."""
+    ind_score = {ind["name"]: ind["score"] for sec in (groups or {}).get("sectors", [])
+                 for th in sec["themes"] for ind in th["industries"]}
+    ranked = []
+    for s in stocks:
+        k = s["badges"].get("KELL")
+        if not k:
+            continue
+        grp = ind_score.get(s.get("industry"), 50.0)
+        adr_px = s["close"] * s["adr"] / 100
+        trig = k.get("trigger") or s["close"]
+        d = abs(s["close"] - trig) / adr_px if adr_px > 0 else 3
+        prox = 100 * max(0.0, 1 - d / 3)
+        tight = s.get("tightness", 50)
+        if k["phase"] == "BB":
+            tight = max(tight, 100 * (1 - k["baseDepth"] / (cfg["kell_bb_max_depth"] * 100)))
+        fs = 0.35 * s["rs"] + 0.25 * grp + 0.20 * tight + 0.20 * prox
+        er = s.get("erDays")
+        er_soon = er is not None and er <= cfg["kell_focus_er_days"]
+        if er_soon:
+            fs -= 30
+        ranked.append((fs, s, grp, prox, er_soon))
+    ranked.sort(key=lambda x: -x[0])
+    for i, (fs, s, grp, prox, er_soon) in enumerate(ranked[: cfg["kell_focus_n"]]):
+        k = s["badges"]["KELL"]
+        s["badges"]["KFOCUS"] = {"state": k["state"], "phase": k["phase"], "rank": i + 1,
+                                 "focus": int(round(fs)), "group": int(round(grp)),
+                                 "prox": int(round(prox)), "trigger": k.get("trigger"), "erSoon": er_soon}
+
+
 def cap_per_scan(stocks: list[dict], cfg=CFG) -> list[dict]:
+    for s in stocks:
+        for code, floor in cfg["min_price_by_scan"].items():
+            if s["close"] < floor:
+                s["badges"].pop(code, None)
+    stocks = [s for s in stocks if s["badges"]]
     chosen = set()
     for code, _ in SCANS:
         members = sorted((s for s in stocks if code in s["badges"]), key=lambda s: (-s["score"], -s["rs"]))
@@ -1438,6 +1497,7 @@ def run_demo() -> None:
                              "salesGrowth": float(rng.uniform(-0.05, 0.6)), "earningsTs": [ts]}
     stocks = cap_per_scan(apply_info(cands, info, as_of, etf_chg, profiles=profiles))
     groups = compute_groups(uni, profiles, {s["ticker"] for s in stocks})
+    kell_focus(stocks, groups)
     etfs = etf_table(etf_bars, uni)
     rename = lambda t: "DM" + t[2:] if t.startswith("BG") else t
     for s in stocks:
@@ -1524,6 +1584,7 @@ def run_scan(args):
     verify_earnings(stocks)
     extend_hv(stocks, (dt.date.today() - dt.timedelta(days=int(365.25 * 5) + 20)).isoformat(), bars_fn)
     groups = compute_groups(uni, profiles, {s["ticker"] for s in stocks})
+    kell_focus(stocks, groups)
     etf_tab = etf_table({k: v for k, v in etf_bars.items() if v is not None}, uni)
     print(f"groups: {len(groups['sectors'])} sectors ranked, {groups['coverage']}% of stocks have profiles")
     path = write_output(stocks, len(tickers), scanned, as_of, etf_chg, groups=groups, etfs=etf_tab)
