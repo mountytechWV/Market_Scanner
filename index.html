@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MT Setup Scanner</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#131a22; --row:#18212b; --line:#243140; --text:#e6edf3; --muted:#8b9aab;
+    --green:#3ddc84; --red:#ff5c5c; --yellow:#f5c542; --teal:#4fd1c5; --sb:#5fd3a5; --blue:#4c7dff;
+    --sky:#6cc7ff; --purple:#c792ea; --white:#e6edf3; --gray:#8b9aab;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  body{padding:env(safe-area-inset-top) 0 40px}
+  .top{max-width:1200px;margin:0 auto;padding:12px 12px 0}
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+  h1{font-size:20px;margin:0} h1 span{color:var(--green)}
+  .sub{color:var(--muted);font-size:12px}
+  select,input{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
+  .banner{background:#3a2a05;border:1px solid #7a5b10;color:#ffd77a;padding:8px 10px;border-radius:8px;margin-bottom:10px;font-size:13px}
+  .err{background:#3a0d0d;border-color:#7a1d1d;color:#ffb3b3}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+  .panel h2{font-size:11px;letter-spacing:1px;color:var(--muted);margin:0;text-transform:uppercase;display:flex;justify-content:space-between;cursor:pointer}
+  .alloc{display:grid;grid-template-columns:minmax(90px,40%) 1fr 58px;gap:4px 8px;align-items:center;font-size:12px;margin-top:8px}
+  .alloc[hidden]{display:none}
+  .alloc .lbl{text-align:right;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .alloc .lbl.sec{color:var(--text);font-weight:600}
+  .bar{height:9px;border-radius:3px}
+  .alloc .n{color:var(--muted);font-variant-numeric:tabular-nums}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer;user-select:none;white-space:nowrap}
+  .chip b{color:var(--text);margin-left:4px}
+  .chip.off{opacity:.4}
+  .controls{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+  #search{width:100px}
+  .grow{flex:1}
+  /* columns */
+  .cols{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 12px 10px;scroll-padding:0 12px}
+  @media(min-width:1224px){.cols{padding-left:calc((100vw - 1200px)/2 + 12px)}}
+  .col{flex:0 0 min(92vw,380px);scroll-snap-align:start;background:#0f151c;border:1px solid var(--line);border-radius:12px;overflow:hidden;align-self:flex-start}
+  .colhead{padding:8px 10px;text-align:center;color:#0b0f14;position:relative}
+  .colhead .cnt{font-size:20px;font-weight:800;line-height:1}
+  .colhead .nm{font-size:12px;font-weight:600}
+  .colhead .cp{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+  .colhead .cp button{background:rgba(0,0,0,.25);color:#0b0f14;border:0;border-radius:6px;font:700 10px/1 inherit;padding:5px 6px;cursor:pointer}
+  .colbody{padding:6px}
+  .row{background:var(--row);border-left:3px solid var(--green);border-radius:7px;margin-bottom:5px;overflow:hidden}
+  .row.down{border-left-color:var(--red)}
+  .head{display:flex;align-items:center;gap:6px;padding:7px 8px;cursor:pointer}
+  .tk{min-width:0;flex:1 1 auto}
+  .tk b{font-size:14px;letter-spacing:.3px}
+  .tk .chg,.tk .etf{font-size:11px;margin-left:5px}
+  .up{color:var(--green)} .dn{color:var(--red)}
+  .tk .meta{color:var(--muted);font-size:10.5px;white-space:nowrap}
+  .badges{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:0 1 auto}
+  .bd{font:700 9.5px/1 ui-monospace,Menlo,monospace;padding:4px 5px;border-radius:5px;border:1.5px solid currentColor;letter-spacing:.3px;white-space:nowrap}
+  .bd.fill{color:#0b0f14 !important}
+  .bd.unv{border-style:dashed}
+  .c-KQ,.c-MM,.c-97C,.c-52W{color:var(--yellow)}
+  .c-ON{color:var(--blue)} .c-TML,.c-HV{color:var(--sky)} .c-DB{color:var(--green)}
+  .c-SB4,.c-SBW,.c-SB9{color:var(--sb)} .c-PEG{color:var(--white)} .c-ER{color:var(--gray)}
+  .c-2A,.c-2B{color:var(--green)} .c-2C{color:var(--purple)} .c-1,.c-3{color:var(--gray)} .c-4{color:var(--red)}
+  .bd.fill.c-KQ,.bd.fill.c-DB,.bd.fill.c-PEG{background:currentColor}
+  .bd.fill.c-KQ{background:var(--yellow)} .bd.fill.c-DB{background:var(--green)} .bd.fill.c-PEG{background:var(--white)}
+  .rs{font:700 10px/1 ui-monospace,Menlo,monospace;border:1.5px solid;border-radius:5px;padding:4px 4px;min-width:22px;text-align:center}
+  .sc{font:700 10px/1 ui-monospace,Menlo,monospace;width:26px;height:26px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;flex:none}
+  .detail{display:none;padding:0 8px 10px;border-top:1px solid var(--line)}
+  .row.open .detail{display:block}
+  .detail svg{width:100%;height:100px;display:block;margin:8px 0 4px}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:11.5px;margin:6px 0}
+  .kv div span{color:var(--muted)}
+  .setup{margin-top:6px;font-size:11.5px}
+  .setup .t{font-weight:700}
+  .links{display:flex;gap:12px;margin-top:8px;font-size:12px}
+  a{color:var(--sky);text-decoration:none}
+  .btn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer}
+  .legend{font-size:12px;color:var(--muted);line-height:1.65}
+  .legend b{color:var(--text)}
+  .empty{color:var(--muted);text-align:center;padding:20px 0;font-size:12px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="top">
+  <header>
+    <div>
+      <h1>MT <span>Setup</span> Scanner</h1>
+      <div class="sub" id="asof">Loading…</div>
+    </div>
+    <select id="date" aria-label="Scan date"></select>
+  </header>
+  <div id="msg"></div>
+
+  <div class="panel">
+    <h2 id="allocToggle"><span>Allocation · Sector → Industry</span><span id="allocArrow">▸</span></h2>
+    <div class="alloc" id="alloc" hidden></div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <div class="controls">
+    <select id="sort" aria-label="Sort">
+      <option value="score">Sort: Setup score</option>
+      <option value="rs">Sort: RS rank</option>
+      <option value="chg">Sort: % change</option>
+      <option value="wk">Sort: 1W %</option>
+      <option value="adr">Sort: ADR %</option>
+      <option value="dist">Sort: Closest to pivot</option>
+      <option value="mcap">Sort: Market cap</option>
+    </select>
+    <input id="search" placeholder="Ticker" autocapitalize="characters" aria-label="Search ticker">
+    <span class="grow"></span>
+    <span class="sub">Swipe for more scans →</span>
+  </div>
+</div>
+
+<div class="cols" id="cols"></div>
+
+<div class="top">
+  <div class="panel legend" style="margin-top:6px">
+    <h2 style="cursor:default;margin-bottom:6px"><span>Legend</span></h2>
+    <b>KQ</b> Qullamaggie flag: 30%+ run, tight base near highs riding the 10/20 EMAs, top 10% momentum, ADR 3.5%+ ·
+    <b>MM</b> Minervini Trend Template ·
+    <b>ON</b> O'Neil: within 15% of high, RS 80+, quarterly EPS growth 25%+ and sales 20%+ ·
+    <b>DB</b> Darvas box breakout near 52-week highs ·
+    <b>PEG</b> Power Earnings Gap: 10%+ gap on 3x volume, still above the gap-day low (dashed = earnings not confirmed, GAP = not earnings) ·
+    <b>SB4</b> up 4%+ on higher volume · <b>SBW</b> up 20%+ in 5 days · <b>SB9</b> 9M+ shares on an up day ·
+    <b>97C</b> top 3% on day, week and month returns ·
+    <b>TML</b> $100M+/day traded, sales growth 25%+, RS 70+ ·
+    <b>52W</b> new 52-week high in the last 5 sessions ·
+    <b>HV1/3/5</b> highest volume in 1, 3 or 5 years ·
+    <b>ER-n</b> earnings in n calendar days ·
+    <b>1 / 2A / 2B / 2C / 3 / 4</b> Weinstein stage vs. the 30-week MA (2A early, 2B mature, 2C extended).<br>
+    <b>Filled</b> KQ/DB/PEG = triggered today. <b>Square</b> RS rank 1-99. <b>Circle</b> Setup score 1-99 (RS, closeness to pivot, tightening).
+    Second line: market cap · 1-week % · ADR %. Sector ETF in green/red = its move that day.<br>
+    Not financial advice. Always check the chart.
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const SCAN_COLORS = {WL:"#e6edf3",KQ:"#f5c542",MM:"#f5c542",ON:"#4c7dff",DB:"#3ddc84",PEG:"#e6edf3",SB4:"#5fd3a5",SBW:"#5fd3a5",SB9:"#5fd3a5","97C":"#f5c542",TML:"#6cc7ff","52W":"#f5c542",HV:"#6cc7ff"};
+const BADGE_ORDER = ["PEG","KQ","MM","ON","TML","SB9","SBW","SB4","97C","HV","52W","DB"];
+const SECTOR_COLORS = ["#5aa9ff","#4fd1c5","#f5c542","#ff7a59","#c792ea","#3ddc84","#ff5c8a","#9aa5ff","#e0a96d","#7fd3ff","#b5e853"];
+const state = { data:null, hidden:new Set(), sort:"score", q:"", allocOpen:false };
+
+const fmt = (n,d=2) => n==null ? "–" : Number(n).toFixed(d);
+const sign = n => (n>0?"+":"") + fmt(n, Math.abs(n)>=100?0:1) + "%";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const scoreColor = s => s>=80 ? "#3ddc84" : s>=65 ? "#a3e635" : s>=50 ? "#f5c542" : "#ff5c5c";
+const rsColor = r => r>=90 ? "#3ddc84" : r>=80 ? "#a3e635" : r>=70 ? "#f5c542" : "#8b9aab";
+const tvSymbol = t => t.replace(/-/g, ".");
+const mcapTxt = m => m==null ? "" : m >= 1000 ? "$"+(m/1000).toFixed(2)+"T" : "$"+fmt(m,1)+"B";
+
+async function getJSON(url){ const r = await fetch(url,{cache:"no-store"}); if(!r.ok) throw new Error(url+" → "+r.status); return r.json(); }
+
+async function init(){
+  try{
+    const idx = await getJSON("data/index.json").catch(()=>({dates:[]}));
+    const sel = $("#date");
+    sel.innerHTML = (idx.dates.length ? idx.dates : ["latest"]).map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join("");
+    sel.onchange = () => load(sel.value);
+    await load("latest");
+  }catch(e){
+    $("#msg").innerHTML = `<div class="banner err">Couldn't load scan data (${esc(e.message)}). Run the "Nightly setup scan" workflow in GitHub Actions to create it.</div>`;
+    $("#asof").textContent = "No data";
+  }
+}
+
+async function load(date){
+  const d = await getJSON(date==="latest" ? "data/latest.json" : `data/history/${date}.json`);
+  if(!d.scans){ // v1 file
+    d.scans = ["KQ","DB","PEG"].map(c=>({code:c,name:{KQ:"Qullamaggie",DB:"Darvas Breakout",PEG:"Power Earnings Gap"}[c]}));
+  }
+  state.data = d;
+  if(date==="latest" && d.asOf){ const o=[...$("#date").options].find(x=>x.value===d.asOf); if(o) $("#date").value=d.asOf; }
+  const gen = d.generated ? new Date(d.generated).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}) : "";
+  const spy = d.sectorEtfs && d.sectorEtfs.SPY != null ? ` · SPY ${sign(d.sectorEtfs.SPY)}` : "";
+  $("#asof").textContent = `As of ${d.asOf} close · ${d.count} stocks from ${d.scanned} liquid names${spy} · built ${gen}`;
+  $("#msg").innerHTML = d.demo ? `<div class="banner">Demo data: made-up tickers so you can preview the page. Real results appear after the first GitHub Actions run.</div>` : "";
+  render();
+}
+
+function columns(){
+  const d = state.data;
+  const cols = [{code:"WL", name:"Top Watchlist", rows: d.stocks.slice().sort((a,b)=>b.score-a.score).slice(0,25)}];
+  d.scans.forEach(s => cols.push({code:s.code, name:s.name, rows:d.stocks.filter(x => x.badges[s.code])}));
+  return cols;
+}
+
+function sortRows(rows){
+  const key = {score:s=>-s.score, rs:s=>-s.rs, chg:s=>-s.chg, wk:s=>-(s.weekChg??0), adr:s=>-s.adr,
+               dist:s=>Math.abs(s.pivotDistAdr), mcap:s=>-(s.marketCap??0)}[state.sort];
+  return rows.filter(s => !state.q || s.ticker.includes(state.q)).sort((a,b)=>key(a)-key(b));
+}
+
+function badgeList(s){
+  const out = [];
+  if(s.erDays!=null) out.push(`<span class="bd c-ER" title="Earnings in ${s.erDays} days">ER-${s.erDays}</span>`);
+  BADGE_ORDER.forEach(k => {
+    const b = s.badges[k]; if(!b) return;
+    let label = k, cls = `bd c-${k}`, tip = k;
+    if(["KQ","DB","PEG"].includes(k) && b.state==="breakout") cls += " fill";
+    if(k==="PEG"){ if(b.earnings===false) label="GAP"; else if(b.earnings!==true) cls+=" unv"; tip=`Gap ${b.date}`; }
+    if(k==="HV"){ label = "HV" + (b.years||1); tip = `Highest volume in ${b.years||1} yr`; }
+    if(k==="DB") tip = b.state==="setup" ? "Darvas: in box" : "Darvas breakout";
+    if(k==="KQ") tip = "KQ " + b.state;
+    out.push(`<span class="${cls}" title="${esc(tip)}">${label}</span>`);
+  });
+  out.push(`<span class="rs" style="color:${rsColor(s.rs)};border-color:${rsColor(s.rs)}" title="RS rank">${s.rs}</span>`);
+  if(s.stage) out.push(`<span class="bd c-${s.stage.stage}" title="Weinstein stage ${s.stage.stage}, ${s.stage.ext}% vs 30-wk MA">${s.stage.stage}</span>`);
+  return out.join("");
+}
+
+function spark(s){
+  const pts = s.spark, W=600, H=100, pad=6;
+  const lo = Math.min(...pts, s.pivot)*0.995, hi = Math.max(...pts, s.pivot)*1.005;
+  const x = i => pad + i*(W-2*pad)/(pts.length-1), y = p => H-pad-(p-lo)/(hi-lo)*(H-2*pad);
+  const d = pts.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(p).toFixed(1)).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <line x1="0" x2="${W}" y1="${y(s.pivot)}" y2="${y(s.pivot)}" stroke="#f5c542" stroke-dasharray="6 5" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+    <path d="${d}" fill="none" stroke="${pts.at(-1)>=pts[0]?"#3ddc84":"#ff5c5c"}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    <div class="sub">Last 60 closes · dashed = pivot $${fmt(s.pivot)}</div>`;
+}
+
+function details(s){
+  const b = s.badges, L = [];
+  const line = (k, title, body) => L.push(`<div class="setup"><span class="t c-${k}">${title}</span> · ${body}</div>`);
+  if(b.KQ) line("KQ", `KQ flag ${b.KQ.state}`, `pivot $${fmt(b.KQ.pivot)} (${sign(b.KQ.distPct)}), prior run +${fmt(b.KQ.priorMove,1)}%, base ${b.KQ.baseBars} bars / ${fmt(b.KQ.baseDepth,1)}% deep, higher lows ${b.KQ.higherLows?"yes":"no"}, vol ${fmt(b.KQ.volRatio)}x`);
+  if(b.MM) line("MM", "Trend Template", `${fmt(b.MM.fromHigh,1)}% from 52-wk high, +${fmt(b.MM.aboveLow,0)}% above low`);
+  if(b.ON) line("ON", "O'Neil", `EPS growth ${b.ON.epsGrowth}%, sales growth ${b.ON.salesGrowth}% (latest quarter YoY)`);
+  if(b.TML) line("TML", "Liquid growth", `sales growth ${b.TML.salesGrowth}%, $${fmt(b.TML.dollarVol,0)}M/day`);
+  if(b.DB) line("DB", b.DB.state==="setup"?"Darvas: in box":"Darvas breakout", `box $${fmt(b.DB.boxBottom)}–$${fmt(b.DB.boxTop)} (${fmt(b.DB.boxHeight,1)}% tall)${b.DB.state==="setup"?`, ${fmt(b.DB.distPct)}% from top`:`, broke out ${b.DB.daysAgo?b.DB.daysAgo+"d ago":"today"} on ${fmt(b.DB.breakoutVol)}x vol`}`);
+  if(b.PEG) line("PEG", b.PEG.earnings===false?"Non-earnings gap":"Power Earnings Gap", `${b.PEG.date}: +${fmt(b.PEG.gapPct,1)}% gap on ${fmt(b.PEG.volRatio,1)}x vol, range $${fmt(b.PEG.gapLow)}–$${fmt(b.PEG.gapHigh)}, earnings ${b.PEG.earnings===true?"confirmed":b.PEG.earnings===false?"not found":"unconfirmed"}`);
+  if(b.SB4) line("SB4", "4% gainer", `+${fmt(b.SB4.chg,1)}% on ${fmt(b.SB4.volVsPrior)}x yesterday's volume`);
+  if(b.SBW) line("SBW", "20% weekly", `+${fmt(b.SBW.weekChg,1)}% in 5 days`);
+  if(b.SB9) line("SB9", "9M mover", `${fmt(b.SB9.volM,1)}M shares`);
+  if(b["97C"]) line("97C", "97 Club", `percentile day ${b["97C"].p1d} / week ${b["97C"].p1w} / month ${b["97C"].p1m}`);
+  if(b["52W"]) line("52W", "52-week high", `$${fmt(b["52W"].high)} set ${b["52W"].daysAgo?b["52W"].daysAgo+"d ago":"today"}`);
+  if(b.HV) line("HV", `HV${b.HV.years||1}`, `${fmt(b.HV.volM,1)}M shares, most in ${b.HV.years||1} yr`);
+  return L.join("");
+}
+
+function rowHTML(s){
+  const etf = s.sectorEtf ? `<span class="etf ${s.sectorEtf.chg<0?"dn":"up"}" title="${esc(s.sector)} ETF ${s.sectorEtf.chg!=null?sign(s.sectorEtf.chg):""}">${s.sectorEtf.sym}</span>` : "";
+  const meta = [mcapTxt(s.marketCap), s.weekChg!=null ? `<span class="${s.weekChg<0?"dn":"up"}">1W ${sign(s.weekChg)}</span>` : "", `ADR ${fmt(s.adr,1)}%`].filter(Boolean).join(" · ");
+  return `<div class="row ${s.chg<0?"down":""}">
+    <div class="head">
+      <div class="tk"><b class="${s.chg<0?"dn":"up"}">${esc(s.ticker)}</b><span class="chg ${s.chg<0?"dn":"up"}">${sign(s.chg)}</span>${etf}
+        <div class="meta">${meta}</div></div>
+      <div class="badges">${badgeList(s)}</div>
+      <div class="sc" style="border-color:${scoreColor(s.score)};color:${scoreColor(s.score)}" title="Setup score">${s.score}</div>
+    </div>
+    <div class="detail">
+      <div class="sub" style="margin-top:6px">${esc(s.name)}${s.industry?" · "+esc(s.industry):""}</div>
+      ${spark(s)}
+      <div class="kv">
+        <div><span>Pivot</span> $${fmt(s.pivot)} (${fmt(s.pivotDistAdr)} ADR)</div>
+        <div><span>1M / 3M</span> ${fmt(s.ret1m,1)}% / ${fmt(s.ret3m,1)}%</div>
+        <div><span>Stage</span> ${s.stage?s.stage.stage+" ("+sign(s.stage.ext)+" vs 30w)":"–"}</div>
+        <div><span>$ vol</span> $${fmt(s.dollarVol,0)}M/day</div>
+      </div>
+      ${details(s)}
+      <div class="links">
+        <a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol(s.ticker))}" target="_blank" rel="noopener">TradingView ↗</a>
+        <a href="https://www.webull.com/quote/${encodeURIComponent(s.ticker.toLowerCase())}" target="_blank" rel="noopener">Webull ↗</a>
+      </div>
+    </div></div>`;
+}
+
+function renderAlloc(rows){
+  const total = rows.length || 1, sectors = {};
+  rows.forEach(s => { const sec=s.sector||"Unknown", ind=s.industry||"Unknown";
+    sectors[sec] ??= {n:0, ind:{}}; sectors[sec].n++; sectors[sec].ind[ind]=(sectors[sec].ind[ind]||0)+1; });
+  const max = Math.max(1, ...Object.values(sectors).map(x=>x.n));
+  let html = "";
+  Object.entries(sectors).sort((a,b)=>b[1].n-a[1].n).forEach(([sec,o],i) => {
+    const col = SECTOR_COLORS[i % SECTOR_COLORS.length];
+    html += `<div class="lbl sec">${esc(sec)}</div><div><div class="bar" style="width:${o.n/max*100}%;background:${col}"></div></div><div class="n">${Math.round(o.n/total*100)}% · ${o.n}</div>`;
+    Object.entries(o.ind).sort((a,b)=>b[1]-a[1]).slice(0,4).forEach(([ind,n]) => {
+      html += `<div class="lbl">${esc(ind)}</div><div><div class="bar" style="width:${n/max*100}%;background:${col};opacity:.7"></div></div><div class="n">${Math.round(n/total*100)}% · ${n}</div>`;
+    });
+  });
+  $("#alloc").innerHTML = html;
+  $("#alloc").hidden = !state.allocOpen;
+  $("#allocArrow").textContent = state.allocOpen ? "▾" : "▸";
+}
+
+function render(){
+  const cols = columns();
+  $("#chips").innerHTML = cols.map(c => `<span class="chip ${state.hidden.has(c.code)?"off":""}" data-c="${esc(c.code)}" style="border-color:${SCAN_COLORS[c.code]}66">${esc(c.code==="WL"?"Top":c.code)}<b>${c.rows.length}</b></span>`).join("");
+  renderAlloc(state.data.stocks);
+  $("#cols").innerHTML = cols.filter(c => !state.hidden.has(c.code)).map(c => {
+    const rows = sortRows(c.rows);
+    return `<section class="col" id="col-${esc(c.code)}" data-c="${esc(c.code)}">
+      <div class="colhead" style="background:${SCAN_COLORS[c.code]}">
+        <div class="cnt">${rows.length}</div><div class="nm">${esc(c.name)}</div>
+        <div class="cp"><button data-copy="x">X</button><button data-copy="tv">TV</button></div>
+      </div>
+      <div class="colbody">${rows.length ? rows.map(rowHTML).join("") : `<div class="empty">Nothing passed this scan today.</div>`}</div>
+    </section>`;
+  }).join("");
+}
+
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1600); }
+async function copy(text, n){ try{ await navigator.clipboard.writeText(text); toast(`Copied ${n} tickers`); }catch{ prompt("Copy:", text); } }
+
+$("#chips").onclick = e => {
+  const c = e.target.closest(".chip"); if(!c) return;
+  const code = c.dataset.c, el = document.getElementById("col-"+code);
+  if(el && !state.hidden.has(code)){ el.scrollIntoView({behavior:"smooth", inline:"start", block:"nearest"}); return; }
+  state.hidden.delete(code); render();
+  setTimeout(()=>document.getElementById("col-"+code)?.scrollIntoView({behavior:"smooth", inline:"start", block:"nearest"}), 50);
+};
+$("#chips").oncontextmenu = e => { const c=e.target.closest(".chip"); if(!c) return; e.preventDefault(); state.hidden.add(c.dataset.c); render(); };
+$("#cols").onclick = e => {
+  const btn = e.target.closest("button[data-copy]");
+  if(btn){
+    const code = btn.closest(".col").dataset.c, col = columns().find(c=>c.code===code), rows = sortRows(col.rows);
+    copy(btn.dataset.copy==="x" ? rows.map(s=>"$"+tvSymbol(s.ticker)).join(" ") : rows.map(s=>tvSymbol(s.ticker)).join(","), rows.length);
+    return;
+  }
+  if(e.target.closest("a")) return;
+  const head = e.target.closest(".head"); if(head) head.parentElement.classList.toggle("open");
+};
+$("#sort").onchange = e => { state.sort = e.target.value; render(); };
+$("#search").oninput = e => { state.q = e.target.value.trim().toUpperCase(); render(); };
+$("#allocToggle").onclick = () => { state.allocOpen = !state.allocOpen; renderAlloc(state.data.stocks); };
+
+init();
+</script>
+</body>
+</html>
