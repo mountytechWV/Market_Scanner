@@ -79,7 +79,7 @@ CFG = {
     "db_near_52wh": 0.10, "db_max_height": 0.25, "db_near_top": 0.03,
 
     # PEG
-    "peg_lookback": 40, "peg_min_gap": 0.10, "peg_vol_mult": 3.0, "peg_min_close_pos": 0.5,
+    "peg_lookback": 15, "peg_min_gap": 0.10, "peg_vol_mult": 3.0, "peg_min_close_pos": 0.5,
 
     # Stockbee
     "sb4_min_gain": 0.04, "sb4_min_vol": 100_000,
@@ -87,7 +87,11 @@ CFG = {
     "sb9_min_vol": 9_000_000,
 
     # Others
-    "c97_pct": 97,
+    "c97_pct": 97,                # top 3% on BOTH 1-week and 1-month return
+    "profile_budget": 800,        # max extra company profiles fetched per run (fills the group data over a few nights)
+    "profile_max_age_days": 45,   # refresh cached sector/industry/shares after this many days
+    "leader_min_rs": 80,          # Groups tab: stocks listed as leaders need RS 80+ and Stage 2
+    "group_min_size": 2,          # industries need at least this many liquid stocks to be ranked
     "w52_days": 5,
     "er_max_days": 14,
 }
@@ -105,6 +109,9 @@ SECTOR_ETF = {
     "Energy": "XLE", "Utilities": "XLU", "Real Estate": "XLRE",
     "Basic Materials": "XLB", "Communication Services": "XLC",
 }
+
+INDEX_ETF = {"S&P 500": "SPY", "Nasdaq 100": "QQQ", "Russell 2000": "IWM", "Dow 30": "DIA"}
+ALL_ETFS = list(SECTOR_ETF.values()) + list(INDEX_ETF.values())
 
 BAD_NAME = re.compile(
     r"warrant|\bright(s)?\b|\bunits?\b|preferred|\bnotes?\b|debenture|\d+(\.\d+)?\s*%", re.I)
@@ -183,6 +190,7 @@ def fetch_info(tickers: list[str]) -> dict[str, dict]:
                     "epsGrowth": i.get("earningsQuarterlyGrowth"),
                     "salesGrowth": i.get("revenueGrowth"),
                     "earningsTs": [x for x in ts if x],
+                    "shares": i.get("sharesOutstanding"),
                 }
             except Exception:
                 time.sleep(2)
@@ -190,6 +198,105 @@ def fetch_info(tickers: list[str]) -> dict[str, dict]:
 
     with ThreadPoolExecutor(8) as ex:
         return dict(ex.map(one, tickers))
+
+
+# --------------------------------------------------------------------------
+# Schwab provider (runs on your PC; keys come from Windows Credential Manager)
+# --------------------------------------------------------------------------
+class RateLimiter:
+    def __init__(self, per_min: float):
+        import threading
+        self.interval, self.lock, self.next = 60.0 / per_min, threading.Lock(), time.monotonic()
+
+    def wait(self):
+        with self.lock:
+            now = time.monotonic()
+            t = max(now, self.next)
+            self.next = t + self.interval
+        time.sleep(max(0.0, t - now))
+
+
+class SchwabLoginExpired(RuntimeError):
+    pass
+
+
+def _schwab_syms(t: str) -> list[str]:
+    return list(dict.fromkeys([t.replace("-", "."), t.replace("-", "/")]))
+
+
+def schwab_prefilter(client, tickers: list[str], cfg=CFG, limiter=None) -> list[str]:
+    """One quote call per 200 symbols to drop illiquid names before pulling bars."""
+    from schwab.client import Client
+
+    limiter = limiter or RateLimiter(110)
+    fields = [Client.Quote.Fields.QUOTE, Client.Quote.Fields.FUNDAMENTAL]
+    keep = []
+    for k in range(0, len(tickers), 200):
+        batch = tickers[k : k + 200]
+        sym_map = {t.replace("-", "."): t for t in batch}
+        limiter.wait()
+        r = client.get_quotes(list(sym_map), fields=fields)
+        if r.status_code == 401:
+            raise SchwabLoginExpired("Schwab login expired")
+        if r.status_code != 200:
+            keep.extend(batch)                      # can't prefilter this batch; keep it
+            continue
+        data = r.json()
+        for s, t in sym_map.items():
+            q = data.get(s) or {}
+            quote, fund = q.get("quote") or {}, q.get("fundamental") or {}
+            px = quote.get("lastPrice") or quote.get("closePrice") or 0
+            vol = fund.get("avg10DaysVolume") or quote.get("totalVolume") or 0
+            if px >= cfg["min_price"] and px * vol >= cfg["min_dollar_vol"] * 0.7:
+                keep.append(t)
+    return keep
+
+
+def schwab_bars(client, tickers: list[str], start: str, per_min: int = 110, workers: int = 4,
+                limiter=None) -> dict[str, pd.DataFrame]:
+    limiter = limiter or RateLimiter(per_min)
+    start_dt = dt.datetime.fromisoformat(start)
+
+    def to_frame(candles):
+        df = pd.DataFrame(candles)
+        idx = (pd.to_datetime(df["datetime"], unit="ms", utc=True)
+               .dt.tz_convert("America/New_York").dt.normalize().dt.tz_localize(None))
+        out = pd.DataFrame({"Open": df["open"].values, "High": df["high"].values, "Low": df["low"].values,
+                            "Close": df["close"].values, "Volume": df["volume"].values}, index=idx.values)
+        out = out[~out.index.duplicated(keep="last")].sort_index()
+        return out[(out["High"] > 0) & (out["Low"] > 0)]
+
+    def one(t):
+        for sym in _schwab_syms(t):
+            for attempt in range(3):
+                limiter.wait()
+                try:
+                    r = client.get_price_history_every_day(sym, start_datetime=start_dt,
+                                                           need_extended_hours_data=False)
+                except Exception:
+                    time.sleep(2)
+                    continue
+                if r.status_code == 401:
+                    raise SchwabLoginExpired("Schwab login expired")
+                if r.status_code == 429:
+                    time.sleep(10)
+                    continue
+                if r.status_code != 200:
+                    break
+                candles = r.json().get("candles") or []
+                if candles:
+                    return t, to_frame(candles)
+                break
+        return t, None
+
+    out = {}
+    with ThreadPoolExecutor(workers) as ex:
+        for i, (t, df) in enumerate(ex.map(one, tickers), 1):
+            if df is not None and len(df):
+                out[t] = df
+            if i % 250 == 0 or i == len(tickers):
+                print(f"  schwab bars {i}/{len(tickers)}", flush=True)
+    return out
 
 
 def verify_earnings(stocks: list[dict]) -> None:
@@ -210,12 +317,12 @@ def verify_earnings(stocks: list[dict]) -> None:
         list(ex.map(check, [s for s in stocks if "PEG" in s["badges"]]))
 
 
-def extend_hv(stocks: list[dict], start5y: str) -> None:
+def extend_hv(stocks: list[dict], start5y: str, bars_fn=None) -> None:
     """HV1 stocks: check whether today's volume is also a 3- or 5-year high."""
     todo = [s for s in stocks if "HV" in s["badges"]]
     if not todo:
         return
-    bars = download_bars([s["ticker"] for s in todo], start5y)
+    bars = (bars_fn or download_bars)([s["ticker"] for s in todo], start5y)
     for s in todo:
         df = bars.get(s["ticker"])
         if df is None or len(df) < 300:
@@ -255,24 +362,31 @@ def pct_rank(values: pd.Series) -> pd.Series:
 
 
 def weinstein_stage(c) -> dict | None:
-    s = sma(c, 150)                                   # ~30-week MA
+    """Weinstein stage vs. the 30-week (150-day) MA, with sub-letters:
+    1A basing below the MA, 1B basing above it (getting ready); 2A early, 2B mature,
+    2C extended advance; 3A topping above the MA, 3B topping below it; 4A early, 4B late decline."""
+    s = sma(c, 150)
     if len(c) < 175 or np.isnan(s[-21]):
         return None
     slope = s[-1] / s[-21] - 1
     ext = c[-1] / s[-1] - 1
-    if c[-1] > s[-1] and slope > 0:
+    above, rising = c[-1] > s[-1], slope > 0
+    older = s[-61] if not np.isnan(s[-61]) else s[-21]
+    if above and rising:
         below = np.where(c < s)[0]
         age = int(len(c) - 1 - below[-1]) if len(below) else len(c)
-        sub = "2C" if ext >= 0.50 else ("2A" if age <= 60 and ext < 0.30 else "2B")
-        return {"stage": sub, "ext": round(ext * 100, 1), "age": age}
-    older = s[-61] if not np.isnan(s[-61]) else s[-21]
-    if c[-1] < s[-1] and slope < 0:
-        st = "4"
-    elif s[-1] < older:
-        st = "1"
-    else:
-        st = "3"
-    return {"stage": st, "ext": round(ext * 100, 1), "age": None}
+        st = "2C" if ext >= 0.50 else ("2A" if age <= 60 and ext < 0.30 else "2B")
+    elif not above and not rising:
+        up = np.where(c > s)[0]
+        age = int(len(c) - 1 - up[-1]) if len(up) else len(c)
+        st = "4A" if age <= 60 else "4B"
+    elif above:                      # above a flat/falling MA
+        st = "1B" if s[-1] < older else "3A"
+        age = None
+    else:                            # below a still-rising MA
+        st = "3B" if s[-1] >= older else "1A"
+        age = None
+    return {"stage": st, "ext": round(ext * 100, 1), "age": age}
 
 
 # --------------------------------------------------------------------------
@@ -405,12 +519,15 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
             "atrRatio": atr(h, l, c, 5) / max(atr(h, l, c, 20), 1e-9),
         })
     if not rows:
-        return [], 0, None
+        return [], 0, None, []
     df = pd.DataFrame(rows)
     df["rs"] = pct_rank(df["rsRaw"])
     df["mom"] = pd.concat([pct_rank(df["r1"]), pct_rank(df["r3"]), pct_rank(df["r6"])], axis=1).max(axis=1)
     df["p1d"], df["p1w"], df["p1m"] = pct_rank(df["r1d"]), pct_rank(df["r1w"]), pct_rank(df["r1"])
     as_of = str(pd.Timestamp(df["date"].max()).date())
+    uni = [{"ticker": r["ticker"], "close": float(r["c"][-1]), "r1d": r["r1d"], "r1w": r["r1w"], "r1": r["r1"],
+            "rs": int(r["rs"]), "rsRaw": r["rsRaw"], "stage": (weinstein_stage(r["c"]) or {}).get("stage", "")}
+           for r in df.to_dict("records")]
 
     out = []
     for r in df.to_dict("records"):
@@ -449,7 +566,7 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
             b["SBW"] = {"state": "hit", "weekChg": round(gw * 100, 1)}
         if v[-1] >= cfg["sb9_min_vol"] and c[-1] > c[-2]:
             b["SB9"] = {"state": "hit", "volM": round(v[-1] / 1e6, 1)}
-        if min(r["p1d"], r["p1w"], r["p1m"]) >= cfg["c97_pct"]:
+        if min(r["p1w"], r["p1m"]) >= cfg["c97_pct"]:
             b["97C"] = {"state": "hit", "p1d": int(r["p1d"]), "p1w": int(r["p1w"]), "p1m": int(r["p1m"])}
         hi_idx = int(np.argmax(h[-252:]))
         days_since_high = min(252, len(h)) - 1 - hi_idx
@@ -484,15 +601,18 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
             "badges": b, "_on": on_cand, "_tml": tml_cand,
             "spark": [round(float(x), 2) for x in c[-60:]],
         })
-    return out, len(df), as_of
+    return out, len(df), as_of, uni
 
 
-def apply_info(cands: list[dict], info: dict[str, dict], as_of: str, etf_chg: dict, cfg=CFG):
+def apply_info(cands: list[dict], info: dict[str, dict], as_of: str, etf_chg: dict, cfg=CFG,
+               profiles: dict | None = None):
     asof_d = dt.date.fromisoformat(as_of)
+    profiles = profiles or {}
     keep = []
     for s in cands:
-        i = info.get(s["ticker"]) or {}
-        mc = i.get("marketCap")
+        i = dict(profiles.get(s["ticker"]) or {})
+        i.update({k: v for k, v in (info.get(s["ticker"]) or {}).items() if v is not None})
+        mc = i.get("marketCap") or (i["shares"] * s["close"] if i.get("shares") else None)
         if mc and mc < cfg["min_mcap"]:
             continue
         s["marketCap"] = round(mc / 1e9, 2) if mc else None
@@ -530,9 +650,145 @@ def cap_per_scan(stocks: list[dict], cfg=CFG) -> list[dict]:
     return sorted(out, key=lambda s: (-s["score"], -s["rs"]))
 
 
+# --------------------------------------------------------------------------
+# Company profile cache (sector / industry / shares) for the whole universe
+# --------------------------------------------------------------------------
+PROFILE_KEYS = ("sector", "industry", "name", "shares")
+
+
+def load_profiles() -> dict:
+    try:
+        return json.loads((DATA / "profiles.json").read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def save_profiles(profiles: dict) -> None:
+    (DATA / "profiles.json").write_text(json.dumps(profiles, separators=(",", ":")), encoding="utf-8")
+
+
+def merge_profiles(profiles: dict, info: dict, today: str) -> None:
+    for t, i in info.items():
+        if i and (i.get("sector") or i.get("industry")):
+            profiles[t] = {k: i.get(k) for k in PROFILE_KEYS} | {"updated": today}
+
+
+def refresh_profiles(profiles: dict, tickers: list[str], fetch, cfg=CFG) -> int:
+    """Fetch profiles for liquid stocks we don't know yet (or that are stale), up to a nightly budget."""
+    today = dt.date.today()
+    def age(t):
+        u = (profiles.get(t) or {}).get("updated")
+        return 10_000 if not u else (today - dt.date.fromisoformat(u)).days
+    todo = sorted((t for t in tickers if age(t) > cfg["profile_max_age_days"]), key=age, reverse=True)
+    todo = todo[: cfg["profile_budget"]]
+    if todo:
+        merge_profiles(profiles, fetch(todo), today.isoformat())
+    return len(todo)
+
+
+# --------------------------------------------------------------------------
+# Groups: Sector -> Theme -> Industry, scored on 1-week and 1-month strength
+# --------------------------------------------------------------------------
+THEME_RULES = {
+    "Technology": [("Semiconductors", ["semiconductor"]), ("Software", ["software"]),
+                   ("IT Services", ["information technology"]), ("Solar", ["solar"]),
+                   ("Hardware & Electronics", [""])],
+    "Healthcare": [("Biotechnology", ["biotech"]), ("Pharmaceuticals", ["drug manufacturers", "pharmaceutical"]),
+                   ("Healthcare - Services & Devices", [""])],
+    "Consumer Cyclical": [("Autos", ["auto"]), ("Travel & Hospitality", ["travel", "lodging", "resorts", "gambling"]),
+                          ("Housing", ["residential construction"]), ("Consumer Discretionary", [""])],
+    "Communication Services": [("Telecom", ["telecom"]), ("Internet & Media", [""])],
+    "Financial Services": [("Banks", ["bank"]), ("Insurance", ["insurance"]),
+                           ("Credit & Lending", ["credit", "mortgage"]), ("Capital Markets", [""])],
+    "Industrials": [("Aerospace & Defense", ["aerospace"]),
+                    ("Transportation", ["airline", "trucking", "railroad", "marine", "freight", "airport"]),
+                    ("Machinery & Equipment", ["machinery", "electrical equipment", "tools", "metal fabrication"]),
+                    ("Construction & Engineering", ["construction", "building", "infrastructure"]),
+                    ("Business Services", [""])],
+    "Energy": [("Coal & Uranium", ["coal", "uranium"]), ("Oil & Gas", [""])],
+    "Basic Materials": [("Metals & Mining", ["gold", "silver", "copper", "metals", "steel", "aluminum", "mining"]),
+                        ("Chemicals", ["chemical", "agricultural"]),
+                        ("Paper & Packaging", ["paper", "lumber", "packaging"]), ("Building Materials", [""])],
+    "Consumer Defensive": [("Food & Beverage", ["food", "beverage", "confection", "farm"]),
+                           ("Household & Personal", ["household"]), ("Tobacco", ["tobacco"]),
+                           ("Education", ["education"]), ("Retail - Defensive", [""])],
+    "Real Estate": [("REITs", ["reit"]), ("Real Estate Services", [""])],
+    "Utilities": [("Utilities", [""])],
+}
+
+
+def theme_for(sector: str, industry: str) -> str:
+    ind = (industry or "").lower()
+    for theme, keys in THEME_RULES.get(sector, []):
+        if any(k in ind for k in keys):
+            return theme
+    return sector or "Other"
+
+
+def compute_groups(uni: list[dict], profiles: dict, scan_tickers: set, cfg=CFG) -> dict:
+    rows = []
+    for u in uni:
+        p = profiles.get(u["ticker"]) or {}
+        if p.get("sector") and p.get("industry"):
+            rows.append(u | {"sector": p["sector"], "industry": p["industry"],
+                             "theme": theme_for(p["sector"], p["industry"])})
+    coverage = round(100 * len(rows) / max(len(uni), 1))
+    if not rows:
+        return {"coverage": coverage, "sectors": []}
+    df = pd.DataFrame(rows)
+
+    def level(keys):
+        g = df.groupby(keys).agg(wkRet=("r1w", "mean"), mthRet=("r1", "mean"), n=("ticker", "size")).reset_index()
+        g = g[g["n"] >= (cfg["group_min_size"] if "industry" in keys else 1)].copy()
+        g["wk"] = pct_rank(g["wkRet"]).astype(int)
+        g["mth"] = pct_rank(g["mthRet"]).astype(int)
+        g["score"] = (0.5 * g["wk"] + 0.5 * g["mth"]).round(1)
+        return g
+
+    sec, th, ind = level(["sector"]), level(["sector", "theme"]), level(["sector", "theme", "industry"])
+    out = []
+    for _, sr in sec.sort_values("score", ascending=False).iterrows():
+        themes = []
+        for _, tr in th[th.sector == sr.sector].sort_values("score", ascending=False).iterrows():
+            inds = []
+            for _, ir in ind[(ind.sector == sr.sector) & (ind.theme == tr.theme)].sort_values("score", ascending=False).iterrows():
+                m = df[(df.industry == ir.industry) & (df.rs >= cfg["leader_min_rs"]) & df.stage.str.startswith("2")]
+                leaders = [{"t": r.ticker, "chg": round(r.r1d * 100, 1), "rs": int(r.rs), "scan": r.ticker in scan_tickers}
+                           for r in m.sort_values("rs", ascending=False).head(15).itertuples()]
+                inds.append({"name": ir.industry, "score": float(ir.score), "wk": int(ir.wk), "mth": int(ir.mth),
+                             "n": int(ir.n), "leaders": leaders})
+            if inds:
+                themes.append({"name": tr.theme, "score": float(tr.score), "wk": int(tr.wk), "mth": int(tr.mth),
+                               "industries": inds})
+        if themes:
+            out.append({"name": sr.sector, "score": float(sr.score), "wk": int(sr.wk), "mth": int(sr.mth),
+                        "themes": themes})
+    return {"coverage": coverage, "sectors": out}
+
+
+def etf_table(etf_bars: dict[str, pd.DataFrame], uni: list[dict]) -> dict:
+    """Stage + RS (vs. the stock universe) for index and sector ETFs."""
+    dist = np.sort(np.array([u["rsRaw"] for u in uni])) if uni else np.array([0.0])
+
+    def row(name, sym):
+        df = etf_bars.get(sym)
+        if df is None or len(df) < 30:
+            return None
+        c = df["Close"].to_numpy(float)
+        raw = 0.4 * ret(c, 63) + 0.2 * ret(c, 126) + 0.2 * ret(c, 189) + 0.2 * ret(c, 252)
+        rs = int(round(min(max(np.searchsorted(dist, raw) / len(dist) * 98 + 1, 1), 99)))
+        return {"name": name, "sym": sym, "stage": (weinstein_stage(c) or {}).get("stage"), "rs": rs,
+                "chg": round(ret(c, 1) * 100, 2), "wk": round(ret(c, 5) * 100, 1), "mth": round(ret(c, 21) * 100, 1)}
+
+    order = {"2": 0, "1": 1, "3": 2, "4": 3}
+    sectors = [r for r in (row(n, s) for n, s in SECTOR_ETF.items()) if r]
+    sectors.sort(key=lambda r: (order.get((r["stage"] or "9")[0], 9), -r["rs"]))
+    return {"indexes": [r for r in (row(n, s) for n, s in INDEX_ETF.items()) if r], "sectors": sectors}
+
+
 def etf_changes(bars: dict[str, pd.DataFrame]) -> dict[str, float]:
     out = {}
-    for sym in list(SECTOR_ETF.values()) + ["SPY"]:
+    for sym in ALL_ETFS:
         df = bars.get(sym)
         if df is not None and len(df) > 1:
             c = df["Close"].to_numpy(float)
@@ -540,27 +796,47 @@ def etf_changes(bars: dict[str, pd.DataFrame]) -> dict[str, float]:
     return out
 
 
-def write_output(stocks, universe_n, scanned_n, as_of, etf_chg, demo=False, cfg=CFG) -> Path:
+def write_output(stocks, universe_n, scanned_n, as_of, etf_chg, demo=False, cfg=CFG,
+                 groups=None, etfs=None) -> Path:
     counts = {code: sum(code in s["badges"] for s in stocks) for code, _ in SCANS}
     payload = {
         "version": 2,
         "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "asOf": as_of, "demo": demo, "universe": universe_n, "scanned": scanned_n,
         "count": len(stocks), "sectorEtfs": etf_chg,
+        "groups": groups or {"coverage": 0, "sectors": []}, "etfs": etfs or {"indexes": [], "sectors": []},
         "scans": [{"code": c, "name": n, "count": counts[c]} for c, n in SCANS],
         "config": cfg, "stocks": stocks,
     }
     hist = DATA / "history"
     hist.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(payload, separators=(",", ":"))
-    (DATA / "latest.json").write_text(text)
-    (hist / f"{as_of}.json").write_text(text)
+    save_data("latest", payload)
+    save_data(f"history/{as_of}", payload)
     files = sorted(hist.glob("*.json"), reverse=True)
     for old in files[cfg["history_keep"]:]:
         old.unlink()
-    dates = [p.stem for p in files[: cfg["history_keep"]]]
-    (DATA / "index.json").write_text(json.dumps({"dates": dates}))
+        old.with_suffix(".js").unlink(missing_ok=True)
+    save_data("index", {"dates": [p.stem for p in files[: cfg["history_keep"]]]})
     return DATA / "latest.json"
+
+
+def save_data(name: str, obj) -> None:
+    """Write data/<name>.json (for a web server) and data/<name>.js (so index.html
+    also works when opened straight from disk, with no server at all)."""
+    text = json.dumps(obj, separators=(",", ":"))
+    path = DATA / f"{name}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    path.with_suffix(".js").write_text(
+        f"window.MT_DATA=window.MT_DATA||{{}};window.MT_DATA[{json.dumps(name)}]={text};\n", encoding="utf-8")
+
+
+def write_status(ok: bool, message: str, provider: str, token_days_left=None) -> None:
+    save_data("status", {
+        "lastRun": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "ok": ok, "message": message, "provider": provider,
+        "tokenDaysLeft": None if token_days_left is None else round(token_days_left, 1),
+    })
 
 
 # --------------------------------------------------------------------------
@@ -628,7 +904,7 @@ def make_demo_bars(seed: int = 7):
     vol[-8] = 1.4e7
     bars["DPEG"], names["DPEG"] = frame(p, vol, gap_at=n - 8), "Demo Earnings Gap Ltd"
 
-    for sym in list(SECTOR_ETF.values()) + ["SPY"]:
+    for sym in ALL_ETFS:
         bars[sym] = frame(100 * np.exp(np.cumsum(rng.normal(0.0003, 0.01, n))), np.full(n, 5e6))
     return bars, names
 
@@ -637,31 +913,43 @@ def run_demo() -> None:
     rng = np.random.default_rng(3)
     bars, names = make_demo_bars()
     etf_chg = etf_changes(bars)
-    for sym in etf_chg:
-        bars.pop(sym, None)
-    cands, scanned, as_of = technical_pass(bars, names)
-    sectors = [(s, i) for s, i in [
-        ("Technology", "Software - Infrastructure"), ("Technology", "Semiconductors"),
-        ("Healthcare", "Diagnostics & Research"), ("Industrials", "Aerospace & Defense"),
-        ("Consumer Cyclical", "Internet Retail"), ("Energy", "Oil & Gas Midstream"),
-        ("Financial Services", "Capital Markets")]]
-    info = {}
-    for k, s in enumerate(cands):
-        sec, ind = sectors[k % len(sectors)]
+    etf_bars = {sym: bars.pop(sym) for sym in ALL_ETFS if sym in bars}
+    cands, scanned, as_of, uni = technical_pass(bars, names)
+    pairs = [("Technology", "Software - Infrastructure"), ("Technology", "Semiconductors"),
+             ("Technology", "Software - Application"), ("Healthcare", "Biotechnology"),
+             ("Healthcare", "Diagnostics & Research"), ("Healthcare", "Medical Devices"),
+             ("Industrials", "Aerospace & Defense"), ("Industrials", "Security & Protection Services"),
+             ("Consumer Cyclical", "Internet Retail"), ("Consumer Cyclical", "Apparel Retail"),
+             ("Consumer Cyclical", "Restaurants"), ("Energy", "Oil & Gas Midstream"),
+             ("Financial Services", "Capital Markets"), ("Financial Services", "Banks - Regional"),
+             ("Communication Services", "Internet Content & Information"), ("Basic Materials", "Gold")]
+    profiles, info = {}, {}
+    for k, u in enumerate(uni):
+        sec, ind = pairs[k % len(pairs)]
+        profiles[u["ticker"]] = {"sector": sec, "industry": ind, "name": names.get(u["ticker"]),
+                                 "shares": float(rng.uniform(5e7, 2e9)), "updated": "2026-12-11"}
+    for s in cands:
         ts = (dt.datetime(2026, 12, 11, tzinfo=dt.timezone.utc) + dt.timedelta(days=int(rng.integers(1, 40)))).timestamp()
-        info[s["ticker"]] = {"marketCap": float(rng.uniform(1.2e9, 3e11)), "sector": sec, "industry": ind,
-                             "epsGrowth": float(rng.uniform(-0.2, 0.9)), "salesGrowth": float(rng.uniform(-0.05, 0.6)),
-                             "earningsTs": [ts]}
-    stocks = cap_per_scan(apply_info(cands, info, as_of, etf_chg))
+        info[s["ticker"]] = {"marketCap": float(rng.uniform(1.2e9, 3e11)), "epsGrowth": float(rng.uniform(-0.2, 0.9)),
+                             "salesGrowth": float(rng.uniform(-0.05, 0.6)), "earningsTs": [ts]}
+    stocks = cap_per_scan(apply_info(cands, info, as_of, etf_chg, profiles=profiles))
+    groups = compute_groups(uni, profiles, {s["ticker"] for s in stocks})
+    etfs = etf_table(etf_bars, uni)
+    rename = lambda t: "DM" + t[2:] if t.startswith("BG") else t
     for s in stocks:
         if s["ticker"].startswith("BG"):
-            s["ticker"] = "DM" + s["ticker"][2:]
             s["name"] = "Demo Stock " + s["ticker"][2:]
+        s["ticker"] = rename(s["ticker"])
         if "PEG" in s["badges"]:
             s["badges"]["PEG"]["earnings"] = True
         if "HV" in s["badges"]:
             s["badges"]["HV"]["years"] = int(rng.choice([1, 3, 5]))
-    path = write_output(stocks, len(bars), scanned, as_of, etf_chg, demo=True)
+    for sec in groups["sectors"]:
+        for th in sec["themes"]:
+            for ind in th["industries"]:
+                for ld in ind["leaders"]:
+                    ld["t"] = rename(ld["t"])
+    path = write_output(stocks, len(bars), scanned, as_of, etf_chg, demo=True, groups=groups, etfs=etfs)
     print(f"demo: {len(stocks)} stocks -> {path}")
     print({c: sum(c in s["badges"] for s in stocks) for c, _ in SCANS})
 
@@ -670,34 +958,73 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--demo", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--provider", choices=["yahoo", "schwab"], default="yahoo",
+                    help="where price bars come from (profiles/earnings always use Yahoo)")
+    ap.add_argument("--log", action="store_true", help="append output to logs/scan.log")
     args = ap.parse_args()
+    if args.log:
+        (ROOT / "logs").mkdir(exist_ok=True)
+        log = open(ROOT / "logs" / "scan.log", "a", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stderr = log
+        print(f"\n===== {dt.datetime.now():%Y-%m-%d %H:%M:%S} =====")
     if args.demo:
         return run_demo()
 
+    days_left = None
+    try:
+        days_left = run_scan(args)
+        write_status(True, "Scan completed", args.provider, days_left)
+    except Exception as e:
+        msg = str(e)
+        if isinstance(e, SchwabLoginExpired) or "refresh_token" in msg.lower() or "invalid_grant" in msg.lower():
+            msg = "Schwab login expired. Double-click 'Relogin Schwab.bat', then 'Run Scan Now.bat'."
+        write_status(False, msg, args.provider, days_left)
+        print("ERROR:", msg)
+        raise
+
+
+def run_scan(args):
     t0 = time.time()
     names = load_universe()
     tickers = sorted(names)[: args.limit] if args.limit else sorted(names)
     print(f"universe: {len(tickers)} symbols")
     start = (dt.date.today() - dt.timedelta(days=CFG["history_days"])).isoformat()
-    etfs = list(SECTOR_ETF.values()) + ["SPY"]
-    bars = download_bars(tickers + etfs, start)
+    etfs = ALL_ETFS
+    days_left, bars_fn = None, download_bars
+    if args.provider == "schwab":
+        import local_setup
+        client = local_setup.get_client()
+        days_left = local_setup.token_days_left(client)
+        print(f"Schwab login valid for {days_left:.1f} more days")
+        limiter = RateLimiter(110)
+        tickers = schwab_prefilter(client, tickers, limiter=limiter)
+        print(f"{len(tickers)} symbols pass the Schwab quote prefilter")
+        bars_fn = lambda syms, st: schwab_bars(client, syms, st, limiter=limiter)
+    bars = bars_fn(tickers + etfs, start)
     etf_chg = etf_changes(bars)
-    for sym in etfs:
-        if sym not in names:
-            bars.pop(sym, None)
+    etf_bars = {sym: (bars.get(sym) if sym in names else bars.pop(sym, None)) for sym in etfs}
     print(f"bars for {len(bars)} symbols ({time.time() - t0:.0f}s)")
 
-    cands, scanned, as_of = technical_pass(bars, names)
+    cands, scanned, as_of, uni = technical_pass(bars, names)
     if not cands:
-        sys.exit("No candidates. Check the data download.")
+        raise RuntimeError("No stocks passed the filters. Check the data download in logs/scan.log.")
     print(f"{scanned} liquid stocks, {len(cands)} candidates as of {as_of}; fetching profiles...")
+    profiles = load_profiles()
     info = fetch_info([s["ticker"] for s in cands])
-    stocks = cap_per_scan(apply_info(cands, info, as_of, etf_chg))
+    merge_profiles(profiles, info, dt.date.today().isoformat())
+    extra = refresh_profiles(profiles, [u["ticker"] for u in uni], fetch_info)
+    save_profiles(profiles)
+    print(f"profiles: {len(profiles)} cached, {extra} refreshed this run")
+    stocks = cap_per_scan(apply_info(cands, info, as_of, etf_chg, profiles=profiles))
     print(f"{len(stocks)} stocks after market-cap filter ({time.time() - t0:.0f}s)")
     verify_earnings(stocks)
-    extend_hv(stocks, (dt.date.today() - dt.timedelta(days=int(365.25 * 5) + 20)).isoformat())
-    path = write_output(stocks, len(tickers), scanned, as_of, etf_chg)
+    extend_hv(stocks, (dt.date.today() - dt.timedelta(days=int(365.25 * 5) + 20)).isoformat(), bars_fn)
+    groups = compute_groups(uni, profiles, {s["ticker"] for s in stocks})
+    etf_tab = etf_table({k: v for k, v in etf_bars.items() if v is not None}, uni)
+    print(f"groups: {len(groups['sectors'])} sectors ranked, {groups['coverage']}% of stocks have profiles")
+    path = write_output(stocks, len(tickers), scanned, as_of, etf_chg, groups=groups, etfs=etf_tab)
     print(f"wrote {path} in {time.time() - t0:.0f}s")
+    return days_left
 
 
 if __name__ == "__main__":
