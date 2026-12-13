@@ -67,17 +67,27 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
 .row{background:var(--row);border-left:3px solid var(--green);border-radius:7px;margin-bottom:5px;overflow:hidden}
 .row.down{border-left-color:var(--red)}
 .head{display:flex;align-items:center;gap:6px;padding:7px 8px;cursor:pointer}
-.tk{min-width:0;flex:1 1 auto}
+.tk{flex:0 0 auto;white-space:nowrap}
 .tk b{font-size:14px;letter-spacing:.3px}
 .tk .chg,.tk .etf{font-size:11px;margin-left:5px}
 .up{color:var(--green)} .dn{color:var(--red)}
 .tk .meta{color:var(--muted);font-size:10.5px;white-space:nowrap}
-.badges{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:0 1 auto}
+.badges{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:1 1 0;min-width:0}
 .bd{font:700 9.5px/1 ui-monospace,Menlo,Consolas,monospace;padding:4px 5px;border-radius:5px;border:1.5px solid currentColor;letter-spacing:.3px;white-space:nowrap}
 .bd.unv{border-style:dashed}
 .c-KQ,.c-MM,.c-97C,.c-52W{color:var(--yellow)} .c-ON{color:var(--blue)} .c-TML,.c-HV{color:var(--sky)} .c-DB{color:var(--green)}
 .c-SB4,.c-SBW,.c-SB9{color:var(--sb)} .c-PEG{color:var(--white)} .c-ER{color:var(--gray)}
-.c-KELL,.c-KRE,.c-SNORT{color:#ff9f43} .c-KWARN{color:var(--red)}
+.c-KELL,.c-KRE,.c-SNORT{color:#ff9f43} .c-KWARN,.c-PSHORT{color:var(--red)}
+.c-RSNH{color:#7db3ff} .c-DDS{color:#2dd4bf}
+.bd.fill.c-RSNH{background:#7db3ff}
+.rsd{font:700 9px/1 ui-monospace,Menlo,Consolas,monospace;margin-left:-1px}
+.rsd.up{color:var(--green)} .rsd.dn{color:var(--red)}
+.newtag{font:800 8.5px/1 ui-monospace,Menlo,Consolas,monospace;background:#7db3ff;color:#06121f;border-radius:4px;padding:3px 4px;margin-left:6px;vertical-align:2px;letter-spacing:.5px}
+.dropped{font-size:11px;color:var(--muted);padding:6px 10px 10px;border-top:1px dashed var(--line);margin-top:2px}
+.dropped b{color:var(--text);font-weight:600}
+.rsbox{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)}
+.c-EP,.c-VCP,.c-PP{color:var(--yellow)} .c-CWH,.c-FB{color:var(--blue)}
+.bd.fill.c-EP,.bd.fill.c-VCP,.bd.fill.c-PP{background:var(--yellow)} .bd.fill.c-CWH,.bd.fill.c-FB{background:var(--blue)} .bd.fill.c-PSHORT{background:var(--red)}
 .bd.fill.c-KELL,.bd.fill.c-SNORT{background:#ff9f43}
 .st-1{color:var(--gray)} .st-2{color:var(--green)} .st-2C{color:var(--purple)} .st-3{color:var(--blue)} .st-4{color:var(--red)}
 .bd.fill{color:#0b0f14 !important}
@@ -103,6 +113,7 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
 .chip{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer;user-select:none;white-space:nowrap}
 .chip b{color:var(--text);margin-left:4px}
 .chip.off{opacity:.35}
+.chip.on{color:var(--bg);background:var(--text);border-color:var(--text)} .chip.on b{color:var(--bg)}
 .cols{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 12px 10px;scroll-padding:0 12px}
 .cols.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));overflow:visible;scroll-snap-type:none;max-width:1900px;margin:0 auto}
 .col{flex:0 0 min(92vw,380px);scroll-snap-align:start;background:var(--bg2);border:1px solid var(--line);border-radius:12px;overflow:hidden;align-self:flex-start}
@@ -119,6 +130,38 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
 .colbody::-webkit-scrollbar-thumb,.cols::-webkit-scrollbar-thumb{background:#2a3644;border-radius:5px}
 .navbtn[hidden]{display:none}
 .empty{color:var(--muted);text-align:center;padding:20px 0;font-size:12px}
+
+/* ---------- Scans: trader sidebar ---------- */
+.scanlayout{display:grid;grid-template-columns:236px minmax(0,1fr);gap:14px;max-width:1900px;margin:0 auto;padding:0 12px}
+.side{position:sticky;top:72px;align-self:start;max-height:calc(100vh - 90px);overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:6px 6px 10px}
+.side h4{font-size:10.5px;letter-spacing:1px;color:var(--muted);margin:10px 10px 4px;text-transform:uppercase}
+.side .tr{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;color:var(--text);padding:8px 10px;border-radius:8px;cursor:pointer;text-align:left;font-weight:600;font-size:13.5px}
+.side .tr:hover{background:#151d26}
+.side .tr .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.side .tr .n,.side .sc2 .n{margin-left:auto;color:var(--muted);font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
+.side .tr.on{background:var(--panel);box-shadow:inset 3px 0 0 var(--accent)}
+.side .subs{display:none;margin:2px 0 6px 20px}
+.side .tr.on + .subs{display:block}
+.side .sc2{display:flex;width:100%;background:none;border:0;color:var(--muted);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12.5px;text-align:left}
+.side .sc2:hover{color:var(--text)}
+.side .sc2.on{color:var(--text);background:#18212b}
+.scanmain{min-width:0}
+.scanmain .cols{padding:0 0 10px}
+.tblurb{color:var(--muted);font-size:13px;margin:-6px 0 10px;max-width:900px}
+.subpills{display:none;gap:6px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}
+.subpills::-webkit-scrollbar{display:none}
+@media(max-width:899px){
+  .scanlayout{grid-template-columns:1fr;padding:0}
+  .side{position:static;max-height:none;display:flex;overflow-x:auto;gap:6px;padding:6px;margin:0 12px;scrollbar-width:none}
+  .side::-webkit-scrollbar{display:none}
+  .side h4,.side .subs{display:none !important}
+  .side .tr{flex:none;width:auto;white-space:nowrap;padding:7px 11px}
+  .scanmain .phead{padding:0 12px}
+  .scanmain .cols{padding:0 12px 10px}
+  .subpills{display:flex;padding:0 12px}
+}
+.pulsepill{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid currentColor}
+.ps-up{color:var(--green)} .ps-warn{color:var(--yellow)} .ps-rally{color:var(--sky)} .ps-down{color:var(--red)}
 
 /* ---------- Groups tree ---------- */
 .gsec{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--bg2);overflow:hidden}
@@ -188,7 +231,7 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
       <button class="tab" data-v="watchlist">Watchlist</button>
       <button class="tab" data-v="scans">Scans</button>
       <button class="tab" data-v="groups">Groups</button>
-      <button class="tab" data-v="sectors">Sectors</button>
+      <button class="tab" data-v="sectors">Market</button>
     </nav>
     <span class="grow"></span>
     <select id="date" aria-label="Scan date"></select>
@@ -202,16 +245,17 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
   <!-- WATCHLIST -->
   <section class="view wrap" id="v-watchlist">
     <div class="pagehead">
-      <h2>Top Watchlist</h2><span class="sub" id="wlSub"></span><span class="grow"></span>
+      <h2>Top Watchlist</h2><span class="sub" id="wlSub"></span><span class="grow"></span><span id="wlPulse"></span>
     </div>
     <div class="toolbar">
       <select id="wlCount" aria-label="How many"><option value="12">Top 12</option><option value="25" selected>Top 25</option><option value="40">Top 40</option></select>
-      <select id="wlSort" aria-label="Sort"><option value="score">Sort: Setup score</option><option value="rs">Sort: RS rank</option><option value="chg">Sort: % change</option></select>
+      <select id="wlSort" aria-label="Sort"><option value="score">Sort: Setup score</option><option value="rs">Sort: RS rank</option><option value="chg">Sort: % change</option><option value="rsgain">Sort: RS gain (4 wk)</option></select>
       <span class="grow"></span>
       <button class="iconbtn" data-copy-wl="x">Copy for X</button>
       <button class="iconbtn" data-copy-wl="tv">Copy for TV</button>
       <button class="iconbtn" id="wlSnap">Save image</button>
     </div>
+    <div id="wlMarket"></div>
     <div class="wl card" id="wlCard">
       <div class="allocbox"><h3>Allocation · Sector → Industry</h3><div class="alloc" id="wlAlloc"></div></div>
       <div class="rows" id="wlRows"></div>
@@ -220,36 +264,32 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
 
   <!-- SCANS -->
   <section class="view" id="v-scans">
-    <div class="wrap">
-      <div class="pagehead"><h2>Scans</h2><span class="sub">Tap a chip to show or hide a scan</span></div>
-      <div class="toolbar">
-        <select id="preset" aria-label="View">
-          <option value="all">View: All scans</option>
-          <option value="kq">View: Qullamaggie</option>
-          <option value="kell">View: Oliver Kell</option>
-          <option value="mm">View: Minervini</option>
-          <option value="on">View: O'Neil</option>
-          <option value="sb">View: Stockbee</option>
-          <option value="setups">View: Breakouts &amp; gaps</option>
-          <option value="mom">View: Momentum</option>
-          <option value="custom" hidden>View: Custom</option>
-        </select>
-        <select id="sort" aria-label="Sort">
-          <option value="score">Sort: Setup score</option><option value="rs">Sort: RS rank</option>
-          <option value="chg">Sort: % change</option><option value="wk">Sort: 1W %</option>
-          <option value="adr">Sort: ADR %</option><option value="dist">Sort: Closest to pivot</option>
-          <option value="mcap">Sort: Market cap</option>
-        </select>
-        <input id="search" placeholder="Ticker" autocapitalize="characters" aria-label="Search ticker" style="width:96px">
-        <select id="layout" aria-label="Layout"><option value="grid">Layout: Grid</option><option value="row">Layout: Side by side</option></select>
-        <span class="grow"></span>
-        <button class="iconbtn navbtn" id="prev" title="Previous scan">◀</button>
-        <button class="iconbtn navbtn" id="next" title="Next scan">▶</button>
-        <span class="sub" id="hint"></span>
+    <div class="scanlayout">
+      <aside class="side" id="side"></aside>
+      <div class="scanmain">
+        <div class="phead">
+          <div class="pagehead" style="margin-bottom:8px"><h2 id="scanTitle">Scans</h2><span class="sub" id="scanCount"></span></div>
+          <div class="tblurb" id="scanBlurb"></div>
+          <div id="scanMarket"></div>
+          <div class="subpills" id="subpills"></div>
+          <div class="toolbar">
+            <select id="sort" aria-label="Sort">
+              <option value="score">Sort: Setup score</option><option value="rs">Sort: RS rank</option>
+              <option value="chg">Sort: % change</option><option value="wk">Sort: 1W %</option>
+              <option value="adr">Sort: ADR %</option><option value="dist">Sort: Closest to pivot</option>
+              <option value="mcap">Sort: Market cap</option><option value="rsgain">Sort: RS gain (4 wk)</option>
+            </select>
+            <input id="search" placeholder="Ticker" autocapitalize="characters" aria-label="Search ticker" style="width:96px">
+            <select id="layout" aria-label="Layout"><option value="grid">Layout: Grid</option><option value="row">Layout: Side by side</option></select>
+            <span class="grow"></span>
+            <button class="iconbtn navbtn" id="prev" title="Previous scan">◀</button>
+            <button class="iconbtn navbtn" id="next" title="Next scan">▶</button>
+            <span class="sub" id="hint"></span>
+          </div>
+        </div>
+        <div class="cols" id="cols"></div>
       </div>
-      <div class="chips" id="chips"></div>
     </div>
-    <div class="cols" id="cols"></div>
   </section>
 
   <!-- GROUPS -->
@@ -277,10 +317,13 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
   <!-- SECTORS -->
   <section class="view wrap" id="v-sectors">
     <div class="pagehead">
-      <h2>Market &amp; Sectors</h2><span class="sub">Weinstein stage and RS (vs. all liquid stocks) for index and sector ETFs</span>
+      <h2>Market</h2><span class="sub">Is it a market for buying breakouts, or for caution and shorts?</span>
       <span class="grow"></span><button class="iconbtn" id="sSnap">Save image</button>
     </div>
-    <div id="sectorsWrap" style="max-width:760px">
+    <div id="sectorsWrap" style="max-width:820px">
+      <h3 style="font-size:14px;margin:4px 0 8px">Market Pulse <span class="sub" style="font-weight:400">· O'Neil rally attempts, Follow-Through Days and distribution days (ETF volume as a stand-in for index volume)</span></h3>
+      <div class="card" style="margin-bottom:16px"><table class="stable" id="pulseTable"></table></div>
+      <h3 style="font-size:14px;margin:4px 0 8px">Indexes &amp; Sectors <span class="sub" style="font-weight:400">· Weinstein stage and RS vs. all liquid stocks</span></h3>
       <div class="card" style="margin-bottom:12px"><table class="stable" id="idxTable"></table></div>
       <div class="card"><table class="stable" id="secTable"></table></div>
     </div>
@@ -291,13 +334,19 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
   <button data-v="watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Watchlist</button>
   <button data-v="scans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/></svg>Scans</button>
   <button data-v="groups"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg>Groups</button>
-  <button data-v="sectors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Sectors</button>
+  <button data-v="sectors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Market</button>
 </nav>
 
 <div class="modal" id="help">
   <div class="box">
     <div style="display:flex;align-items:center"><h2 style="margin:0;font-size:18px">Badge guide</h2><span class="grow"></span><button class="iconbtn" id="helpClose">Close</button></div>
     <div class="legend" style="margin-top:10px">
+      <b>Relative strength</b>: square = RS rank 1-99 with its 4-week change (▲/▼). <b>RSNH</b> RS line (price ÷ SPY) at a 52-week high; filled = it's leading, with price still 3%+ below its own high (IBD's "blue dot" idea) · <b>Rising RS</b> list: RS rank up 15+ points in 4 weeks to 70+ · <b>HOLD</b> strong on down days: on SPY's down days (0.5%+) in the last 25 sessions, the stock gave up 25% or less of the market's drop, RS 70+ and above its 50-day.<br>
+      <b>NEW</b> = new to this scan since the previous scan. Each column lists what dropped off at the bottom.<br>
+      <b>Qullamaggie</b>: <b>KQ</b> flag breakout · <b>EP</b> Episodic Pivot: 10%+ gap on 3X+ volume in the last 5 days, still holding (news or earnings) · <b>PS</b> Parabolic Short: 50%+ run off the 20-day low, 3+ straight up days, 20%+ above the 10 EMA (outlined = still running, filled red = first red day, the crack)<br>
+      <b>Minervini</b>: <b>MM</b> Trend Template · <b>VCP</b> Volatility Contraction Pattern: 2-6 pullbacks that each get smaller, last one 12% or less, volume drying up (filled = breakout on 1.4X volume) · <b>PP</b> Power Play: 100%+ in about 8 weeks, then a flag no deeper than 25%<br>
+      <b>O'Neil</b>: <b>ON</b> CAN SLIM filter · <b>CwH</b> Cup with Handle: 12-40% cup after a 25%+ advance, 5-30 day handle no deeper than 15% in the upper half · <b>FB</b> Flat Base: 5+ weeks within 15% after a 20%+ advance · breakouts need 1.4X (40% above average) volume. Market Pulse is on the Market tab.<br>
+      Chart patterns (VCP, CwH, Flat Base, Power Play) are computer approximations. They catch clear examples but always check the chart.<br>
       <b>Oliver Kell</b> (Cycle of Price Action, daily chart, extension from the 10 EMA, volume vs. the prior 20 days):
       <b>WP</b> Wedge Pop: first close back above the 10/20 EMA on 2X+ volume after living below the 20 EMA ·
       <b>EC</b> EMA Crossback: pullback to the rising 10 EMA on light volume, holding the 20 EMA ·
@@ -327,12 +376,25 @@ select,input{background:var(--panel);color:var(--text);border:1px solid var(--li
 <script>
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const SCAN_COLORS = {KELL:"#ff9f43",KRE:"#ffbe7a",KWARN:"#ff6b6b",SNORT:"#ff9f43",WL:"#e6edf3",KQ:"#f5c542",MM:"#f5c542",ON:"#4c7dff",DB:"#3ddc84",PEG:"#e6edf3",SB4:"#5fd3a5",SBW:"#5fd3a5",SB9:"#5fd3a5","97C":"#f5c542",TML:"#6cc7ff","52W":"#f5c542",HV:"#6cc7ff"};
-const BADGE_ORDER = ["KWARN","PEG","KELL","KRE","SNORT","KQ","MM","ON","TML","SB9","SBW","SB4","97C","HV","52W","DB"];
-const PRESETS = {kell:["KELL","KRE","KWARN","SNORT"], all:null, kq:["KQ"], mm:["MM"], on:["ON"], sb:["SB9","SB4","SBW"], setups:["KQ","DB","PEG"], mom:["97C","52W","HV"]};
+const SCAN_COLORS = {RSNH:"#7db3ff",RSUP:"#7db3ff",DDS:"#2dd4bf",EP:"#f5c542",PSHORT:"#ff6b6b",VCP:"#f5c542",PP:"#f5c542",CWH:"#4c7dff",FB:"#4c7dff",KELL:"#ff9f43",KRE:"#ffbe7a",KWARN:"#ff6b6b",SNORT:"#ff9f43",WL:"#e6edf3",KQ:"#f5c542",MM:"#f5c542",ON:"#4c7dff",DB:"#3ddc84",PEG:"#e6edf3",SB4:"#5fd3a5",SBW:"#5fd3a5",SB9:"#5fd3a5","97C":"#f5c542",TML:"#6cc7ff","52W":"#f5c542",HV:"#6cc7ff"};
+const BADGE_ORDER = ["PSHORT","KWARN","EP","PEG","VCP","PP","CWH","FB","RSNH","DDS","KELL","KRE","SNORT","KQ","MM","ON","TML","SB9","SBW","SB4","97C","HV","52W","DB"];
+const TRADERS = [
+  {id:"all", name:"All scans", list:true, color:"#e6edf3", codes:null, blurb:"Every scan side by side. Pick a trader on the left to focus."},
+  {id:"wl", name:"Top Watchlist", list:true, color:"#e6edf3", codes:["WL"], blurb:"The 25 highest Setup scores across every long setup (shorts left out)."},
+  {id:"rs", name:"Relative Strength", list:true, color:"#7db3ff", codes:["RSNH","RSUP","DDS","97C"], blurb:"Leaders and future leaders: RS line at new highs (best when it leads price), RS rank climbing fast, stocks that held up on the market's down days, and the 97 Club."},
+  {id:"short", name:"Short ideas", list:true, color:"#ff6b6b", codes:["PSHORT","KWARN"], blurb:"Parabolic runs that are cracking, plus Kell warning signs (Exhaustion, Extended, Wedge Drop). Check the Market tab, borrow availability and your risk before shorting."},
+  {id:"kq", name:"Qullamaggie", color:"#f5c542", codes:["KQ","EP","PSHORT"], blurb:"Kristjan Kullamägi: breakouts from tight flags after big moves, Episodic Pivots on big news or earnings gaps, and Parabolic Shorts."},
+  {id:"mm", name:"Minervini", color:"#f5c542", codes:["MM","VCP","PP"], blurb:"Mark Minervini: the Trend Template filter, Volatility Contraction Patterns and Power Plays."},
+  {id:"on", name:"O'Neil / IBD", color:"#4c7dff", codes:["ON","CWH","FB","PEG"], blurb:"William O'Neil: CAN SLIM stock filter, Cup with Handle and Flat Base patterns, and Power Earnings Gaps. Market direction (Follow-Through Days) is on the Market tab."},
+  {id:"kell", name:"Oliver Kell", color:"#ff9f43", codes:["KELL","KRE","KWARN","SNORT"], blurb:"Oliver Kell's Cycle of Price Action: Reversal Extension, Wedge Pop, EMA Crossback, Base n' Break, then Exhaustion and Wedge Drop warnings."},
+  {id:"sb", name:"Stockbee", color:"#5fd3a5", codes:["SB4","SBW","SB9"], blurb:"Pradeep Bonde's momentum burst scans."},
+  {id:"db", name:"Darvas", color:"#3ddc84", codes:["DB"], blurb:"Nicolas Darvas box breakouts near 52-week highs (outlined = sitting just under the box top)."},
+  {id:"mom", name:"Momentum lists", color:"#6cc7ff", codes:["TML","52W","HV"], blurb:"General leadership lists: liquid growth, new highs and record volume."},
+];
+const SHORT_CODES = ["PSHORT","KWARN"];
 const SECTOR_COLORS = ["#5aa9ff","#4fd1c5","#f5c542","#ff7a59","#c792ea","#3ddc84","#ff5c8a","#9aa5ff","#e0a96d","#7fd3ff","#b5e853"];
 const touch = window.matchMedia("(hover:none)").matches;
-const state = { data:null, view:"watchlist", hidden:new Set(), sort:"score", q:"", layout:"grid" };
+const state = { data:null, view:"watchlist", trader:"all", scan:null, sort:"score", q:"", layout:"grid" };
 
 const fmt = (n,d=2) => n==null ? "–" : Number(n).toFixed(d);
 const sign = n => n==null ? "–" : (n>0?"+":"") + fmt(n, Math.abs(n)>=100?0:1) + "%";
@@ -407,7 +469,15 @@ function badgeList(s, skip){
   BADGE_ORDER.forEach(k => {
     const b = s.badges[k]; if(!b || (k === skip && !["KELL","KWARN"].includes(k))) return;
     let label = k, cls = `bd c-${k}`, tip = k;
-    if(["KQ","DB","PEG","KELL","SNORT"].includes(k) && b.state === "breakout") cls += " fill";
+    if(["KQ","DB","PEG","KELL","SNORT","EP","PSHORT","VCP","PP","CWH","FB","RSNH"].includes(k) && b.state === "breakout") cls += " fill";
+    if(k === "RSNH") tip = b.lead ? `RS line at a new high while price is ${Math.abs(b.priceFromHigh)}% below its high (leading)` : "RS line at a 52-week high";
+    if(k === "DDS"){ label = "HOLD"; tip = `Held up on ${b.days} market down days (captured ${b.capture}% of SPY's drop)`; }
+    if(k === "PSHORT"){ label = "PS"; tip = b.state === "breakout" ? "Parabolic Short: first red day (the crack)" : `Parabolic run, ${b.upDays} up days`; }
+    if(k === "CWH"){ label = "CwH"; tip = "Cup with Handle" + (b.state === "setup" ? ", near the pivot" : " breakout"); }
+    if(k === "EP"){ tip = `Episodic Pivot ${b.date}`; if(b.earnings === true) tip += " (earnings)"; else if(b.earnings === false) tip += " (news)"; }
+    if(k === "VCP") tip = "VCP " + (b.contractions || []).join(" → ") + "%";
+    if(k === "PP") tip = "Power Play";
+    if(k === "FB") tip = "Flat Base";
     if(k === "KELL"){ label = {WP:"WP",EC:"EC",BB:"B&amp;B"}[b.phase] || "KELL"; tip = {WP:"Kell Wedge Pop",EC:"Kell EMA Crossback",BB:b.state==="setup"?"Kell base, near the break":"Kell Base n' Break"}[b.phase]; }
     if(k === "KRE"){ label = "RE"; tip = "Kell Reversal Extension"; }
     if(k === "KWARN"){ label = b.phase; tip = {EXT:"Extended from the 10 EMA",EXH:"Exhaustion Extension",WD:"Wedge Drop"}[b.phase]; }
@@ -418,7 +488,9 @@ function badgeList(s, skip){
     if(k === "KQ") tip = "KQ " + b.state;
     out.push(`<span class="${cls}" title="${esc(tip)}">${label}</span>`);
   });
-  out.push(`<span class="rs" style="color:${rsColor(s.rs)};border-color:${rsColor(s.rs)}" title="RS rank">${s.rs}</span>`);
+  out.push(`<span class="rs" style="color:${rsColor(s.rs)};border-color:${rsColor(s.rs)}" title="RS rank${s.rs20!=null?` · 4 weeks ago ${s.rs20} · 1 week ago ${s.rs5}`:""}">${s.rs}</span>`);
+  const d20 = s.rs20 != null ? s.rs - s.rs20 : 0;
+  if(Math.abs(d20) >= 5) out.push(`<span class="rsd ${d20>0?"up":"dn"}" title="RS rank change over 4 weeks">${d20>0?"▲":"▼"}${Math.abs(d20)}</span>`);
   if(s.stage && s.stage.stage) out.push(`<span class="bd ${stCls(s.stage.stage)}" title="Weinstein stage ${s.stage.stage}, ${s.stage.ext}% vs 30-wk MA">${s.stage.stage}</span>`);
   return out.join("");
 }
@@ -435,9 +507,32 @@ function spark(s){
     <div class="sub">Last 60 closes · dashed = pivot $${fmt(s.pivot)}</div>`;
 }
 
+function rsSpark(s){
+  const pts = (s.rsLine || []).filter(x => x != null);
+  if(pts.length < 2) return "";
+  const W = 600, H = 60, pad = 4, lo = Math.min(...pts), hi = Math.max(...pts) || 1;
+  const x = i => pad + i*(W-2*pad)/(pts.length-1), y = p => H-pad-(p-lo)/((hi-lo)||1)*(H-2*pad);
+  const d = pts.map((p,i) => (i?"L":"M") + x(i).toFixed(1) + " " + y(p).toFixed(1)).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:60px"><path d="${d}" fill="none" stroke="#c792ea" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function rsBlock(s){
+  const L = [];
+  const d20 = s.rs20 != null ? s.rs - s.rs20 : null, d5 = s.rs5 != null ? s.rs - s.rs5 : null;
+  if(d20 != null) L.push(`<div class="setup"><span class="t" style="color:#7db3ff">RS rank ${s.rs}</span> · ${d5>=0?"+":""}${d5} in 1 week, ${d20>=0?"+":""}${d20} in 4 weeks (was ${s.rs20})</div>`);
+  if(s.rsLineVsHigh != null) L.push(`<div class="setup"><span class="t" style="color:#c792ea">RS line vs SPY</span> · ${s.rsLineVsHigh >= -0.1 ? "at a 52-week high" : `${Math.abs(s.rsLineVsHigh)}% below its 52-week high`}${s.badges.RSNH && s.badges.RSNH.lead ? `, leading price (still ${Math.abs(s.badges.RSNH.priceFromHigh)}% below its high)` : ""}</div>`);
+  if(s.downDays) L.push(`<div class="setup"><span class="t c-DDS">Market down days</span> · ${s.downDays.days} in the last 25 sessions (SPY ${s.downDays.spySum}%): stock ${s.downDays.stockSum>=0?"+":""}${s.downDays.stockSum}%, up on ${s.downDays.upDays} of them (captured ${s.downDays.capture}% of the drop)</div>`);
+  if(s.shortFloat != null || s.shortRatio != null) L.push(`<div class="setup"><span class="t" style="color:#ff6b6b">Short interest</span> · ${s.shortFloat != null ? s.shortFloat + "% of float" : "–"} · ${s.shortRatio != null ? s.shortRatio + " days to cover" : "–"}${s.shortFloat >= 20 ? " (crowded, squeeze risk)" : ""}</div>`);
+  return L.length || s.rsLine ? `<div class="rsbox">${rsSpark(s)}${s.rsLine ? `<div class="sub">RS line (price ÷ SPY), last 60 days</div>` : ""}${L.join("")}</div>` : "";
+}
 function details(s){
   const b = s.badges, L = [];
   const line = (k, title, body) => L.push(`<div class="setup"><span class="t c-${k}">${title}</span> · ${body}</div>`);
+  if(b.EP) line("EP", "Episodic Pivot", `${b.EP.date}: +${fmt(b.EP.gapPct,1)}% gap on ${fmt(b.EP.rv,1)}x volume${b.EP.earnings===true?" (earnings)":b.EP.earnings===false?" (news, not earnings)":""}, ${b.EP.neglected?"after a quiet stretch (":"after a "}${sign(b.EP.priorMove)} 3-month move${b.EP.neglected?")":""}, holding above the $${fmt(b.EP.gapLow)} gap-day low`);
+  if(b.PSHORT) line("PSHORT", b.PSHORT.state==="breakout"?"Parabolic Short: the crack":"Parabolic run (watch)", `+${fmt(b.PSHORT.run,0)}% off the 20-day low, ${b.PSHORT.upDays} up days, peak ${fmt(b.PSHORT.ext10,1)}% above the 10 EMA ($${fmt(b.PSHORT.peak)})${b.PSHORT.state==="breakout"?". First red day after the run":""}`);
+  if(b.VCP) line("VCP", b.VCP.state==="breakout"?"VCP breakout":"VCP, near the pivot", `pullbacks ${(b.VCP.contractions||[]).join("% → ")}% over ${b.VCP.baseBars} days, pivot $${fmt(b.VCP.pivot)}${b.VCP.dryUp?", volume drying up":""}${b.VCP.state==="breakout"?`, ${fmt(b.VCP.rv,1)}x volume`:""}`);
+  if(b.PP) line("PP", "Power Play", `+${fmt(b.PP.move,0)}% run, then a ${b.PP.flagBars}-day flag ${fmt(b.PP.depth,1)}% deep, pivot $${fmt(b.PP.pivot)} (${sign(b.PP.distPct)})`);
+  if(b.CWH) line("CWH", b.CWH.state==="breakout"?"Cup with Handle breakout":"Cup with Handle", `${b.CWH.cupWeeks}-week cup ${fmt(b.CWH.cupDepth,1)}% deep, ${b.CWH.handleDays}-day handle ${fmt(b.CWH.handleDepth,1)}% deep${b.CWH.handleDry?" on lighter volume":""}, pivot $${fmt(b.CWH.pivot)} (${sign(b.CWH.distPct)})`);
+  if(b.FB) line("FB", b.FB.state==="breakout"?"Flat Base breakout":"Flat Base", `${fmt(b.FB.weeks,1)} weeks within ${fmt(b.FB.range,1)}% after a +${fmt(b.FB.priorAdv,0)}% advance, pivot $${fmt(b.FB.pivot)} (${sign(b.FB.distPct)})`);
   if(b.KELL){ const k = b.KELL;
     if(k.phase==="WP") line("KELL", "Wedge Pop", `first push back above the 10/20 EMA on ${fmt(k.rv,1)}x volume after ${k.barsBelow} of 10 closes below the 20 EMA${k.tight?", tight wedge":""}`);
     if(k.phase==="EC") line("KELL", "EMA Crossback", `pulled back to the rising 10 EMA ($${fmt(k.ema10)}) and held the 20 EMA ($${fmt(k.ema20)}) on ${fmt(k.pullbackVol)}x avg volume`);
@@ -464,12 +559,14 @@ function details(s){
 }
 
 function rowHTML(s, skip){
+  const isNew = skip && skip !== "WL" ? (s.newIn || []).includes(skip) : s.isNew;
+  const shortMeta = (skip === "PSHORT" || skip === "KWARN") && s.shortFloat != null ? ` · SI ${s.shortFloat}%${s.shortRatio!=null?` · DTC ${s.shortRatio}`:""}` : "";
   const etf = s.sectorEtf ? `<span class="etf ${s.sectorEtf.chg<0?"dn":"up"}" title="${esc(s.sector)} ETF ${s.sectorEtf.chg!=null?sign(s.sectorEtf.chg):""}">${s.sectorEtf.sym}</span>` : "";
   const meta = [mcapTxt(s.marketCap), s.weekChg!=null ? `<span class="${s.weekChg<0?"dn":"up"}">${sign(s.weekChg)}</span>` : "", `${fmt(s.adr,1)}%`].filter(Boolean).join(" · ");
   return `<div class="row ${s.chg<0?"down":""}">
     <div class="head">
-      <div class="tk"><b class="${s.chg<0?"dn":"up"}">${esc(s.ticker)}</b><span class="chg ${s.chg<0?"dn":"up"}">${sign(s.chg)}</span>${etf}
-        <div class="meta">${meta}</div></div>
+      <div class="tk"><b class="${s.chg<0?"dn":"up"}">${esc(s.ticker)}</b><span class="chg ${s.chg<0?"dn":"up"}">${sign(s.chg)}</span>${etf}${isNew && state.data.prevDate ? `<span class="newtag" title="New since ${esc(state.data.prevDate)}">NEW</span>` : ""}
+        <div class="meta">${meta}${shortMeta}</div></div>
       <div class="badges">${badgeList(s, skip)}</div>
       <div class="sc" style="border-color:${scoreColor(s.score)};color:${scoreColor(s.score)}" title="Setup score">${s.score}</div>
     </div>
@@ -483,6 +580,7 @@ function rowHTML(s, skip){
         <div><span>$ vol</span> $${fmt(s.dollarVol,0)}M/day</div>
       </div>
       ${details(s)}
+      ${rsBlock(s)}
       <div class="links">
         <a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol(s.ticker))}" target="_blank" rel="noopener">TradingView ↗</a>
         <a href="https://www.webull.com/quote/${encodeURIComponent(s.ticker.toLowerCase())}" target="_blank" rel="noopener">Webull ↗</a>
@@ -506,48 +604,77 @@ function allocHTML(rows){
   return html || `<div class="sub">No sector data yet</div>`;
 }
 
-const sorters = {score:s=>-s.score, rs:s=>-s.rs, chg:s=>-s.chg, wk:s=>-(s.weekChg??0), adr:s=>-s.adr,
+const sorters = {rsgain:s=>-(s.rs-(s.rs20??s.rs)), score:s=>-s.score, rs:s=>-s.rs, chg:s=>-s.chg, wk:s=>-(s.weekChg??0), adr:s=>-s.adr,
                  dist:s=>Math.abs(s.pivotDistAdr), mcap:s=>-(s.marketCap??0)};
 
 /* ---------- Watchlist ---------- */
+const longs = () => state.data.stocks.filter(s => !SHORT_CODES.some(c => s.badges[c]));
 function wlRows(){
   const n = +$("#wlCount").value, key = sorters[$("#wlSort").value];
-  return state.data.stocks.slice().sort((a,b) => b.score - a.score).slice(0, n).sort((a,b) => key(a) - key(b));
+  return longs().sort((a,b) => b.score - a.score).slice(0, n).sort((a,b) => key(a) - key(b));
 }
 function renderWatchlist(){
   const rows = wlRows();
-  $("#wlSub").textContent = `${rows.length} highest Setup scores · ${state.data.asOf}`;
+  const nNew = state.data.prevDate ? rows.filter(s => s.isNew).length : 0;
+  $("#wlSub").textContent = `${rows.length} highest Setup scores · ${state.data.asOf}${nNew ? ` · ${nNew} new since ${state.data.prevDate}` : ""}`;
+  $("#wlMarket").innerHTML = marketBanner("long");
   $("#wlAlloc").innerHTML = allocHTML(rows);
   $("#wlRows").innerHTML = rows.map(s => rowHTML(s)).join("") || `<div class="empty">No stocks</div>`;
 }
 
 /* ---------- Scans ---------- */
+function scanMeta(code){
+  if(code === "WL") return {code, name:"Top Watchlist"};
+  return state.data.scans.find(x => x.code === code) || {code, name:code};
+}
+function scanRows(code){
+  return code === "WL" ? longs().sort((a,b)=>b.score-a.score).slice(0,25) : state.data.stocks.filter(x => x.badges[code]);
+}
+function traderCodes(t){
+  const have = new Set(state.data.scans.map(x => x.code));
+  return t.codes ? t.codes.filter(c => c === "WL" || have.has(c)) : ["WL", ...state.data.scans.map(x => x.code)];
+}
 function columns(){
-  const d = state.data;
-  const cols = [{code:"WL", name:"Top Watchlist", rows: d.stocks.slice().sort((a,b)=>b.score-a.score).slice(0,25)}];
-  d.scans.forEach(s => cols.push({code:s.code, name:s.name, rows:d.stocks.filter(x => x.badges[s.code])}));
-  return cols;
+  const t = TRADERS.find(x => x.id === state.trader) || TRADERS[0];
+  const codes = state.scan ? [state.scan] : traderCodes(t);
+  return codes.map(c => ({...scanMeta(c), rows: scanRows(c)}));
 }
 function sortRows(rows){ const key = sorters[state.sort]; return rows.filter(s => !state.q || s.ticker.includes(state.q)).sort((a,b) => key(a)-key(b)); }
-function applyPreset(name){
-  const list = PRESETS[name];
-  state.hidden = new Set(list ? ["WL", ...state.data.scans.map(s=>s.code)].filter(c => !list.includes(c)) : []);
-  $("#preset").value = name; store.set("preset", name);
-  renderScans();
+function traderCount(t){ const set = new Set(); traderCodes(t).forEach(c => scanRows(c).forEach(s => set.add(s.ticker))); return set.size; }
+function renderSide(){
+  const item = t => {
+    const codes = traderCodes(t);
+    const subs = codes.length > 1 && t.codes ? `<div class="subs">${codes.map(c => `<button class="sc2 ${state.scan===c?"on":""}" data-scan="${esc(c)}">${esc(scanMeta(c).name)}<span class="n">${scanRows(c).length}</span></button>`).join("")}</div>` : "";
+    return `<button class="tr ${state.trader===t.id?"on":""}" data-tr="${t.id}"><span class="dot" style="background:${t.color}"></span>${esc(t.name)}<span class="n">${traderCount(t)}</span></button>${subs}`;
+  };
+  $("#side").innerHTML = `<h4>Lists</h4>${TRADERS.filter(t=>t.list).map(item).join("")}<h4>By trader</h4>${TRADERS.filter(t=>!t.list).map(item).join("")}`;
+  const t = TRADERS.find(x => x.id === state.trader) || TRADERS[0], codes = traderCodes(t);
+  $("#subpills").innerHTML = codes.length > 1 && t.codes ? [`<span class="chip ${!state.scan?"on":""}" data-scan="">All ${esc(t.name)}</span>`, ...codes.map(c => `<span class="chip ${state.scan===c?"on":""}" data-scan="${esc(c)}">${esc(scanMeta(c).name)} <b>${scanRows(c).length}</b></span>`)].join("") : "";
 }
 function renderScans(){
+  const t = TRADERS.find(x => x.id === state.trader) || TRADERS[0];
+  renderSide();
+  $("#scanTitle").textContent = state.scan ? scanMeta(state.scan).name : t.name;
+  $("#scanBlurb").textContent = t.blurb;
   const cols = columns();
-  $("#chips").innerHTML = cols.map(c => `<span class="chip ${state.hidden.has(c.code)?"off":""}" data-c="${esc(c.code)}" style="border-color:${SCAN_COLORS[c.code]}66">${esc(c.code==="WL"?"Top":c.code)}<b>${c.rows.length}</b></span>`).join("");
-  $("#cols").innerHTML = cols.filter(c => !state.hidden.has(c.code)).map(c => {
+  $("#scanCount").textContent = `${cols.length} scan${cols.length>1?"s":""} · ${new Set(cols.flatMap(c => c.rows.map(r => r.ticker))).size} stocks`;
+  $("#cols").innerHTML = cols.map(c => {
     const rows = sortRows(c.rows);
     return `<section class="col" id="col-${esc(c.code)}" data-c="${esc(c.code)}">
-      <div class="colhead" style="background:${SCAN_COLORS[c.code]}">
+      <div class="colhead" style="background:${SCAN_COLORS[c.code] || "#e6edf3"}">
         <div class="cnt">${rows.length}</div><div class="nm">${esc(c.name)}</div>
         <div class="cp noexp"><button data-copy="x" title="Copy tickers for X">X</button><button data-copy="tv" title="Copy for TradingView">TV</button><button data-snap title="Save image">IMG</button></div>
       </div>
-      <div class="colbody">${rows.length ? rows.map(s => rowHTML(s, c.code)).join("") : `<div class="empty">Nothing passed this scan.</div>`}</div>
+      <div class="colbody">${rows.length ? rows.map(s => rowHTML(s, c.code)).join("") : `<div class="empty">Nothing passed this scan.</div>`}
+        ${(state.data.dropped || {})[c.code] ? `<div class="dropped">Dropped since ${esc(state.data.prevDate)}: <b>${state.data.dropped[c.code].map(esc).join(", ")}</b></div>` : ""}</div>
     </section>`;
-  }).join("") || `<div class="empty" style="width:100%">All scans are hidden. Pick a view or tap a chip.</div>`;
+  }).join("");
+  $("#scanMarket").innerHTML = marketBanner(state.trader === "short" ? "short" : "long");
+}
+function pickTrader(id, scan){
+  state.trader = id; state.scan = scan || null;
+  store.set("trader", id); renderScans();
+  window.scrollTo({top:0, behavior:"smooth"});
 }
 function applyLayout(mode){
   state.layout = mode;
@@ -603,8 +730,40 @@ function etfRows(list){
     <td class="num hide-sm ${r.mth<0?"dn":"up"}">${sign(r.mth)}</td>
     <td class="sym">${esc(r.sym)}</td></tr>`).join("");
 }
+function marketBanner(kind){
+  const pulse = (state.data.etfs || {}).pulse || [];
+  const q = pulse.find(p => p.sym === "QQQ") || pulse[0];
+  if(!q) return "";
+  const st = q.status;
+  if(kind === "short"){
+    if(/Correction|Rally attempt|pressure/.test(st)) return `<div class="banner" style="margin:0 0 10px;background:#2a1010;border-color:#6b2020;color:#ffb3b3">Market: ${esc(q.sym)} ${esc(st.toLowerCase())}. Conditions favor short setups more than usual. Still size small and use stops, since rally attempts can turn into follow-through days quickly.</div>`;
+    return `<div class="banner" style="margin:0 0 10px">Market: ${esc(q.sym)} ${esc(st.toLowerCase())}. Shorting against a healthy uptrend is low odds. Keep these to clear cracks and small size.</div>`;
+  }
+  if(st === "Correction") return `<div class="banner err" style="margin:0 0 10px">Market: ${esc(q.sym)} is in a correction (down ${fmt(q.decline,1)}% from its high). Most breakouts fail in corrections. O'Neil's rule is to wait for a rally attempt and a Follow-Through Day before buying. Use this list to build a watchlist, not to buy.</div>`;
+  if(st === "Rally attempt") return `<div class="banner" style="margin:0 0 10px">Market: ${esc(q.sym)} is on day ${q.rallyDay} of a rally attempt with no Follow-Through Day yet. Breakouts are lower odds until one comes. Go small, focus on the strongest RS and the stocks holding up on down days (Relative Strength list).</div>`;
+  if(st === "Uptrend under pressure") return `<div class="banner" style="margin:0 0 10px">Market: ${esc(q.sym)} uptrend is under pressure (${q.distDays} distribution days in 25 sessions). Be pickier, tighten stops and take some profits into strength.</div>`;
+  return "";
+}
+function pulseClass(st){ return /under pressure/i.test(st) ? "ps-warn" : /uptrend/i.test(st) ? "ps-up" : /rally/i.test(st) ? "ps-rally" : "ps-down"; }
+function pulseNote(p){
+  if(p.status === "Confirmed uptrend") return `Follow-through ${esc(p.ftdDate)}`;
+  if(p.status === "Rally attempt") return `Day ${p.rallyDay} of the rally attempt off the ${esc(p.lowDate)} low · no follow-through yet`;
+  if(p.status === "Correction") return `Down ${fmt(p.decline,1)}% from the high, no rally attempt yet`;
+  if(p.status === "Uptrend under pressure") return `${p.distDays} distribution days in the last 25 sessions`;
+  return `No 8%+ correction in the last 3 months`;
+}
 function renderSectors(){
-  const e = state.data.etfs;
+  const e = state.data.etfs, pulse = e.pulse || [];
+  $("#pulseTable").innerHTML = pulse.length
+    ? `<tr><th>Index</th><th>Status</th><th class="hide-sm">Detail</th><th class="num">Dist. days</th><th>ETF</th></tr>` + pulse.map(p => `<tr>
+        <td class="nm" style="border-left-color:transparent">${esc(p.name)}</td>
+        <td><span class="pulsepill ${pulseClass(p.status)}">${esc(p.status)}</span></td>
+        <td class="hide-sm sub">${pulseNote(p)}</td>
+        <td class="num"><span class="bdbig" style="color:${p.distDays>=6?"#ff5c5c":p.distDays>=4?"#f5c542":"#3ddc84"}">${p.distDays}</span></td>
+        <td class="sym">${esc(p.sym)}</td></tr>`).join("")
+    : `<tr><td class="sub">Market Pulse appears after the next scan.</td></tr>`;
+  const q = pulse.find(p => p.sym === "QQQ") || pulse[0];
+  $("#wlPulse").innerHTML = q ? `<span class="pulsepill ${pulseClass(q.status)}" title="${esc(pulseNote(q))}">${esc(q.sym)}: ${esc(q.status)}</span>` : "";
   const head = first => `<tr><th>${first}</th><th>Stage</th><th>RS</th><th class="num hide-sm">Day</th><th class="num hide-sm">1W</th><th class="num hide-sm">1M</th><th>ETF</th></tr>`;
   $("#idxTable").innerHTML = e.indexes.length ? head("Market") + etfRows(e.indexes) : `<tr><td class="sub">Index data appears after the next scan.</td></tr>`;
   $("#secTable").innerHTML = e.sectors.length ? head("Sector") + etfRows(e.sectors) : `<tr><td class="sub">Sector data appears after the next scan.</td></tr>`;
@@ -665,17 +824,14 @@ document.addEventListener("click", e => {
 $("#wlCount").onchange = renderWatchlist; $("#wlSort").onchange = renderWatchlist;
 $$("[data-copy-wl]").forEach(b => b.onclick = () => copyTickers(wlRows(), b.dataset.copyWl));
 $("#wlSnap").onclick = () => snap($("#wlCard"), "watchlist", 760);
-$("#chips").onclick = e => {
-  const c = e.target.closest(".chip"); if(!c) return;
-  const code = c.dataset.c;
-  state.hidden.has(code) ? state.hidden.delete(code) : state.hidden.add(code);
-  $("#preset").value = "custom"; store.set("preset", "custom");
-  renderScans();
+$("#side").onclick = e => {
+  const tr = e.target.closest("[data-tr]"); if(tr){ pickTrader(tr.dataset.tr, null); return; }
+  const sc = e.target.closest("[data-scan]"); if(sc) pickTrader(state.trader, sc.dataset.scan || null);
 };
-$("#preset").onchange = e => applyPreset(e.target.value);
+$("#subpills").onclick = e => { const sc = e.target.closest("[data-scan]"); if(sc) pickTrader(state.trader, sc.dataset.scan || null); };
 $("#cols").onclick = e => {
   const col = e.target.closest(".col"); if(!col) return;
-  const c = columns().find(x => x.code === col.dataset.c), rows = sortRows(c.rows);
+  const c = columns().find(x => x.code === col.dataset.c); if(!c) return; const rows = sortRows(c.rows);
   const cp = e.target.closest("button[data-copy]"); if(cp){ copyTickers(rows, cp.dataset.copy); return; }
   if(e.target.closest("button[data-snap]")) snap(col, c.name.toLowerCase().replace(/[^a-z0-9]+/g,"-"), 520);
 };
@@ -700,7 +856,8 @@ $("#help").onclick = e => { if(e.target.id === "help") $("#help").classList.remo
 /* ---------- Start ---------- */
 applyLayout(store.get("layout") || (touch || innerWidth < 900 ? "row" : "grid"));
 showView(store.get("view") || "watchlist");
-init().then(() => { const p = store.get("preset"); if(state.data && p && p !== "custom" && PRESETS[p] !== undefined) applyPreset(p); });
+state.trader = TRADERS.some(t => t.id === store.get("trader")) ? store.get("trader") : "all";
+init();
 </script>
 </body>
 </html>
