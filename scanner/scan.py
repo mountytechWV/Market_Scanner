@@ -86,6 +86,18 @@ CFG = {
     "sbw_min_gain": 0.20,
     "sb9_min_vol": 9_000_000,
 
+    # Oliver Kell (Cycle of Price Action). Volume = relative to the prior 20 days.
+    "kell_rv_min": 2.0,           # Bull Snort / Wedge Pop minimum relative volume
+    "kell_rv_strong": 3.0,        # "strong" volume tier
+    "kell_snort_min_gain": 0.03,  # Bull Snort: up at least 3% (or 1 ADR, whichever is larger)
+    "kell_re_stretch_adr": 2.5,   # Reversal Extension: close at the low was 2.5+ ADRs below the 10 EMA
+    "kell_wp_below_bars": 6,      # Wedge Pop: at least 6 of the prior 10 closes were below the 20 EMA
+    "kell_bb_base_bars": 25,      # Base n' Break: base window
+    "kell_bb_max_depth": 0.25,
+    "kell_bb_rv": 1.5,
+    "kell_ext_adr": 3.0,          # Extended: close 3+ ADRs above the 10 EMA
+    "kell_exh_adr": 4.5,          # Exhaustion Extension: 4.5+ ADRs above the 10 EMA after a big run, on volume or a gap
+
     # Others
     "c97_pct": 97,                # top 3% on BOTH 1-week and 1-month return
     "profile_budget": 800,        # max extra company profiles fetched per run (fills the group data over a few nights)
@@ -97,6 +109,8 @@ CFG = {
 }
 
 SCANS = [
+    ("KELL", "Kell Buy Setups"), ("KRE", "Kell Reversal Extension"), ("KWARN", "Kell Warnings"),
+    ("SNORT", "Bull Snort"),
     ("KQ", "Qullamaggie"), ("MM", "Minervini Trend Template"), ("ON", "O'Neil"),
     ("DB", "Darvas Breakout"), ("PEG", "Power Earnings Gap"), ("SB4", "SB 4% Daily"),
     ("SBW", "SB 20% Weekly"), ("SB9", "SB 9M Movers"), ("97C", "97 Club"),
@@ -496,6 +510,77 @@ def detect_peg(o, h, l, c, v, cfg=CFG):
     return None
 
 
+def detect_kell(o, h, l, c, v, adr, cfg=CFG) -> dict:
+    """Oliver Kell's Cycle of Price Action, read on the daily chart:
+    Reversal Extension -> Wedge Pop -> EMA Crossback -> Base n' Break -> Exhaustion Extension -> Wedge Drop.
+    Extension is measured from the 10 EMA; relative volume uses a 20-day baseline."""
+    n = len(c)
+    out = {}
+    if n < 70:
+        return out
+    e10, e20, s50 = ema(c, 10), ema(c, 20), sma(c, 50)
+    base_vol = v[-21:-1].mean()
+    rv = float(v[-1] / base_vol) if base_vol > 0 else 0.0
+    rng = h[-1] - l[-1]
+    cpos = (c[-1] - l[-1]) / rng if rng > 0 else 0.5
+    a = adr / 100
+    g = c[-1] / c[-2] - 1
+    ext10 = c[-1] / e10[-1] - 1
+    ext_adr = ext10 / a if a > 0 else 0
+    rv_r = round(rv, 1)
+
+    # Bull Snort: big up day on 2X+ relative volume, closing near the high
+    if rv >= cfg["kell_rv_min"] and g >= max(a, cfg["kell_snort_min_gain"]) and cpos >= 0.7:
+        out["SNORT"] = {"state": "breakout" if rv >= cfg["kell_rv_strong"] else "hit",
+                        "rv": rv_r, "chg": round(g * 100, 1)}
+
+    # Reversal Extension: stretched far below the 10 EMA at a fresh low, then a reversal day
+    lo_i = n - 3 + int(np.argmin(l[-3:]))
+    stretch = (1 - c[lo_i] / e10[lo_i]) / a if a > 0 else 0
+    if (l[lo_i] <= l[-50:].min() * 1.0001 and stretch >= cfg["kell_re_stretch_adr"]
+            and e20[-1] < e20[-6] and c[-1] > h[-2] and g > 0 and cpos >= 0.6 and c[-1] < e20[-1]):
+        out["KRE"] = {"state": "hit", "stretchAdr": round(float(stretch), 1), "low": round(float(l[lo_i]), 2), "rv": rv_r}
+
+    # Buy setups (one phase per stock: Wedge Pop > Base n' Break > EMA Crossback)
+    below = int((c[-11:-1] < e20[-11:-1]).sum())
+    if (c[-1] > e10[-1] and c[-1] > e20[-1] and below >= cfg["kell_wp_below_bars"]
+            and rv >= cfg["kell_rv_min"] and cpos >= 0.5 and c[-1] > h[-6:-1].max()):
+        tight = bool((h[-6:-1].max() - l[-6:-1].min()) < (h[-16:-6].max() - l[-16:-6].min()))
+        out["KELL"] = {"state": "breakout", "phase": "WP", "rv": rv_r, "barsBelow": below, "tight": tight}
+    uptrend = e10[-1] > e20[-1] > s50[-1] and s50[-1] > s50[-11]
+    if "KELL" not in out and uptrend:
+        w = cfg["kell_bb_base_bars"]
+        bh_i = n - 1 - w + int(np.argmax(h[-w - 1:-1]))
+        bh, bl = float(h[-w - 1:-1].max()), float(l[-w - 1:-1].min())
+        depth = 1 - bl / bh
+        if bh_i <= n - 6 and depth <= cfg["kell_bb_max_depth"]:
+            if c[-1] > bh and rv >= cfg["kell_bb_rv"]:
+                out["KELL"] = {"state": "breakout", "phase": "BB", "baseHigh": round(bh, 2),
+                               "baseDepth": round(depth * 100, 1), "rv": rv_r}
+            elif bh * 0.97 <= c[-1] <= bh:
+                out["KELL"] = {"state": "setup", "phase": "BB", "baseHigh": round(bh, 2),
+                               "baseDepth": round(depth * 100, 1), "distPct": round((c[-1] / bh - 1) * 100, 2)}
+    if "KELL" not in out and uptrend and e20[-1] > e20[-6] and c[-1] > s50[-1]:
+        touched = any(l[k] <= e10[k] * 1.005 for k in range(n - 3, n))
+        prior_run = float(np.max(c[-20:-3] / e10[-20:-3] - 1)) >= 2 * a
+        light = v[-3:].mean() < base_vol
+        if touched and c[-1] >= e20[-1] and prior_run and light:
+            out["KELL"] = {"state": "setup", "phase": "EC", "ema10": round(float(e10[-1]), 2),
+                           "ema20": round(float(e20[-1]), 2), "pullbackVol": round(float(v[-3:].mean() / base_vol), 2)}
+
+    # Warnings: Exhaustion Extension > Extended > Wedge Drop
+    run = c[-1] / c[-21] - 1
+    gap = o[-1] / c[-2] - 1
+    if e20[-1] > e20[-6] and ext_adr >= cfg["kell_exh_adr"] and run >= 0.25 and (rv >= cfg["kell_rv_min"] or gap >= a):
+        out["KWARN"] = {"state": "hit", "phase": "EXH", "extAdr": round(float(ext_adr), 1), "run": round(run * 100, 1), "rv": rv_r}
+    elif e20[-1] > e20[-6] and ext_adr >= cfg["kell_ext_adr"]:
+        out["KWARN"] = {"state": "hit", "phase": "EXT", "extAdr": round(float(ext_adr), 1), "ext10": round(ext10 * 100, 1)}
+    elif (c[-1] < e10[-1] and c[-1] < e20[-1] and c[-2] >= e20[-2]
+          and int((c[-11:-1] > e20[-11:-1]).sum()) >= 8 and e20[-1] > e20[-11]):
+        out["KWARN"] = {"state": "hit", "phase": "WD", "rv": rv_r}
+    return out
+
+
 # --------------------------------------------------------------------------
 # Technical pass (price/volume only)
 # --------------------------------------------------------------------------
@@ -550,6 +635,7 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
                 b["MM"] = {"state": "hit", "fromHigh": round((c[-1] / hi52 - 1) * 100, 1),
                            "aboveLow": round((c[-1] / lo52 - 1) * 100, 1)}
 
+        b.update(detect_kell(o, h, l, c, v, r["adr"], cfg))
         db = detect_db(h, l, c, v, cfg)
         if db:
             b["DB"] = db
