@@ -177,6 +177,10 @@ BAD_NAME = re.compile(
 # --------------------------------------------------------------------------
 # Data access (Yahoo / Nasdaq). Swap these out to change data providers.
 # --------------------------------------------------------------------------
+EXCHANGES: dict[str, str] = {}   # ticker -> TradingView exchange prefix, filled by load_universe
+TV_EXCH = {"N": "NYSE", "A": "AMEX", "P": "AMEX", "Z": "CBOE", "V": "NYSE"}
+
+
 def load_universe() -> dict[str, str]:
     import requests
 
@@ -193,10 +197,13 @@ def load_universe() -> dict[str, str]:
             df = df[df["Test Issue"] == "N"]
         if "ETF" in df:
             df = df[df["ETF"] == "N"]
+        exch = dict(zip(df[col], df["Exchange"])) if "Exchange" in df else {}
         for sym, name in zip(df[col], df["Security Name"].fillna("")):
             if any(ch in sym for ch in "$^~ =") or BAD_NAME.search(name):
                 continue
-            names[sym.replace(".", "-")] = name.split(" - ")[0].strip()
+            key = sym.replace(".", "-")
+            names[key] = name.split(" - ")[0].strip()
+            EXCHANGES[key] = "NASDAQ" if col == "Symbol" else TV_EXCH.get(exch.get(sym, ""), "NYSE")
     return names
 
 
@@ -1344,6 +1351,9 @@ def mark_changes(stocks: list[dict], as_of: str) -> dict:
 
 def write_output(stocks, universe_n, scanned_n, as_of, etf_chg, demo=False, cfg=CFG,
                  groups=None, etfs=None) -> Path:
+    for s in stocks:
+        if s["ticker"] in EXCHANGES:
+            s["exch"] = EXCHANGES[s["ticker"]]
     changes = mark_changes(stocks, as_of)
     counts = {code: sum(code in s["badges"] for s in stocks) for code, _ in SCANS}
     payload = {
