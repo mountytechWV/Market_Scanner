@@ -211,6 +211,29 @@ body.shortctx .chip.on{background:var(--bear-tint)}
 .dropped{font-size:11px;color:var(--text-muted);padding:6px 8px 8px;border-top:1px dashed var(--border-subtle);margin-top:2px}
 .dropped b{color:var(--text-secondary);font-weight:600}
 
+/* More filters panel */
+.fpanel{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:8px;padding:12px 14px;margin-bottom:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}
+.fpanel[hidden]{display:none}
+.fpanel label.f{display:flex;flex-direction:column;gap:4px;font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--text-muted);font-weight:700}
+.fpanel label.f select,.fpanel label.f input{width:100%;text-transform:none;letter-spacing:0;font-weight:400}
+.fpanel .pair{display:flex;gap:6px;align-items:center} .fpanel .pair span{color:var(--text-muted);text-transform:none}
+.fpanel .checks{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.fpanel .fsec{grid-column:1 / -1;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--accent-primary);font-weight:700;margin-top:2px;border-top:1px solid var(--border-subtle);padding-top:10px}
+.fpanel .fsec:first-child{border-top:0;padding-top:0;margin-top:0}
+.fpanel .fend{grid-column:1 / -1;display:flex;gap:8px;align-items:center;border-top:1px solid var(--border-subtle);padding-top:10px}
+.fbadge{display:inline-block;min-width:17px;padding:1px 5px;border-radius:9px;background:var(--accent-primary);color:var(--bg-canvas);font-size:11px;text-align:center}
+/* Column drag + arrange */
+.colhead .grip{color:var(--text-muted);font-size:11px;letter-spacing:-2px;cursor:grab;user-select:none;margin-left:-3px}
+.colhead[draggable="true"]{cursor:grab}
+.col.dragging{opacity:.45}
+.col.dropL{box-shadow:-3px 0 0 var(--accent-primary)} .col.dropR{box-shadow:3px 0 0 var(--accent-primary)}
+.arr{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border-subtle);border-left:3px solid var(--cc);border-radius:7px;background:var(--bg-elevated);margin-bottom:5px;font-size:13px}
+.arr .n{color:var(--text-muted);font-size:12px;width:20px}
+.arr .nm{flex:1;font-weight:600}
+.arr button{background:var(--bg-surface);border:1px solid var(--border-subtle);color:var(--text-primary);border-radius:5px;width:30px;height:28px;cursor:pointer}
+.arr button:disabled{opacity:.3;cursor:default}
+.arr button:hover:not(:disabled){border-color:var(--accent-primary)}
+
 /* Table view */
 .tablewrap{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:8px;overflow:auto;max-height:calc(100vh - 250px)}
 .stk{width:100%;border-collapse:collapse;font-size:12.5px}
@@ -417,6 +440,8 @@ body.shortctx .chip.on{background:var(--bear-tint)}
             <select id="fStage" aria-label="Stage"><option value="">Stage: any</option><option value="2">Stage 2</option><option value="12">Stage 1–2</option><option value="34">Stage 3–4</option></select>
             <label class="tgl" id="fErWrap"><input type="checkbox" id="fEr">Hide ER &lt; 5d</label>
             <input id="search" placeholder="Ticker" autocapitalize="characters" aria-label="Search ticker" style="width:88px">
+            <button class="iconbtn" id="moreBtn" title="Price, market cap, sector, moving averages and more">More filters</button>
+            <button class="iconbtn" id="arrBtn" title="Change the order of the scan columns">Arrange</button>
             <button class="iconbtn" id="tvAll" title="Save every scan shown here as one TradingView watchlist, one section per scan">TradingView list</button>
             <span class="fcount" id="fCount"></span>
             <span class="grow"></span>
@@ -424,6 +449,7 @@ body.shortctx .chip.on{background:var(--bear-tint)}
             <button class="iconbtn navbtn" id="next" title="Next scan">▶</button>
             <span class="sub" id="hint"></span>
           </div>
+          <div class="fpanel" id="fpanel" hidden></div>
           <div class="chips" id="cats"></div>
         </div>
         <div class="cols" id="cols"></div>
@@ -487,6 +513,12 @@ body.shortctx .chip.on{background:var(--bear-tint)}
     <div class="states" id="dstates"></div>
   </div>
   <div class="dbody" id="dbody"></div>
+</aside>
+
+<!-- Arrange columns drawer -->
+<aside class="drawer" id="arrange" aria-label="Arrange columns">
+  <div class="dhead"><h3>Arrange columns</h3><span class="grow"></span><button class="iconbtn" id="arrClose">Close</button></div>
+  <div class="dbody" id="arrBody" style="padding:10px 14px 30px"></div>
 </aside>
 
 <!-- Settings drawer -->
@@ -769,7 +801,13 @@ TRADERS.forEach(t => { const f = FAMILIES.find(x => x.id === t.id); if(f) t.colo
 const SECTOR_COLORS = ["#5aa9ff","#4fd1c5","#f5c542","#ff7a59","#c792ea","#3ddc84","#ff5c8a","#9aa5ff","#e0a96d","#7fd3ff","#b5e853"];
 const touch = window.matchMedia("(hover:none)").matches;
 const state = { data:null, status:null, view:"watchlist", trader:"all", scan:null, sort:"score", q:"", layout:"grid", mode:"board",
-  f:{rs:0, vol:0, stage:"", er:false, cat:"all"}, tsort:null, open:new Set() };
+  f:{}, tsort:null, open:new Set(), order:[] };
+const F_DEFAULT = {rs:0, vol:0, stage:"", er:false, cat:"all",
+  pmin:"", pmax:"", mcmin:0, mcmax:0, sector:"", industry:"", theme:"", grp:0,
+  ma20:"", ma50:"", adr:0, hi:0, rvol:0, m1:"", rsup:false, newOnly:false, multi:0, si:0};
+state.f = {...F_DEFAULT};
+/* which filters live in the "More filters" panel (for the count on its button) */
+const MORE_KEYS = ["pmin","pmax","mcmin","mcmax","sector","industry","theme","grp","ma20","ma50","adr","hi","rvol","m1","rsup","newOnly","multi","si"];
 
 const fmt = (n,d=2) => { if(n==null) return "–"; const t = Number(n).toFixed(d); return /^-0(\.0+)?$/.test(t) ? t.slice(1) : t; };
 const sign = n => n==null ? "–" : (n>0?"+":"") + fmt(n, Math.abs(n)>=100?0:1) + "%";
@@ -1070,11 +1108,11 @@ function openDrawer(key, ticker){
   closePop();
   if(key){ drawer.q = ""; drawer.cat = "all"; drawer.trader = ""; $("#dq").value = ""; }
   renderDrawerTools(); renderDrawer(key, ticker);
-  $("#settings").classList.remove("on"); $("#setBtn").classList.remove("on");
+  $$(".drawer").forEach(d => d.classList.remove("on")); $("#setBtn").classList.remove("on"); $("#arrBtn").classList.remove("on");
   $("#drawer").classList.add("on"); $("#scrim").classList.add("on"); $("#bookBtn").classList.add("on");
   if(key){ const el = document.getElementById("ent-" + key.replace(/[^A-Za-z0-9]/g,"_")); if(el) setTimeout(() => el.scrollIntoView({block:"start", behavior:"smooth"}), 60); }
 }
-function closeDrawer(){ $$(".drawer").forEach(d => d.classList.remove("on")); $("#scrim").classList.remove("on"); $("#bookBtn").classList.remove("on"); $("#setBtn").classList.remove("on"); }
+function closeDrawer(){ $$(".drawer").forEach(d => d.classList.remove("on")); $("#scrim").classList.remove("on"); $("#bookBtn").classList.remove("on"); $("#setBtn").classList.remove("on"); const a = $("#arrBtn"); if(a) a.classList.remove("on"); }
 function openSettings(){ closeDrawer(); closePop(); renderSettings(); $("#settings").classList.add("on"); $("#scrim").classList.add("on"); $("#setBtn").classList.add("on"); }
 
 /* ---------- Settings ---------- */
@@ -1100,7 +1138,7 @@ function renderSettings(){
     row("Row density", "Compact fits more stocks on screen.", sel("density", settings.density, [["comfortable","Comfortable"],["compact","Compact"]])) +
     row("Clicking a ticker", "What happens when you click a ticker symbol.", sel("tick", settings.tick, [["details","Show details"],["tv","Open TradingView"],["webull","Open Webull"]])) +
     row("Open the app on", "Which tab you land on.", sel("start", settings.start, [["last","Last tab used"],["watchlist","Watchlist"],["scans","Scans"],["groups","Groups"],["sectors","Market"]])) +
-    row("Filters &amp; layout", "Clears the Scans filters, category chip and view.", `<button class="iconbtn" id="resetF">Reset</button>`) +
+    row("Filters &amp; layout", "Clears all Scans filters, the category chip, the view and your column order.", `<button class="iconbtn" id="resetF">Reset</button>`) +
     `<div class="set"><b>Data source</b><span class="sub">${src}</span></div>` +
     `<a class="applink" href="https://mountytechwv.github.io/apps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><div><b>All MountyTech apps</b><div class="sub">mountytechwv.github.io/apps</div></div><span class="grow"></span>↗</a>`;
 }
@@ -1156,9 +1194,39 @@ function columns(){
   let codes = state.scan ? [state.scan] : traderCodes(t);
   const cat = CATS.find(c => c.id === state.f.cat);
   if(cat && cat.codes && !state.scan) codes = codes.filter(c => cat.codes.includes(c));
+  codes = orderCodes(codes);
   return codes.map(c => ({...scanMeta(c), rows: scanRows(c)}));
 }
-function filtersOn(){ const f = state.f; return !!(f.rs || f.vol || f.stage || f.er); }
+const moreCount = () => MORE_KEYS.filter(k => state.f[k] !== F_DEFAULT[k] && state.f[k] !== "" ).length;
+/* ---------- Column order (saved in light browser storage; one order used everywhere) ---------- */
+function orderCodes(codes){
+  const o = state.order; if(!o.length) return codes;
+  const pos = c => { const i = o.indexOf(c); return i < 0 ? 1000 + codes.indexOf(c) : i; };
+  return [...codes].sort((a,b) => pos(a) - pos(b));
+}
+function fullOrder(){ return orderCodes(["WL", ...state.data.scans.map(x => x.code)]); }
+function moveCode(code, target, after){
+  const o = fullOrder().filter(c => c !== code);
+  let i = o.indexOf(target); if(i < 0) i = o.length; else if(after) i++;
+  o.splice(i, 0, code); state.order = o; store.set("order", JSON.stringify(o));
+}
+function shiftCode(code, dir){
+  /* move one spot within the columns currently shown */
+  const shown = columns().map(c => c.code), i = shown.indexOf(code), j = i + dir;
+  if(i < 0 || j < 0 || j >= shown.length) return;
+  moveCode(code, shown[j], dir > 0);
+}
+function resetOrder(){ state.order = []; store.set("order", "[]"); }
+function filtersOn(){ const f = state.f; return !!(f.rs || f.vol || f.stage || f.er || moreCount()); }
+let THEME_OF = {}, GRP_OF = {};
+function buildGroupMaps(){
+  THEME_OF = {}; GRP_OF = {};
+  ((state.data && state.data.groups) || {sectors:[]}).sectors.forEach(sec => sec.themes.forEach(th => th.industries.forEach(ind => {
+    THEME_OF[ind.name] = th.name; GRP_OF[ind.name] = ind.score; })));
+}
+const nonBadge = new Set(["KFOCUS"]);
+const maPass = (mode, ext) => { if(!mode || ext == null) return true;
+  return mode === "above" ? ext > 0 : mode === "below" ? ext < 0 : Math.abs(ext) <= 3; };
 function passFilters(s){
   const f = state.f, st = (s.stage && s.stage.stage) || "";
   if(f.rs && s.rs < f.rs) return false;
@@ -1167,6 +1235,25 @@ function passFilters(s){
   if(f.stage === "12" && !["1","2"].includes(st[0])) return false;
   if(f.stage === "34" && !["3","4"].includes(st[0])) return false;
   if(f.er && s.erDays != null && s.erDays < 5) return false;
+  /* More filters (a missing number on older scan dates passes, so old dates still show) */
+  if(f.pmin !== "" && s.close < +f.pmin) return false;
+  if(f.pmax !== "" && s.close > +f.pmax) return false;
+  if(f.mcmin && s.marketCap != null && s.marketCap < f.mcmin) return false;
+  if(f.mcmax && s.marketCap != null && s.marketCap > f.mcmax) return false;
+  if(f.sector && s.sector !== f.sector) return false;
+  if(f.industry && s.industry !== f.industry) return false;
+  if(f.theme && THEME_OF[s.industry] !== f.theme) return false;
+  if(f.grp && (GRP_OF[s.industry] ?? 0) < f.grp) return false;
+  if(!maPass(f.ma20, s.ext20)) return false;
+  if(!maPass(f.ma50, s.ext50)) return false;
+  if(f.adr && s.adr < f.adr) return false;
+  if(f.hi && s.fromHigh != null && s.fromHigh < -f.hi) return false;
+  if(f.rvol && s.rvol != null && s.rvol < f.rvol) return false;
+  if(f.m1 !== "" && s.ret1m != null && s.ret1m < +f.m1) return false;
+  if(f.rsup && !(s.rs20 != null && s.rs > s.rs20)) return false;
+  if(f.newOnly && !s.isNew) return false;
+  if(f.multi && Object.keys(s.badges).filter(k => !nonBadge.has(k)).length < f.multi) return false;
+  if(f.si && (s.shortFloat ?? 0) < f.si) return false;
   return true;
 }
 function sortRows(rows){ const key = sorters[state.sort]; return rows.filter(s => (!state.q || s.ticker.includes(state.q)) && passFilters(s)).sort((a,b) => key(a)-key(b)); }
@@ -1203,13 +1290,17 @@ function renderScans(){
   const shown = new Set(cols.flatMap(c => colRows(c).map(r => r.ticker)));
   $("#scanCount").textContent = `${cols.length} scan${cols.length!==1?"s":""} · ${shown.size} stocks`;
   $("#fCount").textContent = filtersOn() || state.q ? `${all.size - shown.size} hidden by filters` : "";
+  const mc = moreCount(); $("#moreBtn").innerHTML = `More filters${mc ? ` <b class="fbadge">${mc}</b>` : ""}`;
+  $("#moreBtn").classList.toggle("on", !$("#fpanel").hidden || mc > 0);
+  $("#arrBtn").hidden = state.mode === "table" || cols.length < 2;
+  if($("#arrange").classList.contains("on")) renderArrange();
   if(state.mode === "table"){ $("#cols").innerHTML = ""; renderTable(cols); }
   else {
     $("#tablewrap").innerHTML = "";
     $("#cols").innerHTML = cols.map(c => {
       const rows = colRows(c);
       return `<section class="col" id="col-${esc(c.code)}" data-c="${esc(c.code)}" style="--cc:${SCAN_COLORS[c.code] || "#2D384B"}">
-        <div class="colhead"><span class="nm" title="${esc(c.name)}">${esc(c.name)}</span><span class="cnt">(${rows.length})</span>
+        <div class="colhead" draggable="${cols.length > 1 && !touch}" title="${cols.length > 1 && !touch ? "Drag to move this column" : ""}"><span class="grip noexp" ${cols.length > 1 ? "" : "hidden"}>⋮⋮</span><span class="nm" title="${esc(c.name)}">${esc(c.name)}</span><span class="cnt">(${rows.length})</span>
           <div class="cp noexp"><button data-copy="tv" title="Save as a TradingView watchlist file (also copies it)">TV</button><button data-copy="x" title="Copy tickers for X">X</button><button data-snap title="Save image">IMG</button></div>
         </div>
         <div class="colbody">${rows.length ? rows.map(s => rowHTML(s, c.code)).join("") : `<div class="empty">${c.rows.length ? "Everything here is hidden by your filters." : "Nothing passed this scan."}</div>`}
@@ -1380,7 +1471,7 @@ function renderSectors(){
   $("#secTable").innerHTML = e.sectors.length ? head("Sector") + etfRows(e.sectors) : `<tr><td class="sub">Sector data appears after the next scan.</td></tr>`;
 }
 
-function renderAll(){ if(!state.data) return; renderWatchlist(); renderScans(); renderGroups(); renderSectors(); renderRegime(); requestAnimationFrame(() => fitBadges()); }
+function renderAll(){ if(!state.data) return; buildGroupMaps(); if(!$("#fpanel").hidden) renderFilterPanel(); renderWatchlist(); renderScans(); renderGroups(); renderSectors(); renderRegime(); requestAnimationFrame(() => fitBadges()); }
 
 /* ---------- Tabs ---------- */
 function showView(v){
@@ -1523,13 +1614,87 @@ $("#dcats").onchange = e => { if(e.target.id === "dtrader"){ drawer.trader = e.t
 $("#setBtn").onclick = () => $("#settings").classList.contains("on") ? closeDrawer() : openSettings();
 $("#setClose").onclick = closeDrawer;
 $("#settings").onclick = e => {
-  if(e.target.id === "resetF"){ state.f = {rs:0, vol:0, stage:"", er:false, cat:"all"}; state.q = ""; $("#search").value = ""; saveFilters(); syncFilterInputs(); setMode("board"); applyLayout(touch || innerWidth < 900 ? "row" : "grid"); toast("Filters and layout reset"); }
+  if(e.target.id === "resetF"){ state.f = {...F_DEFAULT}; resetOrder(); renderFilterPanel(); state.q = ""; $("#search").value = ""; saveFilters(); syncFilterInputs(); setMode("board"); applyLayout(touch || innerWidth < 900 ? "row" : "grid"); toast("Filters and layout reset"); }
 };
 $("#settings").onchange = e => { const k = e.target.dataset.set; if(k){ settings[k] = e.target.value; saveSettings(); } };
+
+
+/* ---------- More filters panel ---------- */
+function renderFilterPanel(){
+  if(!state.data) return;
+  const f = state.f, stocks = state.data.stocks;
+  const uniq = arr => [...new Set(arr.filter(Boolean))].sort();
+  const sectors = uniq(stocks.map(x => x.sector));
+  const inds = uniq(stocks.filter(x => !f.sector || x.sector === f.sector).map(x => x.industry));
+  const themes = uniq(stocks.filter(x => !f.sector || x.sector === f.sector).map(x => THEME_OF[x.industry]));
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(cur)===String(v)?"selected":""}>${esc(l)}</option>`;
+  const sel = (k, opts) => `<select data-f="${k}">${opts.map(([v,l]) => opt(v,l,f[k])).join("")}</select>`;
+  const lab = (t, inner) => `<label class="f">${t}${inner}</label>`;
+  const chk = (k, t) => `<label class="tgl ${f[k]?"on":""}"><input type="checkbox" data-f="${k}" ${f[k]?"checked":""}>${t}</label>`;
+  const ma = k => sel(k, [["","Any"],["above","Price above it"],["below","Price below it"],["near","Within 3% (pullback zone)"]]);
+  $("#fpanel").innerHTML = `
+    <div class="fsec">Price &amp; size</div>
+    ${lab("Price ($)", `<div class="pair"><input type="number" min="0" step="1" placeholder="Min" data-f="pmin" value="${esc(f.pmin)}"><span>to</span><input type="number" min="0" step="1" placeholder="Max" data-f="pmax" value="${esc(f.pmax)}"></div>`)}
+    ${lab("Market cap", `<div class="pair">${sel("mcmin", [[0,"Any"],[2,"$2B+"],[10,"$10B+"],[50,"$50B+"],[200,"$200B+"]])}<span>to</span>${sel("mcmax", [[0,"Any"],[2,"$2B"],[10,"$10B"],[50,"$50B"],[200,"$200B"]])}</div>`)}
+    ${lab("ADR (volatility)", sel("adr", [[0,"Any"],[2,"2%+"],[3,"3%+"],[3.5,"3.5%+ (Qullamaggie)"],[5,"5%+"]]))}
+    <div class="fsec">Sector &amp; groups</div>
+    ${lab("Sector", sel("sector", [["","All sectors"], ...sectors.map(x => [x,x])]))}
+    ${lab("Theme", sel("theme", [["","All themes"], ...themes.map(x => [x,x])]))}
+    ${lab("Industry", sel("industry", [["","All industries"], ...inds.map(x => [x,x])]))}
+    ${lab("Industry group strength", sel("grp", [[0,"Any"],[60,"Score 60+"],[70,"Score 70+"],[80,"Score 80+ (leading)"]]))}
+    <div class="fsec">Trend &amp; moving averages</div>
+    ${lab("20 EMA", ma("ma20"))}
+    ${lab("50-day", ma("ma50"))}
+    ${lab("From 52-week high", sel("hi", [[0,"Any"],[5,"Within 5%"],[10,"Within 10%"],[15,"Within 15%"],[25,"Within 25%"]]))}
+    ${lab("1-month change", sel("m1", [["","Any"],[0,"Up (0%+)"],[10,"10%+"],[20,"20%+"],[30,"30%+"]]))}
+    <div class="fsec">Volume, strength &amp; more</div>
+    ${lab("Relative volume today", sel("rvol", [[0,"Any"],[1,"1x+ (above average)"],[1.5,"1.5x+"],[2,"2x+"],[3,"3x+"]]))}
+    ${lab("In how many scans", sel("multi", [[0,"Any"],[2,"2+ badges"],[3,"3+ badges"],[4,"4+ badges"]]))}
+    ${lab("Short interest (% of float)", sel("si", [[0,"Any"],[5,"5%+"],[10,"10%+"],[20,"20%+ (crowded)"]]))}
+    <div class="checks">${chk("rsup","RS rising (4 wk)")}${chk("newOnly","New today only")}</div>
+    <div class="fend"><button class="iconbtn" id="fClear">Clear more filters</button><span class="sub">Older scan dates are missing some numbers (RVol, moving averages); those stocks aren't hidden.</span></div>`;
+}
+$("#moreBtn").onclick = () => { const p = $("#fpanel"); p.hidden = !p.hidden; if(!p.hidden) renderFilterPanel(); renderScans(); };
+$("#fpanel").onchange = e => {
+  const k = e.target.dataset.f; if(!k) return;
+  const v = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+  state.f[k] = typeof F_DEFAULT[k] === "number" ? +v : v;
+  if(k === "sector"){ state.f.industry = ""; state.f.theme = ""; }
+  saveFilters(); renderFilterPanel(); renderScans(); fitBadges();
+};
+$("#fpanel").onclick = e => { if(e.target.id === "fClear"){ MORE_KEYS.forEach(k => state.f[k] = F_DEFAULT[k]); saveFilters(); renderFilterPanel(); renderScans(); fitBadges(); } };
+
+/* ---------- Arrange columns ---------- */
+function renderArrange(){
+  const cols = columns();
+  $("#arrBody").innerHTML = `<p class="sub" style="margin:0 0 10px">Use the arrows to move a scan. The order is saved and used everywhere that scan appears.${touch ? "" : " On a computer you can also drag a column by its header."}</p>` +
+    cols.map((c, i) => `<div class="arr" style="--cc:${SCAN_COLORS[c.code] || "#2D384B"}"><span class="n">${i+1}</span><span class="nm">${esc(c.name)}</span>
+      <button data-mv="${esc(c.code)}" data-d="-1" ${i===0?"disabled":""} title="Move left / up">▲</button><button data-mv="${esc(c.code)}" data-d="1" ${i===cols.length-1?"disabled":""} title="Move right / down">▼</button></div>`).join("") +
+    `<div style="margin-top:12px"><button class="iconbtn" id="arrReset">Reset to default order</button></div>`;
+}
+function openArrange(){ closeDrawer(); closePop(); renderArrange(); $("#arrange").classList.add("on"); $("#scrim").classList.add("on"); $("#arrBtn").classList.add("on"); }
+$("#arrBtn").onclick = () => $("#arrange").classList.contains("on") ? closeDrawer() : openArrange();
+$("#arrClose").onclick = closeDrawer;
+$("#arrBody").onclick = e => {
+  const b = e.target.closest("[data-mv]"); if(b){ shiftCode(b.dataset.mv, +b.dataset.d); renderScans(); fitBadges(); return; }
+  if(e.target.id === "arrReset"){ resetOrder(); renderScans(); fitBadges(); toast("Column order reset"); }
+};
+/* drag a column header onto another column (desktop) */
+let dragCode = null;
+$("#cols").addEventListener("dragstart", e => { const h = e.target.closest(".colhead"); if(!h) return; const col = h.closest(".col");
+  dragCode = col.dataset.c; col.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragCode); });
+$("#cols").addEventListener("dragover", e => { if(!dragCode) return; const col = e.target.closest(".col"); if(!col || col.dataset.c === dragCode) return;
+  e.preventDefault(); const r = col.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
+  $$("#cols .col").forEach(c => c.classList.remove("dropL","dropR")); col.classList.add(after ? "dropR" : "dropL"); });
+$("#cols").addEventListener("drop", e => { if(!dragCode) return; const col = e.target.closest(".col"); e.preventDefault();
+  if(col && col.dataset.c !== dragCode){ const r = col.getBoundingClientRect(); moveCode(dragCode, col.dataset.c, e.clientX > r.left + r.width / 2); }
+  dragCode = null; renderScans(); fitBadges(); });
+$("#cols").addEventListener("dragend", () => { dragCode = null; $$("#cols .col").forEach(c => c.classList.remove("dragging","dropL","dropR")); });
 
 /* ---------- Start ---------- */
 loadSettings();
 try{ Object.assign(state.f, JSON.parse(store.get("filters") || "{}")); }catch{}
+try{ state.order = JSON.parse(store.get("order") || "[]"); }catch{ state.order = []; }
 state.sort = store.get("sort") || "score"; $("#sort").value = state.sort;
 syncFilterInputs();
 state.trader = TRADERS.some(t => t.id === store.get("trader")) ? store.get("trader") : "all";
