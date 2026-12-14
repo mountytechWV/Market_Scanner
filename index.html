@@ -231,9 +231,9 @@ body.shortctx .chip.on{background:var(--bear-tint)}
 .stk .w{color:var(--text-primary)}
 
 /* ---------- Drawer (Playbook & Badges) ---------- */
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);z-index:60;background:var(--bg-surface);border-left:1px solid var(--border-strong);box-shadow:var(--shadow);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .18s ease}
+.drawer{position:fixed;top:57px;right:0;bottom:0;width:min(440px,100vw);z-index:60;background:var(--bg-surface);border-left:1px solid var(--border-strong);box-shadow:var(--shadow);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .18s ease}
 .drawer.on{transform:none}
-.dhead{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border-subtle);padding-top:calc(12px + env(safe-area-inset-top))}
+.dhead{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border-subtle)}
 .dhead h3{margin:0;font-size:15px}
 .dtools{padding:10px 14px;border-bottom:1px solid var(--border-subtle);display:grid;gap:8px}
 .dtools input{width:100%}
@@ -258,7 +258,7 @@ body.shortctx .chip.on{background:var(--bear-tint)}
 .pl{margin:0;padding-left:18px;font-size:12.5px;line-height:1.55;color:var(--text-secondary)} .pl li{margin-bottom:3px}
 .pnow{font-size:12.5px;line-height:1.5;color:var(--text-secondary)}
 .pnow.live{background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.3);border-radius:6px;padding:7px 9px;color:var(--text-primary)}
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;display:none}
+.scrim{position:fixed;inset:57px 0 0 0;background:rgba(0,0,0,.45);z-index:55;display:none}
 .scrim.on{display:block}
 @media(min-width:1280px){ .scrim{background:transparent} }
 
@@ -268,7 +268,8 @@ body.shortctx .chip.on{background:var(--bear-tint)}
 .modal .box{background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:12px;max-width:560px;width:100%;padding:16px 18px;box-shadow:var(--shadow)}
 .set{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:11px 0;border-top:1px solid var(--border-subtle)}
 .set b{font-size:13.5px;font-weight:600} .set .sub{grid-column:1}
-.set select{min-width:170px}
+.set select{min-width:150px}
+#settings .set:first-child{border-top:0}
 .set .ctrl{grid-row:1 / span 2;grid-column:2}
 .applink{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--border-subtle);border-radius:8px;background:var(--bg-elevated);color:var(--text-primary);margin-top:12px}
 .applink:hover{border-color:var(--accent-primary)}
@@ -295,7 +296,7 @@ body.shortctx .chip.on{background:var(--bear-tint)}
   .subpills{display:flex;padding:0 12px}
   .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 }
-@media(max-width:640px){ .drawer{width:100vw;border-left:0} }
+@media(max-width:640px){ .drawer{width:100vw;border-left:0;top:0;z-index:65} .drawer .dhead{padding-top:calc(12px + env(safe-area-inset-top))} .scrim{inset:0} }
 .pulsepill{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid currentColor}
 .ps-up{color:var(--bull-bright)} .ps-warn{color:var(--warn-amber)} .ps-rally{color:var(--sky)} .ps-down{color:var(--bear-red)}
 
@@ -487,13 +488,11 @@ body.shortctx .chip.on{background:var(--bear-tint)}
   <div class="dbody" id="dbody"></div>
 </aside>
 
-<!-- Settings -->
-<div class="modal" id="settings">
-  <div class="box">
-    <div style="display:flex;align-items:center"><h2 style="margin:0;font-size:18px">Settings</h2><span class="grow"></span><button class="iconbtn" id="setClose">Close</button></div>
-    <div id="setBody" style="margin-top:10px"></div>
-  </div>
-</div>
+<!-- Settings drawer -->
+<aside class="drawer" id="settings" aria-label="Settings">
+  <div class="dhead"><h3>Settings</h3><span class="grow"></span><button class="iconbtn" id="setClose">Close</button></div>
+  <div class="dbody" id="setBody" style="padding:4px 16px 30px"></div>
+</aside>
 <div class="pop" id="pop" hidden></div>
 <div class="toast" id="toast"></div>
 
@@ -1070,10 +1069,12 @@ function openDrawer(key, ticker){
   closePop();
   if(key){ drawer.q = ""; drawer.cat = "all"; drawer.trader = ""; $("#dq").value = ""; }
   renderDrawerTools(); renderDrawer(key, ticker);
+  $("#settings").classList.remove("on"); $("#setBtn").classList.remove("on");
   $("#drawer").classList.add("on"); $("#scrim").classList.add("on"); $("#bookBtn").classList.add("on");
   if(key){ const el = document.getElementById("ent-" + key.replace(/[^A-Za-z0-9]/g,"_")); if(el) setTimeout(() => el.scrollIntoView({block:"start", behavior:"smooth"}), 60); }
 }
-function closeDrawer(){ $("#drawer").classList.remove("on"); $("#scrim").classList.remove("on"); $("#bookBtn").classList.remove("on"); }
+function closeDrawer(){ $$(".drawer").forEach(d => d.classList.remove("on")); $("#scrim").classList.remove("on"); $("#bookBtn").classList.remove("on"); $("#setBtn").classList.remove("on"); }
+function openSettings(){ closeDrawer(); closePop(); renderSettings(); $("#settings").classList.add("on"); $("#scrim").classList.add("on"); $("#setBtn").classList.add("on"); }
 
 /* ---------- Settings ---------- */
 const settings = { theme:"dark", badges:"above", density:"comfortable", start:"last", tick:"details" };
@@ -1475,7 +1476,7 @@ $("#search").oninput = e => { state.q = e.target.value.trim().toUpperCase(); ren
 $("#layout").onchange = e => { applyLayout(e.target.value); fitBadges(); };
 $("#prev").onclick = () => stepCols(-1); $("#next").onclick = () => stepCols(1);
 document.addEventListener("keydown", e => {
-  if(e.key === "Escape"){ closeDrawer(); $("#settings").classList.remove("on"); closePop(); }
+  if(e.key === "Escape"){ closeDrawer(); closePop(); }
   if(state.view === "scans" && state.mode === "board" && state.layout === "row" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
     if(e.key === "ArrowRight") stepCols(1); if(e.key === "ArrowLeft") stepCols(-1);
   }
@@ -1491,10 +1492,9 @@ $("#dq").oninput = e => { drawer.q = e.target.value.trim(); renderDrawer(); };
 $("#dcats").onclick = e => { const c = e.target.closest("[data-dcat]"); if(!c) return; drawer.cat = c.dataset.dcat; renderDrawerTools(); renderDrawer(); };
 $("#dcats").onchange = e => { if(e.target.id === "dtrader"){ drawer.trader = e.target.value; renderDrawer(); } };
 /* settings */
-$("#setBtn").onclick = () => { renderSettings(); $("#settings").classList.add("on"); };
-$("#setClose").onclick = () => $("#settings").classList.remove("on");
+$("#setBtn").onclick = () => $("#settings").classList.contains("on") ? closeDrawer() : openSettings();
+$("#setClose").onclick = closeDrawer;
 $("#settings").onclick = e => {
-  if(e.target.id === "settings") $("#settings").classList.remove("on");
   if(e.target.id === "resetF"){ state.f = {rs:0, vol:0, stage:"", er:false, cat:"all"}; state.q = ""; $("#search").value = ""; saveFilters(); syncFilterInputs(); setMode("board"); applyLayout(touch || innerWidth < 900 ? "row" : "grid"); toast("Filters and layout reset"); }
 };
 $("#settings").onchange = e => { const k = e.target.dataset.set; if(k){ settings[k] = e.target.value; saveSettings(); } };
