@@ -380,7 +380,7 @@ body.shortctx .chip.on{background:var(--bear-tint)}
       <select id="wlSort" aria-label="Sort"><option value="score">Sort: Setup score</option><option value="rs">Sort: RS rank</option><option value="chg">Sort: % change</option><option value="rsgain">Sort: RS gain (4 wk)</option></select>
       <span class="grow"></span>
       <button class="iconbtn" data-copy-wl="x">Copy for X</button>
-      <button class="iconbtn" data-copy-wl="tv">Copy for TV</button>
+      <button class="iconbtn" data-copy-wl="tv">TradingView list</button>
       <button class="iconbtn" id="wlSnap">Save image</button>
     </div>
     <div class="wl card" id="wlCard">
@@ -417,6 +417,7 @@ body.shortctx .chip.on{background:var(--bear-tint)}
             <select id="fStage" aria-label="Stage"><option value="">Stage: any</option><option value="2">Stage 2</option><option value="12">Stage 1–2</option><option value="34">Stage 3–4</option></select>
             <label class="tgl" id="fErWrap"><input type="checkbox" id="fEr">Hide ER &lt; 5d</label>
             <input id="search" placeholder="Ticker" autocapitalize="characters" aria-label="Search ticker" style="width:88px">
+            <button class="iconbtn" id="tvAll" title="Save every scan shown here as one TradingView watchlist, one section per scan">TradingView list</button>
             <span class="fcount" id="fCount"></span>
             <span class="grow"></span>
             <button class="iconbtn navbtn" id="prev" title="Previous scan">◀</button>
@@ -1209,7 +1210,7 @@ function renderScans(){
       const rows = colRows(c);
       return `<section class="col" id="col-${esc(c.code)}" data-c="${esc(c.code)}" style="--cc:${SCAN_COLORS[c.code] || "#2D384B"}">
         <div class="colhead"><span class="nm" title="${esc(c.name)}">${esc(c.name)}</span><span class="cnt">(${rows.length})</span>
-          <div class="cp noexp"><button data-copy="tv" title="Copy for TradingView">TV</button><button data-copy="x" title="Copy tickers for X">X</button><button data-snap title="Save image">IMG</button></div>
+          <div class="cp noexp"><button data-copy="tv" title="Save as a TradingView watchlist file (also copies it)">TV</button><button data-copy="x" title="Copy tickers for X">X</button><button data-snap title="Save image">IMG</button></div>
         </div>
         <div class="colbody">${rows.length ? rows.map(s => rowHTML(s, c.code)).join("") : `<div class="empty">${c.rows.length ? "Everything here is hidden by your filters." : "Nothing passed this scan."}</div>`}
           ${(state.data.dropped || {})[c.code] ? `<div class="dropped">Dropped since ${esc(state.data.prevDate)}: <b>${state.data.dropped[c.code].map(esc).join(", ")}</b></div>` : ""}</div>
@@ -1395,8 +1396,33 @@ $$("#tabs .tab, #bottomnav button").forEach(b => b.onclick = () => showView(b.da
 
 /* ---------- Copy + image export ---------- */
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800); }
-async function copyTickers(rows, kind){
-  const text = kind === "x" ? rows.map(s => "$" + tvSymbol(s.ticker)).join(" ") : rows.map(s => tvSymbol(s.ticker)).join(",");
+/* TradingView watchlist format: "###Section,EXCH:TICK,EXCH:TICK,###Next section,..." */
+const tvFull = s => (s.exch ? s.exch + ":" : "") + tvSymbol(s.ticker);
+function tvListText(sections){
+  const seen = new Set(), parts = [];
+  sections.forEach(({name, rows}) => {
+    const syms = rows.map(tvFull).filter(x => !seen.has(x) && seen.add(x));   // TradingView allows each symbol once per list
+    if(syms.length) parts.push("###" + name.replace(/[,#]/g, " ").trim(), ...syms);
+  });
+  return parts.join(",");
+}
+function downloadText(text, name){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type:"text/plain"}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const fileSafe = t => t.replace(/[^A-Za-z0-9 _-]+/g, " ").replace(/\s+/g, " ").trim();
+async function exportTV(sections, title){
+  const text = tvListText(sections), n = text.split(",").filter(x => !x.startsWith("###")).length;
+  if(!n){ toast("Nothing to export"); return; }
+  downloadText(text, `MT ${fileSafe(title)} ${state.data.asOf}.txt`);
+  try{ await navigator.clipboard.writeText(text); }catch{}
+  toast(`Saved ${n} tickers as a TradingView list (also copied)`);
+}
+async function copyTickers(rows, kind, title){
+  if(kind === "tv") return exportTV([{name: title || "MT Scanner", rows}], title || "list");
+  const text = rows.map(s => "$" + tvSymbol(s.ticker)).join(" ");
   try{ await navigator.clipboard.writeText(text); toast(`Copied ${rows.length} tickers`); }catch{ prompt("Copy:", text); }
 }
 let h2cPromise;
@@ -1446,7 +1472,7 @@ document.addEventListener("click", e => {
   if(head && !e.target.closest("a")){ head.parentElement.classList.toggle("open"); return; }
 });
 $("#wlCount").onchange = () => { renderWatchlist(); fitBadges(); }; $("#wlSort").onchange = () => { renderWatchlist(); fitBadges(); };
-$$("[data-copy-wl]").forEach(b => b.onclick = () => copyTickers(wlRows(), b.dataset.copyWl));
+$$("[data-copy-wl]").forEach(b => b.onclick = () => copyTickers(wlRows(), b.dataset.copyWl, "Top Watchlist"));
 $("#wlSnap").onclick = () => snap($("#wlCard"), "watchlist", 780);
 $("#side").onclick = e => {
   const tr = e.target.closest("[data-tr]"); if(tr){ pickTrader(tr.dataset.tr, null); return; }
@@ -1456,7 +1482,7 @@ $("#subpills").onclick = e => { const sc = e.target.closest("[data-scan]"); if(s
 $("#cols").onclick = e => {
   const col = e.target.closest(".col"); if(!col) return;
   const c = columns().find(x => x.code === col.dataset.c); if(!c) return; const rows = colRows(c);
-  const cp = e.target.closest("button[data-copy]"); if(cp){ copyTickers(rows, cp.dataset.copy); return; }
+  const cp = e.target.closest("button[data-copy]"); if(cp){ copyTickers(rows, cp.dataset.copy, c.name); return; }
   if(e.target.closest("button[data-snap]")) snap(col, c.name.toLowerCase().replace(/[^a-z0-9]+/g,"-"), 500);
 };
 $("#tablewrap").onclick = e => {
@@ -1474,6 +1500,8 @@ const onFilter = () => { state.f.rs = +$("#fRs").value; state.f.vol = +$("#fVol"
 $("#sort").onchange = e => { state.sort = e.target.value; state.tsort = null; store.set("sort", state.sort); renderScans(); fitBadges(); };
 $("#search").oninput = e => { state.q = e.target.value.trim().toUpperCase(); renderScans(); fitBadges(); };
 $("#layout").onchange = e => { applyLayout(e.target.value); fitBadges(); };
+$("#tvAll").onclick = () => { const t = TRADERS.find(x => x.id === state.trader) || TRADERS[0];
+  exportTV(columns().map(c => ({name: c.name, rows: colRows(c)})), state.scan ? scanMeta(state.scan).name : t.name); };
 $("#prev").onclick = () => stepCols(-1); $("#next").onclick = () => stepCols(1);
 document.addEventListener("keydown", e => {
   if(e.key === "Escape"){ closeDrawer(); closePop(); }
