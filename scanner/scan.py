@@ -61,7 +61,7 @@ CFG = {
     "history_keep": 120,          # daily files kept in data/history
 
     # KQ
-    "kq_min_adr": 3.5, "kq_min_move": 0.30, "kq_move_lookback": 63,
+    "kq_min_adr": 5.0, "kq_min_move": 0.30, "kq_move_lookback": 63,
     "kq_base_min": 3, "kq_base_max": 40, "kq_max_depth": 0.25,
     "kq_max_from_pivot": 0.10, "kq_min_mom_pct": 90,
 
