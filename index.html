@@ -564,7 +564,7 @@ const catOf = code => (CATS.find(c => c.codes && c.codes.includes(code)) || {}).
 
 const BADGE_INFO = {
   KQ:  {name:"Qullamaggie flag breakout", short:"Tight flag after a big run, riding the 10/20 EMAs", how:[
-        "Top 10% of all liquid stocks on 1, 3 or 6-month return, and ADR (average daily range) of 3.5% or more.",
+        "Top 10% of all liquid stocks on 1, 3 or 6-month return, and ADR of 5% or more, using Qullamaggie's ADR formula: the 20-day average of (high ÷ low) minus 1.",
         "Ran up 30%+ from a low into a high within the last ~3 months.",
         "Then based for 3–40 days without giving back more than 25% of that high.",
         "Price above the 20 EMA, the 10 EMA above the 20 EMA, and price above the 50-day."],
@@ -1636,7 +1636,7 @@ function renderFilterPanel(){
     <div class="fsec">Price &amp; size</div>
     ${lab("Price ($)", `<div class="pair"><input type="number" min="0" step="1" placeholder="Min" data-f="pmin" value="${esc(f.pmin)}"><span>to</span><input type="number" min="0" step="1" placeholder="Max" data-f="pmax" value="${esc(f.pmax)}"></div>`)}
     ${lab("Market cap", `<div class="pair">${sel("mcmin", [[0,"Any"],[2,"$2B+"],[10,"$10B+"],[50,"$50B+"],[200,"$200B+"]])}<span>to</span>${sel("mcmax", [[0,"Any"],[2,"$2B"],[10,"$10B"],[50,"$50B"],[200,"$200B"]])}</div>`)}
-    ${lab("ADR (volatility)", sel("adr", [[0,"Any"],[2,"2%+"],[3,"3%+"],[3.5,"3.5%+ (Qullamaggie)"],[5,"5%+"]]))}
+    ${lab("ADR (volatility)", sel("adr", [[0,"Any"],[3,"3%+"],[4,"4%+"],[5,"5%+ (Qullamaggie minimum)"],[6,"6%+"],[8,"8%+"]]))}
     <div class="fsec">Sector &amp; groups</div>
     ${lab("Sector", sel("sector", [["","All sectors"], ...sectors.map(x => [x,x])]))}
     ${lab("Theme", sel("theme", [["","All themes"], ...themes.map(x => [x,x])]))}

@@ -1,6 +1,50 @@
-# MT Setup Scanner (PC version, Schwab data)
+# MT Setup Scanner
 
-A nightly multi-scan swing watchlist that runs on your Windows PC. Price and volume come from your Schwab account. Each scan is a swipeable column, and every stock is tagged with every other scan it passes. Results open in your browser from a file on your PC, so there is no website and no server.
+## What it's for
+
+MT Setup Scanner builds a swing trading watchlist every night. It scans every liquid U.S. stock for setups used by well-known traders: Qullamaggie, Mark Minervini, William O'Neil, Oliver Kell, Stockbee (Pradeep Bonde) and Nicolas Darvas. It tags each stock with badges for the setups it matches and ranks the results.
+
+The goal is to spend the evening reviewing charts instead of hunting for them. You get a short list of strong stocks that are setting up or breaking out, plus which trader's playbook each one fits.
+
+It's a scanner, not a signal service. Every stock on it still needs your own chart review, entry, stop and position size.
+
+## How it works
+
+After the close, the scanner downloads about 14 months of daily price and volume for roughly 2,300 liquid stocks. Every indicator is calculated from that raw data:
+
+- moving averages, ADR and the 52-week high
+- relative strength rank and the RS line vs. the S&P 500
+- Weinstein stage
+- every chart pattern
+
+Sector, earnings dates, growth numbers and short interest are added on top. Each stock also gets a **setup score** based on RS, how close it is to its buy point, and how tight the price action is.
+
+The cutoffs follow each trader's own rules. Kell's lists only include $50+ leaders, O'Neil's start at $15 and Minervini's at $12.
+
+There are two versions:
+
+- **Web version:** runs automatically on GitHub every weeknight using free Yahoo data. You can open it from any device.
+- **PC version:** runs on your computer through your Schwab account for more accurate data. Your API keys are kept in Windows Credential Manager and never leave your machine.
+
+## How to use it
+
+1. **Start with the Market tab.** Check whether the market has confirmed an uptrend (a Follow-Through Day) or is under distribution, and which sectors are in Stage 2. The banner at the top also warns you when breakouts are lower odds.
+2. **Check the Watchlist tab.** It's the top 25 long setups across all scans, ranked by score.
+3. **Dig into the Scans tab.** Use the sidebar to view scans by trader or by list: Relative Strength, Short ideas, Momentum. Each column is one scan. For Kell, the **Focus 12** column is the short list worth actually watching.
+4. **Read the badges.** The key across the top lists every badge. Click any badge for what it means and exactly how it's calculated. Outlined badges are still setting up. Filled badges triggered today.
+5. **Watch what's new.** A NEW tag marks stocks that just joined a scan, and each column lists what dropped off since the last scan.
+6. **Use the Groups tab.** It shows which sectors and industries are leading, and which leaders are in your scans.
+7. **Take your list with you.** Each column can copy tickers for TradingView or X, or save as an image to share.
+
+### A typical evening
+
+The scan finishes around 8:30 PM ET. Check the market, skim the Watchlist and your favorite trader's columns, then open the best names in TradingView. Set alerts at the pivots for the next day.
+
+---
+
+# PC version setup (Schwab data)
+
+The rest of this guide covers the PC version. It runs on your Windows PC, gets price and volume from your Schwab account, and opens in your browser from a file on your PC, so there is no website and no server. For the GitHub version, see "Optional: GitHub version" at the end.
 
 ## Keeping your keys safe
 
@@ -59,7 +103,7 @@ The page shows a yellow banner when the Schwab login has 2 days or less left, an
 
 | Badge | Scan |
 |---|---|
-| **KQ** | Qullamaggie flag: 30%+ run, tight base near highs riding the 10/20 EMAs, top 10% momentum, ADR 3.5%+. Filled = broke out today |
+| **KQ** | Qullamaggie flag: 30%+ run, tight base near highs riding the 10/20 EMAs, top 10% momentum, ADR 5%+. Filled = broke out today |
 | **MM** | Minervini Trend Template |
 | **ON** | O'Neil: within 15% of high, RS 80+, quarterly EPS growth 25%+ and sales growth 20%+ |
 | **DB** | Darvas box near 52-week highs. Filled = breakout in the last 3 days on 1.5x volume, outlined = within 3% of the box top |
