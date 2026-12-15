@@ -1,10 +1,15 @@
-name: Nightly setup scan
+name: Daily Swing Scout scan
 
 on:
   schedule:
-    # 01:30 UTC Tue-Sat = 8:30pm ET Mon-Fri in winter (EST), 9:30pm ET in summer (EDT).
-    # GitHub cron is UTC-only. For 8:30pm in summer, change to "30 0 * * 2-6".
-    - cron: "30 1 * * 2-6"
+    # Target: about 5:15 PM ET on weekdays, after the 4:00 PM close.
+    # GitHub only schedules in UTC and ET shifts an hour for daylight saving, so there are two runs.
+    # The "Check time" step below lets exactly one of them scan:
+    #   summer (EDT): 21:17 UTC = 5:17 PM ET scans; 22:17 UTC sees today is done and skips.
+    #   winter (EST): 21:17 UTC = 4:17 PM ET is too early and skips; 22:17 UTC = 5:17 PM ET scans.
+    # GitHub can start scheduled runs late (sometimes 15-60 minutes), so results may land a bit after 5:15.
+    - cron: "17 21 * * 1-5"
+    - cron: "17 22 * * 1-5"
   workflow_dispatch: {}
 
 permissions:
@@ -21,21 +26,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check time
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          now=$(TZ=America/New_York date +%H%M); today=$(TZ=America/New_York date +%F)
+          last=$(jq -r .asOf data/latest.json 2>/dev/null || echo none)
+          if [ "$((10#$now))" -lt 1645 ]; then
+            echo "Too early ($now ET). The later run will scan."; echo "go=0" >> "$GITHUB_OUTPUT"
+          elif [ "$last" = "$today" ]; then
+            echo "Already scanned $today."; echo "go=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=1" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.go == '1'
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: scanner/requirements.txt
 
       - name: Install
+        if: steps.gate.outputs.go == '1'
         run: pip install -r scanner/requirements.txt
 
       - name: Run scan
+        if: steps.gate.outputs.go == '1'
         run: python scanner/scan.py
 
       - name: Commit results
+        if: steps.gate.outputs.go == '1'
         run: |
-          git config user.name "mt-scanner-bot"
+          git config user.name "swing-scout-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
           git diff --cached --quiet && echo "No changes" && exit 0
