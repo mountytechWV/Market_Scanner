@@ -4,7 +4,7 @@
 
 ## What it's for
 
-Swing Scout (formerly MT Setup Scanner) builds a swing trading watchlist every night. It scans every liquid U.S. stock for setups used by well-known traders: Qullamaggie, Mark Minervini, William O'Neil, Oliver Kell, Stockbee (Pradeep Bonde), Stan Weinstein, and Gil Morales & Chris Kacher. It tags each stock with badges for the setups it matches and ranks the results.
+Swing Scout (formerly MT Setup Scanner) builds a swing trading watchlist every night. It scans every liquid U.S. stock for setups used by well-known traders: Qullamaggie, Mark Minervini, William O'Neil, Oliver Kell, Stockbee (Pradeep Bonde) and Nicolas Darvas. It tags each stock with badges for the setups it matches and ranks the results.
 
 The goal is to spend the evening reviewing charts instead of hunting for them. You get a short list of strong stocks that are setting up or breaking out, plus which trader's playbook each one fits.
 
@@ -21,7 +21,7 @@ After the close, the scanner downloads about 14 months of daily price and volume
 
 Sector, earnings dates, growth numbers and short interest are added on top. Each stock also gets a **setup score** based on RS, how close it is to its buy point, and how tight the price action is.
 
-The cutoffs follow each trader's own rules. Kell's lists only include $50+ leaders, O'Neil's start at $15 and Minervini's at $12.
+The cutoffs follow each trader's own rules, written up as sourced specs in the Swing Scout Claude project (Qullamaggie, Kell and Stockbee are aligned to theirs). Qullamaggie's scans use his universe ($1+, $10M+ a day, no market cap floor). Stockbee's use his (any price, 100k+ shares, ETFs included). Kell's buy setups are $50+ leaders, O'Neil's start at $15 and Minervini's at $12. Everything else uses $5+, $10M+ a day and a $1B market cap.
 
 There are two versions:
 
@@ -118,11 +118,12 @@ The page shows a yellow banner when the Schwab login has 2 days or less left, an
 
 | Badge | Scan |
 |---|---|
-| **KQ** | Qullamaggie flag: 30%+ run, tight base near highs riding the 10/20 EMAs, top 10% momentum, ADR 5%+. Filled = broke out today |
+| **KQ** | Qullamaggie flag: top 7% momentum (gain from the lowest low over 1/3/6 months), ADR 5%+, 30%+ run in the last 3 months, 5-42 day tight base surfing a rising 10/20/50. Filled = broke out today |
 | **MM** | Minervini Trend Template |
 | **ON** | O'Neil: within 15% of high, RS 80+, quarterly EPS growth 25%+ and sales growth 20%+ |
+| **DB** | Darvas box near 52-week highs. Filled = breakout in the last 3 days on 1.5x volume, outlined = within 3% of the box top |
 | **PEG** | Power Earnings Gap: 10%+ gap on 3x volume, still above the gap-day low (dashed = earnings unconfirmed, GAP = non-earnings gap) |
-| **SB4 / SBW / SB9** | Stockbee: 4% gainer on higher volume / 20%+ in 5 days / 9M+ shares on an up day |
+| **SB4 (SB$) / SBA / SB9 / SBW** | Stockbee: A-quality 4% or $0.90 momentum burst out of an orderly base / anticipation (quiet day in a base) / 9M+ share breakout, 1st or 2nd time / 20% weekly study list |
 | **97C** | Top 3% of the universe on day, week and month returns |
 | **TML** | Liquid growth: $100M+/day, sales growth 25%+, RS 70+ |
 | **52W** | New 52-week high in the last 5 sessions |
@@ -132,11 +133,7 @@ The page shows a yellow banner when the Schwab login has 2 days or less left, an
 | **PP** | Minervini Power Play: 100%+ in ~8 weeks, then a flag 25% or less |
 | **CwH** | O'Neil Cup with Handle |
 | **FB** | O'Neil Flat Base |
-| **WP / EC / B&B / RE / SNORT / EXT / EXH / WD** | Oliver Kell Cycle of Price Action phases |
-| **S2BO** | Weinstein Stage 2 breakout: leaves a flat Stage 1 base above the 30-week MA on 2x+ volume with improving Mansfield RS (outlined = within 3% under the base top) |
-| **S4BD** | Weinstein Stage 4 breakdown (short): breaks support of a Stage 3 top, below a flat or falling 30-week MA, negative Mansfield RS |
-| **PPV** | Morales & Kacher pocket pivot: up-day volume beats every down day of the prior 10 sessions, coming off the 10-day or 50-day line, not extended |
-| **BGU** | Morales & Kacher buyable gap-up: gap of 0.75x+ the 40-day ATR on 1.5x+ volume, still above the gap day's low |
+| **WP / WB / B&B / B&R / EC (EC1 = first) / RE / SNORT / EXT / EXH / X200 / WD / L20** | Oliver Kell Cycle of Price Action phases, on his 10/20 EMA and 50/200-day |
 
 | **RSNH** | RS line (price ÷ SPY) at a 52-week high; filled = leading price (price still 3%+ below its high) |
 | **Rising RS** | RS rank up 15+ points in 4 weeks to 70+ (the ▲/▼ next to the RS square is the 4-week change) |
