@@ -102,6 +102,23 @@ CFG = {
     # $20+ NYSE stocks; Minervini never buys under $12; Kell trades $50+ leaders. Qullamaggie and Stockbee
     # scan down to $1-3, so their lists keep the global $5 floor.
     "min_price_by_scan": {"MM": 12, "VCP": 12, "PP": 12, "ON": 15, "CWH": 15, "FB": 15, "PEG": 15},
+    # Stan Weinstein (Stage Analysis): 30-week MA = 150 trading days
+    "w_base_days": 60,            # the base (Stage 1 bottom or Stage 3 top) looked back ~12 weeks
+    "w_base_max_depth": 0.35,     # a base deeper than 35% is not an orderly Stage 1/3 range
+    "w_ma_flat": 0.06,            # 30-week MA moved less than 6% across the base = flat
+    "w_near_ma": 0.10,            # most closes in the base within 10% of the MA (price crisscrossing it)
+    "w_near_ma_share": 0.6,
+    "w_bo_vol": 2.0,              # Stage 2 breakout volume: at least 2x the 50-day average
+    "w_recent": 5,                # breakout/breakdown within the last 5 sessions
+    "w_setup_gap": 0.03,          # outlined: within 3% of the breakout/breakdown level
+    # Morales & Kacher
+    "ppv_lookback": 10,           # pocket pivot volume must beat every down-day volume of the prior 10 days
+    "ppv_max_ext": 0.05,          # not extended: close no more than 5% above the 10-day line
+    "ppv_ma_touch": 0.02,         # the day's low within 2% of the 10-day (or 50-day) line
+    "ppv_min_rs": 70,
+    "bgu_atr_mult": 0.75,         # buyable gap-up: gap of at least 0.75 x the 40-day ATR
+    "bgu_vol": 1.5,               # on at least 1.5x the 50-day average volume
+    "bgu_recent": 5,              # still buyable for up to 5 days if it holds the gap day's low
     "kell_min_price": 50,         # all Kell lists: he trades higher-priced leaders, never under $50
     "kell_min_dvol": 50e6,        # all Kell lists: $50M+ average daily dollar volume
     "kell_min_rs": 85,            # Kell buy setups + Bull Snort: leaders only
@@ -155,7 +172,9 @@ SCANS = [
     ("KFOCUS", "Kell Focus 12"), ("KELL", "Kell Buy Setups"), ("KRE", "Kell Reversal Extension"), ("KWARN", "Kell Warnings"),
     ("SNORT", "Bull Snort"),
     ("KQ", "Qullamaggie"), ("MM", "Minervini Trend Template"), ("ON", "O'Neil"),
-    ("DB", "Darvas Breakout"), ("PEG", "Power Earnings Gap"), ("SB4", "SB 4% Daily"),
+    ("PPV", "Pocket Pivot"), ("BGU", "Buyable Gap-Up"),
+    ("W2B", "Stage 2 Breakout"), ("W4B", "Stage 4 Breakdown"),
+    ("PEG", "Power Earnings Gap"), ("SB4", "SB 4% Daily"),
     ("SBW", "SB 20% Weekly"), ("SB9", "SB 9M Movers"), ("97C", "97 Club"),
     ("TML", "Liquid Growth"), ("52W", "52-Week Highs"), ("HV", "Highest Volume"),
 ]
@@ -917,6 +936,137 @@ def _raw_rs(c, k=0):
     return 0.4 * ret(c, 63) + 0.2 * ret(c, 126) + 0.2 * ret(c, 189) + 0.2 * ret(c, 252)
 
 
+def _mansfield(c, spy):
+    """Mansfield relative strength (Weinstein): RS line vs its own 52-week average, in %. >0 = outperforming."""
+    if spy is None:
+        return None, None
+    rl = c / spy
+    def at(k):
+        w = rl[len(rl) - 252 - k:len(rl) - k] if k else rl[-252:]
+        w = w[np.isfinite(w)]
+        x = rl[-1 - k]
+        return (float(x / w.mean() - 1) * 100) if len(w) > 120 and np.isfinite(x) else None
+    return at(0), at(20)
+
+
+def detect_weinstein(o, h, l, c, v, spy, cfg=CFG):
+    """Stan Weinstein: Stage 2 breakout (W2B, long) and Stage 4 breakdown (W4B, short)."""
+    n = len(c)
+    if n < 230:
+        return {}
+    s150 = sma(c, 150)
+    B, out = cfg["w_base_days"], {}
+    mrs, mrs20 = _mansfield(c, spy)
+
+    def base_ok(i):
+        """Was there a sideways base (Stage 1 or 3) in the B bars before bar i?"""
+        hb, lb, cb, mb = h[i - B:i], l[i - B:i], c[i - B:i], s150[i - B:i]
+        if not np.all(np.isfinite(mb)):
+            return None
+        depth = 1 - lb.min() / hb.max()
+        flat = abs(mb[-1] / mb[0] - 1) <= cfg["w_ma_flat"]
+        near = float(np.mean(np.abs(cb / mb - 1) <= cfg["w_near_ma"]))
+        if depth <= cfg["w_base_max_depth"] and flat and near >= cfg["w_near_ma_share"]:
+            return float(hb.max()), float(lb.min()), round(depth * 100, 1)
+        return None
+
+    ma_up = s150[-1] >= s150[-6] * 0.998     # flat or turning up
+    ma_dn = s150[-1] <= s150[-6] * 1.002     # flat or rolling over
+    # ---- Stage 2 breakout (long) ----
+    for k in range(1, cfg["w_recent"] + 1):
+        i = n - k
+        bo = base_ok(i)
+        if not bo:
+            continue
+        top, bot, depth = bo
+        av = v[i - 50:i].mean()
+        if c[i] > top and av > 0 and v[i] >= cfg["w_bo_vol"] * av:
+            if c[-1] > s150[-1] and ma_up and c[-1] >= top * (1 - cfg["w_setup_gap"]) and (mrs is None or mrs > -5):
+                out["W2B"] = {"state": "breakout" if k == 1 else "hit", "pivot": round(top, 2), "baseLow": round(bot, 2),
+                              "baseDepth": depth, "vol": round(float(v[i] / av), 1), "daysAgo": k - 1,
+                              "mrs": None if mrs is None else round(mrs, 1)}
+            break
+    if "W2B" not in out:
+        bo = base_ok(n)
+        if bo and top_setup(c, bo[0], s150, cfg) and (mrs is None or (mrs20 is not None and mrs > mrs20)):
+            out["W2B"] = {"state": "setup", "pivot": round(bo[0], 2), "baseLow": round(bo[1], 2), "baseDepth": bo[2],
+                          "distPct": round((c[-1] / bo[0] - 1) * 100, 2), "mrs": None if mrs is None else round(mrs, 1)}
+    # ---- Stage 4 breakdown (short) ----
+    for k in range(1, cfg["w_recent"] + 1):
+        i = n - k
+        bo = base_ok(i)
+        if not bo:
+            continue
+        top, bot, depth = bo
+        if c[i] < bot:
+            av = v[i - 50:i].mean()
+            if c[-1] < s150[-1] and ma_dn and c[-1] <= bot * (1 + cfg["w_setup_gap"]) and (mrs is None or mrs < 0):
+                out["W4B"] = {"state": "breakout" if k == 1 else "hit", "support": round(bot, 2), "baseTop": round(top, 2),
+                              "baseDepth": depth, "vol": round(float(v[i] / av), 1) if av > 0 else None, "daysAgo": k - 1,
+                              "mrs": None if mrs is None else round(mrs, 1)}
+            break
+    if "W4B" not in out:
+        bo = base_ok(n)
+        if bo and bo[1] <= c[-1] <= bo[1] * (1 + cfg["w_setup_gap"]) and c[-1] < s150[-1] and ma_dn and (mrs is None or mrs < 0):
+            out["W4B"] = {"state": "setup", "support": round(bo[1], 2), "baseTop": round(bo[0], 2), "baseDepth": bo[2],
+                          "distPct": round((c[-1] / bo[1] - 1) * 100, 2), "mrs": None if mrs is None else round(mrs, 1)}
+    return out
+
+
+def top_setup(c, top, s150, cfg):
+    """Outlined Stage 2 setup: just under the base top, above a 30-week MA that has stopped falling."""
+    return top * (1 - cfg["w_setup_gap"]) <= c[-1] <= top and c[-1] > s150[-1] and s150[-1] >= s150[-6] * 0.998
+
+
+def detect_ppv(o, h, l, c, v, cfg=CFG):
+    """Morales & Kacher pocket pivot: an up day whose volume beats every down day's volume of the
+    prior 10 sessions, coming off the 10-day (or 50-day) line in a constructive stock, not extended."""
+    n = len(c)
+    if n < 60 or c[-1] <= c[-2]:
+        return None
+    rng = h[-1] - l[-1]
+    if rng <= 0 or (c[-1] - l[-1]) / rng < 0.5:
+        return None
+    L = cfg["ppv_lookback"]
+    downs = [v[j] for j in range(n - 1 - L, n - 1) if c[j] < c[j - 1]]
+    if not downs or v[-1] <= max(downs):
+        return None
+    s10, s50 = sma(c, 10)[-1], sma(c, 50)
+    if not (np.isfinite(s10) and np.isfinite(s50[-1])):
+        return None
+    ma = None
+    if c[-1] > s10 and c[-1] / s10 - 1 <= cfg["ppv_max_ext"] and l[-1] <= s10 * (1 + cfg["ppv_ma_touch"]) \
+            and c[-1] > s50[-1] and s50[-1] >= s50[-11]:
+        ma = "10-day"
+    elif c[-1] > s50[-1] and l[-1] <= s50[-1] * (1 + cfg["ppv_ma_touch"]) and c[-1] / s50[-1] - 1 <= cfg["ppv_max_ext"]:
+        ma = "50-day"
+    if not ma:
+        return None
+    return {"state": "breakout", "ma": ma, "volVsDown": round(float(v[-1] / max(downs)), 2),
+            "ext10": round((c[-1] / s10 - 1) * 100, 1)}
+
+
+def detect_bgu(o, h, l, c, v, cfg=CFG):
+    """Morales & Kacher buyable gap-up: a gap of at least 0.75 x the 40-day ATR on 1.5x+ average volume.
+    Stays buyable while it holds the gap day's intraday low (their stop)."""
+    n = len(c)
+    if n < 60:
+        return None
+    for k in range(1, cfg["bgu_recent"] + 1):
+        i = n - k
+        a40 = atr(h[:i], l[:i], c[:i], 40)
+        av = v[i - 50:i].mean()
+        gap = o[i] - c[i - 1]
+        if a40 > 0 and av > 0 and gap >= cfg["bgu_atr_mult"] * a40 and v[i] >= cfg["bgu_vol"] * av:
+            if c[i:].min() < l[i]:
+                return None          # closed below the gap day's low: no longer buyable
+            return {"state": "breakout" if k == 1 else "hit", "idx": i, "gapPct": round((o[i] / c[i - 1] - 1) * 100, 1),
+                    "gapAtr": round(float(gap / a40), 2), "vol": round(float(v[i] / av), 1), "stop": round(float(l[i]), 2),
+                    "daysAgo": k - 1}
+    return None
+
+
+
 def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG, bench: pd.DataFrame | None = None):
     """bench = SPY bars, used for the RS line and down-day strength."""
     bclose = bench["Close"] if bench is not None and len(bench) else None
@@ -992,9 +1142,15 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
         if ep:
             ep["date"] = str(pd.Timestamp(r["dates"][ep.pop("idx")]).date())
             b["EP"] = ep
-        db = detect_db(h, l, c, v, cfg)
-        if db:
-            b["DB"] = db
+        b.update(detect_weinstein(o, h, l, c, v, r["spy"], cfg))
+        if rs >= cfg["ppv_min_rs"]:
+            ppv = detect_ppv(o, h, l, c, v, cfg)
+            if ppv:
+                b["PPV"] = ppv
+        bgu = detect_bgu(o, h, l, c, v, cfg)
+        if bgu:
+            bgu["date"] = str(pd.Timestamp(r["dates"][bgu.pop("idx")]).date())
+            b["BGU"] = bgu
         peg = detect_peg(o, h, l, c, v, cfg)
         if peg:
             peg["date"] = str(pd.Timestamp(r["dates"][peg.pop("idx")]).date())
@@ -1054,7 +1210,7 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
             continue
 
         pivot = (b.get("KQ", {}).get("pivot") or b.get("VCP", {}).get("pivot") or b.get("CWH", {}).get("pivot")
-                 or b.get("FB", {}).get("pivot") or b.get("PP", {}).get("pivot") or b.get("DB", {}).get("boxTop")
+                 or b.get("FB", {}).get("pivot") or b.get("PP", {}).get("pivot") or b.get("W2B", {}).get("pivot")
                  or b.get("PEG", {}).get("gapHigh") or float(h[-21:-1].max()))
         adr_px = c[-1] * r["adr"] / 100
         dist_adr = (c[-1] - pivot) / adr_px if adr_px > 0 else 9

@@ -586,12 +586,12 @@ const $$ = s => [...document.querySelectorAll(s)];
 /* ---------- Colors drawn in code, per theme (CSS colors live in the theme blocks at the top) ---------- */
 const PALETTES = {
   "denarii-forged": {
-    fam:{short:"#ff5c5c", kq:"#f2b84b", mm:"#e9e46b", on:"#6b9bff", kell:"#ff8f4d", rs:"#b38cff", sb:"#4fd1a5", db:"#45d36b", mom:"#5cc8ff"},
+    fam:{short:"#ff5c5c", kq:"#f2b84b", mm:"#e9e46b", on:"#6b9bff", mk:"#f472b6", kell:"#ff8f4d", rs:"#b38cff", sb:"#4fd1a5", wein:"#45d36b", mom:"#5cc8ff"},
     neutral:"#E5E7EB", muted:"#A1A1AA", up:"#22C55E", dn:"#EF4444", amber:"#F59E0B", teal:"#14B8A6", gold:"#f5c542",
     lime:"#a3e635", purple:"#c792ea", blue:"#7db3ff", line:"#2E2A26",
     sectors:["#5aa9ff","#4fd1c5","#f5c542","#ff7a59","#c792ea","#3ddc84","#ff5c8a","#9aa5ff","#e0a96d","#7fd3ff","#b5e853"]},
   "harbor-light": {
-    fam:{short:"#B83A3A", kq:"#966400", mm:"#7A6F00", on:"#2F5FD0", kell:"#BB5216", rs:"#7448C9", sb:"#0F7C66", db:"#1E7A3A", mom:"#16719F"},
+    fam:{short:"#B83A3A", kq:"#966400", mm:"#7A6F00", on:"#2F5FD0", mk:"#A8326C", kell:"#BB5216", rs:"#7448C9", sb:"#0F7C66", wein:"#1E7A3A", mom:"#16719F"},
     neutral:"#2C3E50", muted:"#5A6B7B", up:"#26644F", dn:"#9C3933", amber:"#8A5620", teal:"#256F75", gold:"#7E5E00",
     lime:"#557F17", purple:"#7448C9", blue:"#2F5FD0", line:"#A3B2BF",
     sectors:["#2F6FB8","#1F8A82","#9A7A10","#C0562F","#8A4FB8","#2E8A4A","#B8406A","#5A66C8","#9A6A3A","#2C86A8","#6A8A1A"]},
@@ -601,19 +601,20 @@ const themeKey = () => document.documentElement.dataset.theme === "harbor-light"
 const pal = () => PALETTES[themeKey()];
 
 const FAMILIES = [
-  {id:"short", name:"Short signals", color:"#ff5c5c", codes:["PSHORT","KWARN"]},
+  {id:"short", name:"Short signals", color:"#ff5c5c", codes:["PSHORT","KWARN","W4B"]},
   {id:"kq",    name:"Qullamaggie",   color:"#f2b84b", codes:["KQ","EP"]},
   {id:"mm",    name:"Minervini",     color:"#e9e46b", codes:["MM","VCP","PP"]},
   {id:"on",    name:"O'Neil / IBD",  color:"#6b9bff", codes:["ON","CWH","FB","PEG"]},
+  {id:"mk",    name:"Morales & Kacher", color:"#f472b6", codes:["PPV","BGU"]},
   {id:"kell",  name:"Oliver Kell",   color:"#ff8f4d", codes:["KFOCUS","KELL","KRE","SNORT"]},
   {id:"rs",    name:"Relative strength", color:"#b38cff", codes:["RSNH","DDS","97C"]},
   {id:"sb",    name:"Stockbee",      color:"#4fd1a5", codes:["SB4","SBW","SB9"]},
-  {id:"db",    name:"Darvas",        color:"#45d36b", codes:["DB"]},
+  {id:"wein",  name:"Stan Weinstein", color:"#45d36b", codes:["W2B"]},
   {id:"mom",   name:"Momentum",      color:"#5cc8ff", codes:["TML","52W","HV"]},
 ];
 FAMILIES.forEach(f => Object.defineProperty(f, "color", {get: () => pal().fam[f.id]}));
-FAMILIES.forEach(f => Object.defineProperty(f, "color", {get: () => pal().fam[f.id]}));
 const FAM_OF = {}; FAMILIES.forEach(f => f.codes.forEach(c => FAM_OF[c] = f));
+FAM_OF.DB = FAMILIES.find(f => f.id === "mom");   /* Darvas was retired Dec 2026; older scan dates still show his badge */
 const colorOf = code => FAM_OF[code] ? FAM_OF[code].color : pal().muted;
 const hexA = (hex, a) => { const h = hex.replace("#",""), n = parseInt(h.length === 3 ? h.split("").map(x => x+x).join("") : h, 16);
   return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
@@ -624,10 +625,10 @@ const OUTLINE_FILL = "Filled = triggered today. Outlined = setting up or holding
 /* Category chips (scan filter + playbook filter) */
 const CATS = [
   {id:"all",   name:"All badges"},
-  {id:"mom",   name:"Momentum",         codes:["KQ","EP","PP","SNORT","SB4","SBW","SB9","97C","52W","HV","PEG"]},
-  {id:"base",  name:"Bases & Patterns", codes:["VCP","CWH","FB","DB","KFOCUS","KELL","KRE"]},
+  {id:"mom",   name:"Momentum",         codes:["KQ","EP","PP","SNORT","SB4","SBW","SB9","97C","52W","HV","PEG","BGU"]},
+  {id:"base",  name:"Bases & Patterns", codes:["VCP","CWH","FB","DB","KFOCUS","KELL","KRE","W2B","PPV"]},
   {id:"rs",    name:"RS & Leadership",  codes:["RSNH","RSUP","DDS","MM","ON","TML"]},
-  {id:"short", name:"Short / Risk",     codes:["PSHORT","KWARN"]},
+  {id:"short", name:"Short / Risk",     codes:["PSHORT","KWARN","W4B"]},
 ];
 const catOf = code => (CATS.find(c => c.codes && c.codes.includes(code)) || {}).id;
 
@@ -761,6 +762,28 @@ const BADGE_INFO = {
         "Box top = a high that isn't exceeded for the next 3 days. Box bottom = a low that isn't undercut for 3 days.",
         "Box top within 10% of the 52-week high, and the box no taller than 25%."],
         states:"Outlined = within 3% below the box top. Filled = closed above the top within the last 3 days on 1.5x+ the 50-day volume."},
+  W2B: {name:"Stage 2 breakout", short:"Weinstein: breaking out of a Stage 1 base above the 30-week MA", how:[
+        "Stage 1 base over the last ~12 weeks (60 days): no more than 35% deep, the 30-week (150-day) moving average flat (moved under 6%), and most closes within 10% of it (price crisscrossing the MA).",
+        "Breakout: a close above the top of the base on at least 2x the 50-day average volume (Weinstein's \"at least double the average\"), within the last 5 days.",
+        "Price above the 30-week MA, and the MA flat or turning up.",
+        "Mansfield relative strength (RS line vs. its own 52-week average) above about -5%, ideally moving into positive territory."],
+        states:"Outlined = sitting within 3% under the base top with RS improving. Filled = broke out today. Outlined after a breakout = broke out in the last 5 days and is holding near the breakout level."},
+  W4B: {name:"Stage 4 breakdown", short:"Weinstein: breaking below a Stage 3 top's support, under the 30-week MA (short)", how:[
+        "Stage 3 top over the last ~12 weeks: a sideways range no more than 35% deep around a flattening 30-week (150-day) MA.",
+        "Breakdown: a close below the bottom of the range within the last 5 days. Weinstein says breakdowns don't need big volume, so volume is shown but not required.",
+        "Price below the 30-week MA, the MA flat or rolling over, and Mansfield relative strength negative.",
+        "Still within 3% of the broken support, so it's not already stretched to the downside."],
+        states:"Outlined = sitting just above support. Filled = broke down today."},
+  PPV: {name:"Pocket pivot", short:"Morales & Kacher: early volume signature inside a base", how:[
+        "An up day closing in the upper half of its range, on volume higher than every down day's volume in the prior 10 sessions.",
+        "Coming up off the 10-day line (low within 2% of it, close no more than 5% above it) with the 50-day rising, or off the 50-day line.",
+        "RS rank 70+. Morales and Kacher also want strong fundamentals and a constructive base; check the chart."],
+        states:"Always filled: it is a one-day signal that happened today."},
+  BGU: {name:"Buyable gap-up", short:"Morales & Kacher: big gap on heavy volume that holds", how:[
+        "Gap up of at least 0.75x the 40-day average true range (open vs. the prior close).",
+        "Volume at least 1.5x the 50-day average on the gap day.",
+        "Stays on the list for up to 5 days while it holds the gap day's intraday low, which is their stop."],
+        states:"Filled = gapped today. Outlined = gapped in the last 5 days and still above the gap day's low."},
   TML: {name:"Liquid growth", short:"Heavily traded, fast-growing leader", how:[
         "Average daily dollar volume (20 days) of $100M or more.",
         "Latest quarter sales growth 25%+ vs. a year ago.",
@@ -794,6 +817,10 @@ const BADGE_WHAT = {
   SB4: "Pradeep Bonde's (Stockbee) momentum burst scan: a 4%+ up day on rising volume, often the start of a short, fast move.",
   SBW: "Stockbee's weekly momentum scan: stocks up 20% or more in a week, showing strong short-term demand.",
   SB9: "Stockbee's 9M mover: an up day on 9 million+ shares, showing heavy interest from big money.",
+  W2B: "Stan Weinstein's Stage Analysis (Secrets for Profiting in Bull and Bear Markets): stocks move through four stages around the 30-week moving average. His favorite buy is the moment a stock leaves a long Stage 1 base and breaks into Stage 2 on a surge of volume with improving relative strength.",
+  W4B: "Weinstein's short sale: the mirror image of his buy. After a Stage 3 top, the stock breaks below support and the 30-week moving average rolls over into Stage 4, the declining stage, with weak relative strength.",
+  PPV: "Gil Morales and Chris Kacher's pocket pivot (Trade Like an O'Neil Disciple): a buy point inside or at the edge of a base, before the classic breakout, when a day's volume shows big buyers stepping in. It usually comes off the 10-day or 50-day moving average.",
+  BGU: "Morales and Kacher's buyable gap-up: a strong stock gaps up on heavy volume, usually on news or earnings. They buy it during or soon after the gap day, using the gap day's low as the stop.",
   DB: "Nicolas Darvas's box method: he drew boxes around a stock's trading range near new highs and bought when it broke above the top of the box.",
   TML: "Liquid growth: heavily traded companies with fast sales growth and strong relative strength, the type of names big funds can build positions in.",
   "52W": "The stock made a new 52-week high in the past week. Stocks at new highs have no overhead supply from trapped buyers.",
@@ -845,7 +872,7 @@ function badgeLabel(code, b){
   if(code === "KELL") return {WP:"WP",EC:"EC",BB:"B&amp;B"}[b.phase] || "KELL";
   if(code === "KWARN") return b.phase || "WARN";
   if(code === "KFOCUS") return b.rank ? "KF" + b.rank : "KF";
-  return {KRE:"RE", DDS:"HOLD", PSHORT:"PS", CWH:"CwH"}[code] || (code === "HV" ? "HV" + (b.years || 1) : code === "PEG" && b.earnings === false ? "GAP" : code);
+  return {KRE:"RE", DDS:"HOLD", PSHORT:"PS", CWH:"CwH", W2B:"S2BO", W4B:"S4BD"}[code] || (code === "HV" ? "HV" + (b.years || 1) : code === "PEG" && b.earnings === false ? "GAP" : code);
 }
 function badgeChip(code, b, ticker){
   const fill = b.state === "breakout" ? " fill" : "", unv = code === "PEG" && b.earnings !== true && b.earnings !== false ? " unv" : "";
@@ -856,16 +883,17 @@ const TRADERS = [
   {id:"all", name:"All scans", list:true, codes:null, blurb:"Every scan side by side. Pick a trader on the left to focus."},
   {id:"wl", name:"Top Watchlist", list:true, codes:["WL"], blurb:"The 25 highest Setup scores across every long setup (shorts left out)."},
   {id:"rs", name:"Relative Strength", list:true, codes:["RSNH","RSUP","DDS","97C"], blurb:"Leaders and future leaders: RS line at new highs (best when it leads price), RS rank climbing fast, stocks that held up on the market's down days, and the 97 Club."},
-  {id:"short", name:"Short ideas", list:true, codes:["PSHORT","KWARN"], blurb:"Parabolic runs that are cracking, plus Kell warning signs (Exhaustion, Extended, Wedge Drop). Check the Market tab, borrow availability and your risk before shorting."},
+  {id:"short", name:"Short ideas", list:true, codes:["PSHORT","KWARN","W4B"], blurb:"Parabolic runs that are cracking, Weinstein Stage 4 breakdowns, plus Kell warning signs (Exhaustion, Extended, Wedge Drop). Check the Market tab, borrow availability and your risk before shorting."},
   {id:"kq", name:"Qullamaggie", codes:["KQ","EP","PSHORT"], blurb:"Kristjan Kullamägi: breakouts from tight flags after big moves, Episodic Pivots on big news or earnings gaps, and Parabolic Shorts."},
   {id:"mm", name:"Minervini", codes:["MM","VCP","PP"], blurb:"Mark Minervini: the Trend Template filter, Volatility Contraction Patterns and Power Plays."},
   {id:"on", name:"O'Neil / IBD", codes:["ON","CWH","FB","PEG"], blurb:"William O'Neil: CAN SLIM stock filter, Cup with Handle and Flat Base patterns, and Power Earnings Gaps. Market direction (Follow-Through Days) is on the Market tab."},
+  {id:"mk", name:"Morales & Kacher", codes:["PPV","BGU"], blurb:"Gil Morales and Chris Kacher (former O'Neil portfolio managers): pocket pivots, an early volume-based entry inside a base before the breakout, and buyable gap-ups."},
   {id:"kell", name:"Oliver Kell", codes:["KFOCUS","KELL","KRE","KWARN","SNORT"], blurb:"Oliver Kell's Cycle of Price Action. Focus 12 is the short list to actually watch. All Kell lists are $50+ stocks trading $50M+ a day; buy setups also need RS 85+."},
   {id:"sb", name:"Stockbee", codes:["SB4","SBW","SB9"], blurb:"Pradeep Bonde's momentum burst scans."},
-  {id:"db", name:"Darvas", codes:["DB"], blurb:"Nicolas Darvas box breakouts near 52-week highs (outlined = sitting just under the box top)."},
+  {id:"wein", name:"Stan Weinstein", codes:["W2B","W4B"], blurb:"Stan Weinstein's Stage Analysis on the 30-week moving average: Stage 2 breakouts out of a Stage 1 base (longs, best for position trades) and Stage 4 breakdowns out of a Stage 3 top (shorts)."},
   {id:"mom", name:"Momentum lists", codes:["TML","52W","HV"], blurb:"General leadership lists: liquid growth, new highs and record volume."},
 ];
-const SHORT_CODES = ["PSHORT","KWARN"];
+const SHORT_CODES = ["PSHORT","KWARN","W4B"];
 TRADERS.forEach(t => { const f = FAMILIES.find(x => x.id === t.id); if(f) t.color = f.color; });
 TRADERS.forEach(t => Object.defineProperty(t, "color", {get: () => ({all:1, wl:1}[t.id] ? pal().neutral : pal().fam[t.id] || pal().muted)}));
 const SECTOR_COLORS = new Proxy([], {get: (_, k) => k === "length" ? pal().sectors.length : pal().sectors[k]});
@@ -1008,6 +1036,14 @@ function detailParts(s){
   if(b.MM) line("MM", "Trend Template", `${fmt(b.MM.fromHigh,1)}% from 52-wk high, +${fmt(b.MM.aboveLow,0)}% above low`);
   if(b.ON) line("ON", "O'Neil", `EPS growth ${b.ON.epsGrowth}%, sales growth ${b.ON.salesGrowth}% (latest quarter YoY)`);
   if(b.TML) line("TML", "Liquid growth", `sales growth ${b.TML.salesGrowth}%, $${fmt(b.TML.dollarVol,0)}M/day`);
+  if(b.W2B){ const w = b.W2B;
+    line("W2B", w.state==="setup" ? "Stage 1 base, near breakout" : "Stage 2 breakout",
+      `base $${fmt(w.baseLow)}–$${fmt(w.pivot)} (${fmt(w.baseDepth,1)}% deep)${w.state==="setup" ? `, ${fmt(w.distPct)}% from the top` : `, broke out ${w.daysAgo ? w.daysAgo+"d ago" : "today"} on ${fmt(w.vol,1)}x volume`}${w.mrs!=null ? ` · Mansfield RS ${sign(w.mrs)}` : ""}`); }
+  if(b.W4B){ const w = b.W4B;
+    line("W4B", w.state==="setup" ? "Stage 3 top, near breakdown" : "Stage 4 breakdown",
+      `support $${fmt(w.support)}, top $${fmt(w.baseTop)}${w.state==="setup" ? `, ${fmt(w.distPct)}% above support` : `, broke down ${w.daysAgo ? w.daysAgo+"d ago" : "today"}${w.vol!=null ? ` on ${fmt(w.vol,1)}x volume` : ""}`}${w.mrs!=null ? ` · Mansfield RS ${sign(w.mrs)}` : ""}`); }
+  if(b.PPV) line("PPV", "Pocket pivot", `off the ${b.PPV.ma} line, volume ${fmt(b.PPV.volVsDown,2)}x the biggest down day of the last 10 · ${sign(b.PPV.ext10)} vs the 10-day`);
+  if(b.BGU) line("BGU", "Buyable gap-up", `gapped ${sign(b.BGU.gapPct)} (${fmt(b.BGU.gapAtr,2)}x ATR) on ${fmt(b.BGU.vol,1)}x volume ${b.BGU.daysAgo ? b.BGU.daysAgo+"d ago" : "today"} · stop under $${fmt(b.BGU.stop)}`);
   if(b.DB) line("DB", b.DB.state==="setup"?"Darvas: in box":"Darvas breakout", `box $${fmt(b.DB.boxBottom)}–$${fmt(b.DB.boxTop)} (${fmt(b.DB.boxHeight,1)}% tall)${b.DB.state==="setup"?`, ${fmt(b.DB.distPct)}% from top`:`, broke out ${b.DB.daysAgo?b.DB.daysAgo+"d ago":"today"} on ${fmt(b.DB.breakoutVol)}x vol`}`);
   if(b.PEG) line("PEG", b.PEG.earnings===false?"Non-earnings gap":"Power Earnings Gap", `${b.PEG.date}: +${fmt(b.PEG.gapPct,1)}% gap on ${fmt(b.PEG.volRatio,1)}x vol, range $${fmt(b.PEG.gapLow)}–$${fmt(b.PEG.gapHigh)}, earnings ${b.PEG.earnings===true?"confirmed":b.PEG.earnings===false?"not found":"unconfirmed"}`);
   if(b.SB4) line("SB4", "4% gainer", `+${fmt(b.SB4.chg,1)}% on ${fmt(b.SB4.volVsPrior)}x yesterday's volume`);
