@@ -4,7 +4,7 @@
 
 ## What it's for
 
-Swing Scout (formerly MT Setup Scanner) builds a swing trading watchlist every night. It scans every liquid U.S. stock for setups used by well-known traders: Qullamaggie, Mark Minervini, William O'Neil, Oliver Kell, Stockbee (Pradeep Bonde) and Nicolas Darvas. It tags each stock with badges for the setups it matches and ranks the results.
+Swing Scout (formerly MT Setup Scanner) builds a swing trading watchlist every night. It scans every liquid U.S. stock for setups used by well-known traders: Qullamaggie, Mark Minervini, William O'Neil, Oliver Kell, Stockbee (Pradeep Bonde) and Stan Weinstein. It tags each stock with badges for the setups it matches and ranks the results.
 
 The goal is to spend the evening reviewing charts instead of hunting for them. You get a short list of strong stocks that are setting up or breaking out, plus which trader's playbook each one fits.
 
@@ -21,7 +21,7 @@ After the close, the scanner downloads about 14 months of daily price and volume
 
 Sector, earnings dates, growth numbers and short interest are added on top. Each stock also gets a **setup score** based on RS, how close it is to its buy point, and how tight the price action is.
 
-The cutoffs follow each trader's own rules, written up as sourced specs in the Swing Scout Claude project (Qullamaggie, Kell and Stockbee are aligned to theirs). Price floors: $10 minimum for every scan, a trader's own higher minimum where he has one (Minervini $12, O'Neil $15, Kell $20), and no floor above $20. Qullamaggie's scans have no market cap floor ($10M+ a day); Stockbee's have none either (100k+ shares, ETFs included). Everything else needs $10M+ a day and a $1B market cap.
+The cutoffs follow each trader's own rules, written up as sourced specs in the Swing Scout Claude project (Qullamaggie, Kell, Stockbee, Weinstein, Minervini and O'Neil are aligned to theirs). Price floors: $10 minimum for every scan, a trader's own higher minimum where he has one (Minervini $12, O'Neil $15, Kell $20), and no floor above $20. Qullamaggie's scans have no market cap floor ($10M+ a day); Stockbee's have none either (100k+ shares, ETFs included); Minervini's use his own universe (100k+ shares a day, no dollar volume or cap floor); Weinstein's have no cap floor. O'Neil's are $15 Nasdaq / $20 NYSE. Everything else needs $10M+ a day and a $1B market cap. Deal-pinned stocks (ADR under 1%) are left out of the Minervini, O'Neil and Weinstein lists.
 
 There are two versions:
 
@@ -119,21 +119,22 @@ The page shows a yellow banner when the Schwab login has 2 days or less left, an
 | Badge | Scan |
 |---|---|
 | **KQ** | Qullamaggie flag: top 7% momentum (gain from the lowest low over 1/3/6 months), ADR 5%+, 30%+ run in the last 3 months, 5-42 day tight base surfing a rising 10/20/50. Filled = broke out today |
-| **MM** | Minervini Trend Template |
-| **ON** | O'Neil: within 15% of high, RS 80+, quarterly EPS growth 25%+ and sales growth 20%+ |
-| **DB** | Darvas box near 52-week highs. Filled = breakout in the last 3 days on 1.5x volume, outlined = within 3% of the box top |
-| **PEG** | Power Earnings Gap: 10%+ gap on 3x volume, still above the gap-day low (dashed = earnings unconfirmed, GAP = non-earnings gap) |
+| **MM** | Minervini Trend Template on his universe ($12+, 100k+ shares a day, no cap floor); filled = 200-day rising 5 months |
+| **ON** | O'Neil: within 15% of high, RS 80+, quarterly EPS and sales growth 25%+ ($15 Nasdaq / $20 NYSE) |
+| **PEG** | Power Earnings Gap (Momentum lists): 10%+ gap on 3x volume, still above the gap-day low (dashed = earnings unconfirmed, GAP = non-earnings gap) |
 | **SB4 (SB$) / SBA / SB9 / SBW** | Stockbee: A-quality 4% or $0.90 momentum burst out of an orderly base / anticipation (quiet day in a base) / 9M+ share breakout, 1st or 2nd time / 20% weekly study list |
 | **97C** | Top 3% of the universe on day, week and month returns |
 | **TML** | Liquid growth: $100M+/day, sales growth 25%+, RS 70+ |
 | **52W** | New 52-week high in the last 5 sessions |
 | **EP** | Qullamaggie Episodic Pivot: 10%+ gap on 3x volume in the last 5 days, still holding |
 | **PS** | Qullamaggie Parabolic Short: 50%+ run, 3+ up days, 20%+ above the 10 EMA (filled = first red day) |
-| **VCP** | Minervini Volatility Contraction Pattern (shrinking pullbacks, volume drying up) |
-| **PP** | Minervini Power Play: 100%+ in ~8 weeks, then a flag 25% or less |
-| **CwH** | O'Neil Cup with Handle |
-| **FB** | O'Neil Flat Base |
+| **VCP** | Minervini Volatility Contraction Pattern: Trend Template first, 2-6 shrinking contractions (last 10% or less), quiet volume, breakout on above-average volume |
+| **PP** | Minervini Power Play: 100%+ in under 8 weeks on heavy volume, then a tight 10-30 day flag 20% or less (25% under $20) |
+| **CwH** | O'Neil Cup with Handle: RS 80+, near highs, 30%+ advance first, 12-33% cup, 5-40 day handle in the upper half |
+| **FB** | O'Neil Flat Base: RS 80+, near highs, 5+ weeks no more than 15% deep |
 | **WP / WB / B&B / B&R / EC (EC1 = first) / RE / SNORT / EXT / EXH / X200 / WD / L20** | Oliver Kell Cycle of Price Action phases, on his 10/20 EMA and 50/200-day |
+| **S2BO** | Weinstein Stage 2A breakout: closes above a Stage 1 base (flat 150-day that closes whip across, 40-180 days) on his volume rule (2x the prior week, or a 2x breakout week or build-up), above the 150- and 200-day, Mansfield RS positive or improving, in a group with half its stocks in Stage 1-2. GAP = gapped on the breakout. No market cap floor |
+| **S4BD** | Weinstein Stage 4 breakdown (short): closes below a Stage 3 top's support, under the 150- and 200-day, Mansfield RS negative or weakening, in a group with under half its stocks in Stage 1-2. Late (4B) declines left out |
 
 | **RSNH** | RS line (price ÷ SPY) at a 52-week high; filled = leading price (price still 3%+ below its high) |
 | **Rising RS** | RS rank up 15+ points in 4 weeks to 70+ (the ▲/▼ next to the RS square is the 4-week change) |

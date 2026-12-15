@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0C">
 <title>Swing Scout</title>
-<meta name="description" content="Nightly swing trading watchlist: setups from Qullamaggie, Minervini, O'Neil, Kell, Stockbee and Darvas.">
+<meta name="description" content="Nightly swing trading watchlist: setups from Qullamaggie, Minervini, O'Neil, Kell, Stockbee and Weinstein.">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -588,12 +588,12 @@ const $$ = s => [...document.querySelectorAll(s)];
 /* ---------- Colors drawn in code, per theme (CSS colors live in the theme blocks at the top) ---------- */
 const PALETTES = {
   "denarii-forged": {
-    fam:{short:"#ff5c5c", kq:"#f2b84b", mm:"#e9e46b", on:"#6b9bff", kell:"#ff8f4d", rs:"#b38cff", sb:"#4fd1a5", db:"#45d36b", mom:"#5cc8ff"},
+    fam:{short:"#ff5c5c", kq:"#f2b84b", mm:"#e9e46b", on:"#6b9bff", kell:"#ff8f4d", rs:"#b38cff", sb:"#4fd1a5", wein:"#45d36b", mom:"#5cc8ff"},
     neutral:"#E5E7EB", muted:"#A1A1AA", up:"#22C55E", dn:"#EF4444", amber:"#F59E0B", teal:"#14B8A6", gold:"#f5c542",
     lime:"#a3e635", purple:"#c792ea", blue:"#7db3ff", line:"#2E2A26",
     sectors:["#5aa9ff","#4fd1c5","#f5c542","#ff7a59","#c792ea","#3ddc84","#ff5c8a","#9aa5ff","#e0a96d","#7fd3ff","#b5e853"]},
   "harbor-light": {
-    fam:{short:"#B83A3A", kq:"#966400", mm:"#7A6F00", on:"#2F5FD0", kell:"#BB5216", rs:"#7448C9", sb:"#0F7C66", db:"#1E7A3A", mom:"#16719F"},
+    fam:{short:"#B83A3A", kq:"#966400", mm:"#7A6F00", on:"#2F5FD0", kell:"#BB5216", rs:"#7448C9", sb:"#0F7C66", wein:"#1E7A3A", mom:"#16719F"},
     neutral:"#2C3E50", muted:"#5A6B7B", up:"#26644F", dn:"#9C3933", amber:"#8A5620", teal:"#256F75", gold:"#7E5E00",
     lime:"#557F17", purple:"#7448C9", blue:"#2F5FD0", line:"#A3B2BF",
     sectors:["#2F6FB8","#1F8A82","#9A7A10","#C0562F","#8A4FB8","#2E8A4A","#B8406A","#5A66C8","#9A6A3A","#2C86A8","#6A8A1A"]},
@@ -603,19 +603,19 @@ const themeKey = () => document.documentElement.dataset.theme === "harbor-light"
 const pal = () => PALETTES[themeKey()];
 
 const FAMILIES = [
-  {id:"short", name:"Short signals", color:"#ff5c5c", codes:["PSHORT","KWARN"]},
+  {id:"short", name:"Short signals", color:"#ff5c5c", codes:["PSHORT","KWARN","W4B"]},
   {id:"kq",    name:"Qullamaggie",   color:"#f2b84b", codes:["KQ","EP"]},
   {id:"mm",    name:"Minervini",     color:"#e9e46b", codes:["MM","VCP","PP"]},
-  {id:"on",    name:"O'Neil / IBD",  color:"#6b9bff", codes:["ON","CWH","FB","PEG"]},
+  {id:"on",    name:"O'Neil / IBD",  color:"#6b9bff", codes:["ON","CWH","FB"]},
   {id:"kell",  name:"Oliver Kell",   color:"#ff8f4d", codes:["KFOCUS","KELL","KRE","SNORT"]},
   {id:"rs",    name:"Relative strength", color:"#b38cff", codes:["RSNH","DDS","97C"]},
   {id:"sb",    name:"Stockbee",      color:"#4fd1a5", codes:["SB4","SBA","SB9","SBW"]},
-  {id:"db",    name:"Darvas",        color:"#45d36b", codes:["DB"]},
-  {id:"mom",   name:"Momentum",      color:"#5cc8ff", codes:["TML","52W","HV"]},
+  {id:"wein",  name:"Stan Weinstein", color:"#45d36b", codes:["W2B"]},
+  {id:"mom",   name:"Momentum",      color:"#5cc8ff", codes:["TML","52W","HV","PEG"]},
 ];
 FAMILIES.forEach(f => Object.defineProperty(f, "color", {get: () => pal().fam[f.id]}));
-FAMILIES.forEach(f => Object.defineProperty(f, "color", {get: () => pal().fam[f.id]}));
 const FAM_OF = {}; FAMILIES.forEach(f => f.codes.forEach(c => FAM_OF[c] = f));
+FAM_OF.DB = FAMILIES.find(f => f.id === "mom");   /* Darvas was retired Dec 2026; older scan dates still show his badge */
 const colorOf = code => FAM_OF[code] ? FAM_OF[code].color : pal().muted;
 const hexA = (hex, a) => { const h = hex.replace("#",""), n = parseInt(h.length === 3 ? h.split("").map(x => x+x).join("") : h, 16);
   return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
@@ -627,9 +627,9 @@ const OUTLINE_FILL = "Filled = triggered today. Outlined = setting up or holding
 const CATS = [
   {id:"all",   name:"All badges"},
   {id:"mom",   name:"Momentum",         codes:["KQ","EP","PP","SNORT","SB4","SBA","SBW","SB9","97C","52W","HV","PEG"]},
-  {id:"base",  name:"Bases & Patterns", codes:["VCP","CWH","FB","DB","KFOCUS","KELL","KRE"]},
+  {id:"base",  name:"Bases & Patterns", codes:["VCP","CWH","FB","DB","KFOCUS","KELL","KRE","W2B"]},
   {id:"rs",    name:"RS & Leadership",  codes:["RSNH","RSUP","DDS","MM","ON","TML"]},
-  {id:"short", name:"Short / Risk",     codes:["PSHORT","KWARN"]},
+  {id:"short", name:"Short / Risk",     codes:["PSHORT","KWARN","W4B"]},
 ];
 const catOf = code => (CATS.find(c => c.codes && c.codes.includes(code)) || {}).id;
 
@@ -655,43 +655,48 @@ const BADGE_INFO = {
         "Peak at least 20% above the 10 EMA (the badge also shows it in ADRs)."],
         states:"Outlined = still running (watch it). Filled red = the first red day after the run (closed below its open and below yesterday), the crack Qullamaggie shorts."},
   MM:  {name:"Minervini Trend Template", short:"Stock is in a confirmed Stage 2 uptrend", how:[
-        "Price $12+ (Minervini never buys under $12).",
-        "Price above the 50, 150 and 200-day moving averages, stacked 50 > 150 > 200.",
-        "200-day rising over the past month.",
-        "At least 30% above the 52-week low and within 25% of the 52-week high.",
-        "RS rank 70 or higher."]},
+        "His universe: $12+ (he rarely buys under $12), 100k+ shares a day, no dollar volume or market cap floor. Deal-pinned stocks (ADR under 1%) are left out.",
+        "Price above the 50, 150 and 200-day simple moving averages, stacked 50 > 150 > 200.",
+        "200-day rising for at least 1 month. The badge shows how many months (1-5); 5 months is his main list.",
+        "At least 25% above the 52-week low (his 2017 number) and within 25% of the 52-week high.",
+        "RS rank 70 or higher (90+ tagged). RS line trend over 6 and 13 weeks is shown."],
+        states:"Outlined = passes with the 200-day rising 1-4 months. Filled = rising 5 months (his main list)."},
   VCP: {name:"Volatility Contraction Pattern", short:"Pullbacks shrink, volume dries up", how:[
-        "Price $12+.",
-        "Uptrend: price above the 50-day, 50-day above the 150-day, 150-day rising.",
-        "A base 15–65 days long that starts at its high.",
-        "Swings bigger than about 1 ADR are measured: 2–6 pullbacks, each smaller than the one before (e.g. 21% → 11% → 6%).",
-        "First pullback 40% or less, last one 12% or less and no more than half the first.",
-        "Volume drying up: last 5 days under 80% of the 50-day average."],
-        states:"Outlined = within 5% below the pivot (last swing high). Filled = closed above the pivot on 1.4x+ average volume."},
-  PP:  {name:"Power Play", short:"Doubled in ~8 weeks, then a tight flag", how:[
-        "Price $12+.",
-        "Up 100%+ from a low into a high within about 40 trading days.",
-        "Then a flag of 3–30 days no deeper than 25% from that high."],
-        states:"Outlined = within 10% of the flag high. Filled = closed above it."},
+        "Passes the full Trend Template (MM).",
+        "A base 3-45 weeks long. Every swing high that isn't topped later is tried, longest base first.",
+        "Contractions: start at the deepest pullback, then the deepest one after it, and so on (small wiggles in between are skipped, the way he reads a chart). 2-6 of them, each smaller.",
+        "First 10-40% deep and at least twice the last; last one 10% or less.",
+        "Volume on the last contraction below the 50-day average, with at least one very quiet day (half of normal or less).",
+        "Shown: overhead supply (closes above the pivot inside the base: 0-2 clear, 3-6 some, 7+ heavy), and a flag if the base is 3x+ deeper than the market's decline. Earnings within a week is flagged."],
+        states:"Outlined = within 5% below the pivot (top of the last contraction). Filled = closed above it on above-average volume (1.5x+ = strong). Stays listed 3 sessions while it holds within 5% of the pivot; past 5% = extended."},
+  PP:  {name:"Power Play", short:"Doubled in under 8 weeks, then a tight flag", how:[
+        "His universe ($12+, 100k+ shares, no cap floor).",
+        "Up 100%+ from a low into a high within 40 trading days, on heavy volume (1.5x+ the 50 days before the run).",
+        "Then a flag of 10-30 days, no deeper than 20% (25% for stocks under $20).",
+        "Tight: the flag is 10% or less deep, or it contracts like a VCP.",
+        "Flags of 3-9 days show as \"forming\" (watch only). \"Late\" = already up 50%+ in the 6 months before the run."],
+        states:"Outlined = within 10% of the flag high. Filled = closed above it on above-average volume. Stays listed 3 sessions while it holds within 5%."},
   ON:  {name:"O'Neil CAN SLIM filter", short:"Strong earnings and sales near highs", how:[
-        "Price $15+ (O'Neil's rule: avoid cheap stocks).",
-        "Within 15% of the 52-week high and above the 50-day.",
-        "RS rank 80 or higher.",
-        "Latest quarter EPS growth 25%+ and sales growth 20%+ vs. a year ago (from Yahoo)."]},
+        "Price $15+ for Nasdaq stocks, $20+ for NYSE (his rule). $10M+ a day and $1B+ market cap kept.",
+        "Within 15% of the 52-week high and above the 50-day (his 10-week line).",
+        "RS rank 80 or higher (87+ tagged, the average big winner's rank).",
+        "Latest quarter EPS growth 25%+ and sales growth 25%+ vs. a year ago (from Yahoo). EPS growth over 500% is tagged \"low base\".",
+        "Shown: return on equity (he wants 17%+) and a flag if the RS line is lower than 13 weeks ago."]},
   CWH: {name:"Cup with Handle", short:"Rounded base plus a short shallow handle", how:[
-        "Price $15+.",
-        "Follows a 25%+ advance.",
-        "Cup 12–40% deep: at least 10 days down and 10 days back up, recovering to within 10% of the left-side high.",
-        "Handle of 5–30 days, no deeper than 15%, staying in the upper half of the cup.",
-        "Breakout volume must be 1.4x+ the 50-day average (O'Neil's 40% rule)."],
-        states:"Outlined = within 5% below the handle high. Filled = closed above it on 1.4x+ volume."},
-  FB:  {name:"Flat Base", short:"5+ weeks moving sideways within 15%", how:[
-        "Price $15+.",
-        "At least 25 trading days (5 weeks) where the whole range stays within 15%.",
-        "Came after a 20%+ advance, and price is above the 50-day."],
-        states:"Outlined = within 5% of the base high. Filled = closed above it on 1.4x+ volume."},
+        "Price $15+ Nasdaq / $20+ NYSE. RS 80+ and within 15% of the 52-week high.",
+        "Follows a 30%+ advance.",
+        "Cup 12-33% deep (deeper allowed up to 2.5x the market's decline, never over 50%, tagged \"deep\"): at least 10 days down and 10 days back up, the right side back to 85-105% of the left-side high. The earliest left side that fits is used, so the whole base is measured.",
+        "At least 7 weeks from the left side. Handle of 5-40 days, no deeper than 15% (over 12% = \"loose\"), its midpoint in the upper half of the cup, price above the 50-day. A handle that wedges up is flagged.",
+        "Tagged CAN SLIM when EPS and sales growth also pass 25%; those are listed first."],
+        states:"Outlined = within 5% below the handle high. Filled = closed above it on 1.4x+ volume. A breakout on lighter volume stays outlined and is tagged \"low volume\" (upgraded if volume comes in). Stays listed 3 sessions while it holds above the pivot; past 5% = extended."},
+  FB:  {name:"Flat Base", short:"5+ weeks moving sideways, 15% or less deep", how:[
+        "Price $15+ Nasdaq / $20+ NYSE. RS 80+ and within 15% of the 52-week high.",
+        "At least 25 trading days (5 weeks) with the low no more than 15% below the base high.",
+        "Came after a 20%+ advance, and price is above the 50-day.",
+        "Tagged CAN SLIM when EPS and sales growth also pass 25%."],
+        states:"Same as Cup with Handle: filled = closed above the base high on 1.4x+ volume, low-volume breakouts stay outlined, held 3 sessions."},
   PEG: {name:"Power Earnings Gap", short:"Big earnings gap that's still holding", how:[
-        "Price $15+.",
+        "Price $15+. Listed under Momentum: it isn't one of O'Neil's own rules.",
         "Gapped up 10%+ on 3x+ the 50-day average volume within the last 15 days.",
         "Closed in the upper half of the gap day's range.",
         "Still above the gap-day low.",
@@ -803,6 +808,22 @@ const BADGE_INFO = {
         "Box top = a high that isn't exceeded for the next 3 days. Box bottom = a low that isn't undercut for 3 days.",
         "Box top within 10% of the 52-week high, and the box no taller than 25%."],
         states:"Outlined = within 3% below the box top. Filled = closed above the top within the last 3 days on 1.5x+ the 50-day volume."},
+  W2B: {name:"Stage 2 breakout", short:"Weinstein: breaking out of a Stage 1 base above his long-term averages", how:[
+        "Stage 1 base: a sideways range no more than 35% deep where the 30-week (150-day) average is flat (moved under 6%) and the closes whip back and forth across it (at least 2 crossings, most closes within 10% of it). The longest base that fits, from 40 up to 180 days, is used: \"the bigger the base, the better the move.\"",
+        "Breakout: a close above the top of the base within the last 5 days, on his volume rule: more than 2x the prior week's average volume, or a breakout week at 2x+ its normal volume, or a 3-4 week build-up at 2x+. A breakout without volume is skipped, as he avoids those.",
+        "Price above both the 150-day and 200-day averages, and the 150-day no longer declining.",
+        "Mansfield relative strength (RS line vs. its 52-week average) above zero, or below zero but improving over 20 days.",
+        "Group: at least half of its industry's stocks in Stage 1 or 2 (he doesn't buy in weak groups). Uses the sector when the industry is too small.",
+        "No market cap floor; $10+ and $10M+ a day; ADR shown, not filtered; stocks under 1% ADR (deal-pinned, closed-end funds) left out."],
+        states:"Outlined = within 3% under the base top. Filled = broke out today. Outlined after a breakout = broke out in the last 5 days and is holding near the breakout level. GAP = gapped on the breakout, a strong plus to him."},
+  W4B: {name:"Stage 4 breakdown", short:"Weinstein: breaking support of a Stage 3 top, below his long-term averages (short)", how:[
+        "Stage 3 top: the same sideways-range test as the Stage 1 base, around a flat 30-week (150-day) average: \"the bigger the top, the bigger the drop.\"",
+        "Breakdown: a close below the bottom of the range within the last 5 days. Volume is nice to have, not needed.",
+        "Price below both the 150-day and 200-day averages. If the 150-day is still rising it still counts, tagged, since he expects one more rally to short into.",
+        "Mansfield relative strength below zero or weakening. Late (4B) declines are left out: early Stage 4 is his ideal short.",
+        "Group: fewer than half of its industry's stocks in Stage 1 or 2 (don't short a strong group).",
+        "Still within 3% of the broken support, so it isn't already stretched."],
+        states:"Outlined = sitting just above support. Filled = broke down today."},
   TML: {name:"Liquid growth", short:"Heavily traded, fast-growing leader", how:[
         "Average daily dollar volume (20 days) of $100M or more.",
         "Latest quarter sales growth 25%+ vs. a year ago.",
@@ -820,7 +841,7 @@ const BADGE_WHAT = {
   ON: "William O'Neil's CAN SLIM screen: strong recent earnings and sales growth, top relative strength, and trading near its highs. It flags the kind of company O'Neil looked for before checking the chart pattern.",
   CWH: "O'Neil's best-known base: a rounded, U-shaped correction that recovers near its old high, followed by a small, quiet pullback (the handle). The buy is the break above the handle's high on strong volume.",
   FB: "O'Neil's Flat Base: a stock that has already moved up rests sideways in a tight range for at least five weeks. It often forms after a breakout from a deeper base.",
-  PEG: "Power Earnings Gap: a big gap up on earnings with heavy volume that the stock keeps holding. A sign institutions are buying after the news (a Gil Morales and Chris Kacher term from the O'Neil school).",
+  PEG: "Power Earnings Gap: a big gap up on earnings with heavy volume that the stock keeps holding. A sign institutions are buying after the news (a Gil Morales and Chris Kacher term from the O'Neil school, not one of O'Neil's own rules).",
   KFOCUS: "A short list in the spirit of how Kell actually trades: a handful of the strongest names, not dozens. It takes every Kell buy setup and keeps the best 12, favoring top RS stocks in strong industry groups that are tight and close to their trigger.",
   "KELL:WP": "Oliver Kell's Wedge Pop: after drifting below its moving averages, the stock pops back above the 10 and 20 EMA on strong volume. It's often the first buy point of a new uptrend in his Cycle of Price Action.",
   "KELL:EC": "Oliver Kell's EMA Crossback: in an uptrend, the stock pulls back quietly to its rising 10 EMA and holds. A lower-risk add or entry point in an existing trend.",
@@ -841,6 +862,8 @@ const BADGE_WHAT = {
   SBA: "Stockbee's anticipation setup: a momentum stock resting quietly in an orderly base. He says most big movers showed up in anticipation scans first.",
   SBW: "Stockbee's study list: stocks up 20% or more in a week. He studies these every day to learn how big moves start. It's not a buy list.",
   SB9: "Stockbee's 9 million volume breakout: a stock breaking out for the first or second time on 9 million+ shares, a sign of heavy institutional interest.",
+  W2B: "Stan Weinstein's Stage Analysis (Secrets for Profiting in Bull and Bear Markets): stocks move through four stages around the 30-week moving average. His favorite buy is the moment a stock leaves a long Stage 1 base and breaks into Stage 2 on a surge of volume with improving relative strength.",
+  W4B: "Weinstein's short sale: the mirror image of his buy. After a Stage 3 top, the stock breaks below support and the 30-week moving average rolls over into Stage 4, the declining stage, with weak relative strength.",
   DB: "Nicolas Darvas's box method: he drew boxes around a stock's trading range near new highs and bought when it broke above the top of the box.",
   TML: "Liquid growth: heavily traded companies with fast sales growth and strong relative strength, the type of names big funds can build positions in.",
   "52W": "The stock made a new 52-week high in the past week. Stocks at new highs have no overhead supply from trapped buyers.",
@@ -893,10 +916,10 @@ function badgeLabel(code, b){
   if(code === "KWARN") return b.phase || "WARN";
   if(code === "KFOCUS") return b.rank ? "KF" + b.rank : "KF";
   if(code === "SB4" && b.type === "$") return "SB$";
-  return {KRE:"RE", DDS:"HOLD", PSHORT:"PS", CWH:"CwH"}[code] || (code === "HV" ? "HV" + (b.years || 1) : code === "PEG" && b.earnings === false ? "GAP" : code);
+  return code === "W2B" && b.gap && b.state !== "setup" ? "S2BO GAP" : {KRE:"RE", DDS:"HOLD", PSHORT:"PS", CWH:"CwH", W2B:"S2BO", W4B:"S4BD"}[code] || (code === "HV" ? "HV" + (b.years || 1) : code === "PEG" && b.earnings === false ? "GAP" : code);
 }
 function badgeChip(code, b, ticker){
-  const fill = b.state === "breakout" ? " fill" : "", unv = code === "PEG" && b.earnings !== true && b.earnings !== false ? " unv" : "";
+  const fill = b.state === "breakout" && !b.lowVol ? " fill" : "", unv = code === "PEG" && b.earnings !== true && b.earnings !== false ? " unv" : "";
   const info = BADGE_INFO[infoKey(code, b)] || {name:code};
   return `<span class="bd${fill}${unv}" style="${cvars(colorOf(code))}" data-code="${code}" data-t="${esc(ticker||"")}" title="${esc(info.name)}: click for details">${badgeLabel(code, b)}</span>`;
 }
@@ -904,16 +927,16 @@ const TRADERS = [
   {id:"all", name:"All scans", list:true, codes:null, blurb:"Every scan side by side. Pick a trader on the left to focus."},
   {id:"wl", name:"Top Watchlist", list:true, codes:["WL"], blurb:"The 25 highest Setup scores across every long setup (shorts left out)."},
   {id:"rs", name:"Relative Strength", list:true, codes:["RSNH","RSUP","DDS","97C"], blurb:"Leaders and future leaders: RS line at new highs (best when it leads price), RS rank climbing fast, stocks that held up on the market's down days, and the 97 Club."},
-  {id:"short", name:"Short ideas", list:true, codes:["PSHORT","KWARN"], blurb:"Parabolic runs that are cracking, plus Kell warning signs (Exhaustion, Extended, Wedge Drop). Check the Market tab, borrow availability and your risk before shorting."},
+  {id:"short", name:"Short ideas", list:true, codes:["PSHORT","KWARN","W4B"], blurb:"Parabolic runs that are cracking, Weinstein Stage 4 breakdowns, plus Kell warning signs (Exhaustion, Extended, Wedge Drop). Check the Market tab, borrow availability and your risk before shorting."},
   {id:"kq", name:"Qullamaggie", codes:["KQ","EP","PSHORT"], blurb:"Kristjan Kullamägi, using his universe ($10M+ a day, no market cap floor) with your $10 floor: breakouts from tight flags after big moves (top 7% momentum, 5%+ ADR), Episodic Pivots on big news or earnings gaps, and Parabolic Shorts. The Market tab shows his Nasdaq 10/20 breakout filter."},
-  {id:"mm", name:"Minervini", codes:["MM","VCP","PP"], blurb:"Mark Minervini: the Trend Template filter, Volatility Contraction Patterns and Power Plays."},
-  {id:"on", name:"O'Neil / IBD", codes:["ON","CWH","FB","PEG"], blurb:"William O'Neil: CAN SLIM stock filter, Cup with Handle and Flat Base patterns, and Power Earnings Gaps. Market direction (Follow-Through Days) is on the Market tab."},
+  {id:"mm", name:"Minervini", codes:["MM","VCP","PP"], blurb:"Mark Minervini, aligned to his spec on his own 50/150/200-day averages and his universe ($12+, 100k+ shares a day, no market cap floor): the Trend Template (filled = the 200-day has risen 5 months, his main list), Volatility Contraction Patterns and Power Plays. Breakouts need above-average volume and stay listed 3 sessions while they hold within 5% of the pivot."},
+  {id:"on", name:"O'Neil / IBD", codes:["ON","CWH","FB"], blurb:"William O'Neil, aligned to his spec on his 10-week line (50-day): CAN SLIM stock filter plus Cup with Handle and Flat Base patterns in RS 80+ stocks within 15% of their high ($15 Nasdaq / $20 NYSE, $10M+ a day, $1B+). Bases that also pass CAN SLIM are tagged and listed first. Market direction (Follow-Through Days, distribution) is on the Market tab."},
   {id:"kell", name:"Oliver Kell", codes:["KFOCUS","KELL","KRE","KWARN","SNORT"], blurb:"Oliver Kell's Cycle of Price Action on his own 10/20 EMA and 50/200-day. Focus 12 is the short list to actually watch. Buy setups and warnings: $20+ (his \"very rarely under $20\"), $50M+ a day, 1M+ shares, above the 200-day and 20-week EMA; buy setups also need RS 85+. Bull Snort is his $20+ discovery scan. His QQQ checks are on the Market tab."},
   {id:"sb", name:"Stockbee", codes:["SB4","SBA","SB9","SBW"], blurb:"Pradeep Bonde's momentum burst scans on his universe ($10+, no market cap floor, ETFs included). Momentum burst and 9M lists show only setups that pass his quality checks; Anticipation is for next-morning breakouts; the 20% weekly list is his study list."},
-  {id:"db", name:"Darvas", codes:["DB"], blurb:"Nicolas Darvas box breakouts near 52-week highs (outlined = sitting just under the box top)."},
-  {id:"mom", name:"Momentum lists", codes:["TML","52W","HV"], blurb:"General leadership lists: liquid growth, new highs and record volume."},
+  {id:"wein", name:"Stan Weinstein", codes:["W2B","W4B"], blurb:"Stan Weinstein's Stage Analysis on his own 50/150/200-day averages, aligned to his spec: Stage 2A breakouts out of a Stage 1 base (longs) and Stage 4 breakdowns out of a Stage 3 top (shorts), only in groups that fit. No market cap floor."},
+  {id:"mom", name:"Momentum lists", codes:["TML","52W","HV","PEG"], blurb:"General leadership lists: liquid growth, new highs, record volume and Power Earnings Gaps."},
 ];
-const SHORT_CODES = ["PSHORT","KWARN"];
+const SHORT_CODES = ["PSHORT","KWARN","W4B"];
 TRADERS.forEach(t => { const f = FAMILIES.find(x => x.id === t.id); if(f) t.color = f.color; });
 TRADERS.forEach(t => Object.defineProperty(t, "color", {get: () => ({all:1, wl:1}[t.id] ? pal().neutral : pal().fam[t.id] || pal().muted)}));
 const SECTOR_COLORS = new Proxy([], {get: (_, k) => k === "length" ? pal().sectors.length : pal().sectors[k]});
@@ -1046,10 +1069,20 @@ function detailParts(s){
     if(e.wideStop) fl.push(`wide stop: gap-day low is ${fmt(e.stopAdr,1)} ADRs away`);
     line("EP", "Episodic Pivot", `${e.date}: +${fmt(e.gapPct,1)}% gap on ${fmt(e.rv,1)}x volume${e.earnings===true?" (earnings)":e.earnings===false?" (news, not earnings)":""}, after ${sign(e.priorMove)} in 3 months${e.prior6m!=null?` / ${sign(e.prior6m)} in 6`:""}, holding above the $${fmt(e.gapLow)} gap-day low${e.epsGrowth!=null||e.salesGrowth!=null?`. EPS ${e.epsGrowth!=null?e.epsGrowth+"%":"–"}, sales ${e.salesGrowth!=null?e.salesGrowth+"%":"–"}`:""}${fl.length?". "+fl.join(", "):""}`); }
   if(b.PSHORT) line("PSHORT", b.PSHORT.state==="breakout"?"Parabolic Short: the crack":"Parabolic run (watch)", `+${fmt(b.PSHORT.run,0)}% off the 20-day low, ${b.PSHORT.upDays} up days, peak ${fmt(b.PSHORT.ext10,1)}% (${fmt(b.PSHORT.extAdr,1)} ADRs) above the 10 EMA ($${fmt(b.PSHORT.peak)})${b.PSHORT.cap==="small"?", small cap (300%+ tier)":""}${b.PSHORT.state==="breakout"?". First red day after the run":""}`);
-  if(b.VCP) line("VCP", b.VCP.state==="breakout"?"VCP breakout":"VCP, near the pivot", `pullbacks ${(b.VCP.contractions||[]).join("% → ")}% over ${b.VCP.baseBars} days, pivot $${fmt(b.VCP.pivot)}${b.VCP.dryUp?", volume drying up":""}${b.VCP.state==="breakout"?`, ${fmt(b.VCP.rv,1)}x volume`:""}`);
-  if(b.PP) line("PP", "Power Play", `+${fmt(b.PP.move,0)}% run, then a ${b.PP.flagBars}-day flag ${fmt(b.PP.depth,1)}% deep, pivot $${fmt(b.PP.pivot)} (${sign(b.PP.distPct)})`);
-  if(b.CWH) line("CWH", b.CWH.state==="breakout"?"Cup with Handle breakout":"Cup with Handle", `${b.CWH.cupWeeks}-week cup ${fmt(b.CWH.cupDepth,1)}% deep, ${b.CWH.handleDays}-day handle ${fmt(b.CWH.handleDepth,1)}% deep${b.CWH.handleDry?" on lighter volume":""}, pivot $${fmt(b.CWH.pivot)} (${sign(b.CWH.distPct)})`);
-  if(b.FB) line("FB", b.FB.state==="breakout"?"Flat Base breakout":"Flat Base", `${fmt(b.FB.weeks,1)} weeks within ${fmt(b.FB.range,1)}% after a +${fmt(b.FB.priorAdv,0)}% advance, pivot $${fmt(b.FB.pivot)} (${sign(b.FB.distPct)})`);
+  const boTags = x => [x.daysAgo?`broke out ${x.daysAgo} day${x.daysAgo>1?"s":""} ago, holding`:"", x.lowVol?"low volume":"", x.strong||x.bigVol?"strong volume":"", x.extended?"extended":""].filter(Boolean);
+  if(b.VCP){ const x = b.VCP, t = boTags(x);
+    if(x.supply) t.push(`${x.supply} overhead supply (${x.supplyDays} day${x.supplyDays===1?"":"s"})`);
+    if(x.deepVsMkt) t.push(`3x+ deeper than the market's ${fmt(x.mktDecline,1)}% decline`);
+    if(x.erSoon) t.push("earnings within a week");
+    line("VCP", x.state==="breakout"?"VCP breakout":"VCP, near the pivot", `contractions ${(x.contractions||[]).join("% → ")}% over ${x.baseBars} days, volume dried up, pivot $${fmt(x.pivot)} (${sign(x.distPct)})${x.state==="breakout"?`, ${fmt(x.rv,1)}x volume`:""}${t.length?". "+t.join(", "):""}`); }
+  if(b.PP){ const x = b.PP, t = boTags(x);
+    if(x.forming) t.push("flag still forming (under 10 days)"); if(x.late) t.push("late: big run before this one"); if(x.erSoon) t.push("earnings within a week");
+    line("PP", x.forming?"Power Play (forming)":x.state==="breakout"?"Power Play breakout":"Power Play", `+${fmt(x.move,0)}% run${x.runVol!=null?` on ${fmt(x.runVol,1)}x volume`:""}, then a ${x.flagBars}-day flag ${fmt(x.depth,1)}% deep, pivot $${fmt(x.pivot)} (${sign(x.distPct)})${t.length?". "+t.join(", "):""}`); }
+  const onTags = x => { const t = boTags(x); if(x.canslim) t.unshift("CAN SLIM"); if(x.deep) t.push("deep"); if(x.loose) t.push("loose handle"); if(x.wedge) t.push("handle wedging up"); return t; };
+  if(b.CWH){ const x = b.CWH, t = onTags(x);
+    line("CWH", x.state==="breakout"?(x.lowVol?"Cup with Handle breakout, low volume":"Cup with Handle breakout"):"Cup with Handle", `${x.baseWeeks||x.cupWeeks}-week base: cup ${fmt(x.cupDepth,1)}% deep, ${x.handleDays}-day handle ${fmt(x.handleDepth,1)}% deep${x.handleDry?" on lighter volume":""}, pivot $${fmt(x.pivot)} (${sign(x.distPct)})${x.state==="breakout"?`, ${fmt(x.rv,1)}x volume`:""}${t.length?". "+t.join(", "):""}`); }
+  if(b.FB){ const x = b.FB, t = onTags(x);
+    line("FB", x.state==="breakout"?(x.lowVol?"Flat Base breakout, low volume":"Flat Base breakout"):"Flat Base", `${fmt(x.weeks,1)} weeks, ${fmt(x.range,1)}% deep after a +${fmt(x.priorAdv,0)}% advance, pivot $${fmt(x.pivot)} (${sign(x.distPct)})${x.state==="breakout"?`, ${fmt(x.rv,1)}x volume`:""}${t.length?". "+t.join(", "):""}`); }
   if(b.KFOCUS){ const f = b.KFOCUS;
     line("KFOCUS", `Kell Focus #${f.rank}`, `focus score ${f.focus} (group ${f.group}, ${f.prox}% to trigger${f.trigger?` $${fmt(f.trigger)}`:""})${f.erSoon?". Earnings within 5 days, ranked lower":""}`); }
   if(b.KELL){ const k = b.KELL;
@@ -1070,9 +1103,18 @@ function detailParts(s){
   if(b.KQ){ const q = b.KQ, fl = [];
     if(q.shortFlag) fl.push("short flag"); if(q.marketOff) fl.push("market off: his Nasdaq 10/20 filter isn't green"); if(q.chaseDay) fl.push(`chase: already up ${fmt(q.dayChg,1)}% today, more than 1 ADR`);
     line("KQ", `KQ flag ${q.state}`, `pivot $${fmt(q.pivot)} (${sign(q.distPct)}), momentum rank ${q.momRank??"–"}, prior run +${fmt(q.priorMove,1)}%, base ${q.baseBars} bars / ${fmt(q.baseDepth,1)}% deep (gave back ${q.retrace}% of the run), surfing the ${(q.surf||[]).join("/")}, last 5 bars ${fmt(q.range5Adr,1)} ADRs, higher lows ${q.higherLows?"yes":"no"}, vol ${fmt(q.volRatio)}x${fl.length?". "+fl.join("; "):""}`); }
-  if(b.MM) line("MM", "Trend Template", `${fmt(b.MM.fromHigh,1)}% from 52-wk high, +${fmt(b.MM.aboveLow,0)}% above low`);
-  if(b.ON) line("ON", "O'Neil", `EPS growth ${b.ON.epsGrowth}%, sales growth ${b.ON.salesGrowth}% (latest quarter YoY)`);
+  if(b.MM){ const x = b.MM;
+    line("MM", x.months>=5?"Trend Template (5-month)":"Trend Template", `200-day rising ${x.months||1} month${(x.months||1)>1?"s":""}, ${fmt(x.fromHigh,1)}% from 52-wk high, +${fmt(x.aboveLow,0)}% above low${x.rs90?", RS 90+":""}${x.rs13w!=null?`, RS line ${x.rs13w?"up":"down"} over 13 weeks${x.rs6w!=null?` (${x.rs6w?"up":"down"} over 6)`:""}`:""}`); }
+  if(b.ON){ const x = b.ON, t = [];
+    if(x.rs87) t.push("RS 87+"); if(x.roe!=null) t.push(`ROE ${x.roe}%${x.roe>=17?"":" (he wants 17%+)"}`); if(x.lowBase) t.push("low base: tiny year-ago profit"); if(x.rsLineDown) t.push("RS line lower than 13 weeks ago");
+    line("ON", "O'Neil", `EPS growth ${x.epsGrowth}%, sales growth ${x.salesGrowth}% (latest quarter YoY)${t.length?". "+t.join(", "):""}`); }
   if(b.TML) line("TML", "Liquid growth", `sales growth ${b.TML.salesGrowth}%, $${fmt(b.TML.dollarVol,0)}M/day`);
+  if(b.W2B){ const w = b.W2B, grp = w.groupPct!=null ? ` · group ${w.groupPct}% in Stage 1-2` : "";
+    line("W2B", w.state==="setup" ? "Stage 1 base, near breakout" : "Stage 2A breakout",
+      `${w.baseDays}-day base $${fmt(w.baseLow)}–$${fmt(w.pivot)} (${fmt(w.baseDepth,1)}% deep)${w.state==="setup" ? `, ${fmt(w.distPct)}% from the top` : `, broke out ${w.daysAgo ? w.daysAgo+"d ago" : "today"} (${esc(w.volTest)}, ${fmt(w.vol,1)}x the 50-day)${w.gap ? (w.gapUnfilled ? " on an unfilled gap" : " on a gap") : ""}`}${w.mrs!=null ? ` · Mansfield RS ${sign(w.mrs)}` : ""}${grp}`); }
+  if(b.W4B){ const w = b.W4B, grp = w.groupPct!=null ? ` · group ${w.groupPct}% in Stage 1-2` : "";
+    line("W4B", w.state==="setup" ? "Stage 3 top, near breakdown" : "Stage 4 breakdown",
+      `${w.baseDays}-day top, support $${fmt(w.support)}${w.state==="setup" ? `, ${fmt(w.distPct)}% above it` : `, broke down ${w.daysAgo ? w.daysAgo+"d ago" : "today"}${w.vol!=null ? ` on ${fmt(w.vol,1)}x volume` : ""}`}${w.maRising ? " · 150-day still rising (expect a rally to short into)" : ""}${w.mrs!=null ? ` · Mansfield RS ${sign(w.mrs)}` : ""}${grp}`); }
   if(b.DB) line("DB", b.DB.state==="setup"?"Darvas: in box":"Darvas breakout", `box $${fmt(b.DB.boxBottom)}–$${fmt(b.DB.boxTop)} (${fmt(b.DB.boxHeight,1)}% tall)${b.DB.state==="setup"?`, ${fmt(b.DB.distPct)}% from top`:`, broke out ${b.DB.daysAgo?b.DB.daysAgo+"d ago":"today"} on ${fmt(b.DB.breakoutVol)}x vol`}`);
   if(b.PEG) line("PEG", b.PEG.earnings===false?"Non-earnings gap":"Power Earnings Gap", `${b.PEG.date}: +${fmt(b.PEG.gapPct,1)}% gap on ${fmt(b.PEG.volRatio,1)}x vol, range $${fmt(b.PEG.gapLow)}–$${fmt(b.PEG.gapHigh)}, earnings ${b.PEG.earnings===true?"confirmed":b.PEG.earnings===false?"not found":"unconfirmed"}`);
   if(b.SB4){ const x = b.SB4, fl = [];
@@ -1589,7 +1631,8 @@ function regimeInfo(kind){
   }
   if(st === "Correction") return {cls:"bad", text:`${sym} is in a correction (down ${fmt(q.decline,1)}% from its high). Most breakouts fail here. Wait for a rally attempt and a Follow-Through Day; build the watchlist, don't buy.`};
   if(st === "Rally attempt") return {cls:"", text:`${sym} day ${q.rallyDay} of a rally attempt (no Follow-Through Day yet). Breakouts are lower odds. Go small; focus on strong RS leaders and HOLD setups.`};
-  if(st === "Uptrend under pressure") return {cls:"", text:`${sym} uptrend under pressure (${q.distDays} distribution days in 25 sessions). Be pickier, tighten stops, take some profits into strength.`};
+  if(st === "Uptrend under pressure") return {cls:"", text:`${sym} uptrend under pressure (${q.distDays} distribution${q.stallDays?` + ${q.stallDays} stalling`:""} days in 25 sessions). Be pickier, tighten stops, take some profits into strength.`};
+  if(st === "Correction likely") return {cls:"bad", text:`${sym}: ${q.distDays} distribution${q.stallDays?` + ${q.stallDays} stalling`:""} days in 25 sessions. O'Neil treats this many as a market top: back away from new buys and protect gains.`};
   return {cls:"good", text:`${sym} ${esc(st.toLowerCase())}${q.ftdDate?` (follow-through ${esc(q.ftdDate)})`:""}. Breakouts have their best odds.`};
 }
 function renderRegime(){
@@ -1600,11 +1643,14 @@ function renderRegime(){
 }
 function pulseClass(st){ return /under pressure/i.test(st) ? "ps-warn" : /uptrend/i.test(st) ? "ps-up" : /rally/i.test(st) ? "ps-rally" : "ps-down"; }
 function pulseNote(p){
-  if(p.status === "Confirmed uptrend") return `Follow-through ${esc(p.ftdDate)}`;
-  if(p.status === "Rally attempt") return `Day ${p.rallyDay} of the rally attempt off the ${esc(p.lowDate)} low · no follow-through yet`;
-  if(p.status === "Correction") return `Down ${fmt(p.decline,1)}% from the high, no rally attempt yet`;
-  if(p.status === "Uptrend under pressure") return `${p.distDays} distribution days in the last 25 sessions`;
-  return `No 8%+ correction in the last 3 months`;
+  const mv = p.mvFtdDate ? ` · Minervini's 1% rule: follow-through ${esc(p.mvFtdDate)} (+${fmt(p.mvFtdGain,2)}%)` : "";
+  const ftd = p.ftdDate ? `Follow-through ${esc(p.ftdDate)}${p.ftdGain!=null?` (+${fmt(p.ftdGain,2)}%, day ${p.ftdDay}${p.ftdStrong?", strong":""})`:""}` : "";
+  const dist = `${p.distDays} distribution${p.stallDays?` + ${p.stallDays} stalling`:""} days since the follow-through (25-session window)`;
+  if(p.status === "Confirmed uptrend") return ftd;
+  if(p.status === "Rally attempt") return `Day ${p.rallyDay} of the rally attempt off the ${esc(p.lowDate)} low (down ${fmt(p.decline,1)}%) · no follow-through yet${mv}`;
+  if(p.status === "Correction") return `Down ${fmt(p.decline,1)}% from the high, no rally attempt yet${mv}`;
+  if(p.status === "Uptrend under pressure" || p.status === "Correction likely") return `${dist}${ftd?" · "+ftd:""}`;
+  return `No 8%+ correction from the high in the data loaded`;
 }
 function renderSectors(){
   const e = state.data.etfs, pulse = e.pulse || [];
@@ -1613,7 +1659,7 @@ function renderSectors(){
         <td class="nm" style="border-left-color:transparent">${esc(p.name)}</td>
         <td><span class="pulsepill ${pulseClass(p.status)}">${esc(p.status)}</span></td>
         <td class="hide-sm sub">${pulseNote(p)}</td>
-        <td class="num"><span class="bdbig" style="color:${p.distDays>=6?pal().dn:p.distDays>=4?pal().gold:pal().up}">${p.distDays}</span></td>
+        <td class="num">${/Correction$|Rally/.test(p.status) ? `<span class="sub" title="Counted once a new uptrend starts">–</span>` : `<span class="bdbig" style="color:${p.distDays+(p.stallDays||0)>=6?pal().dn:p.distDays+(p.stallDays||0)>=4?pal().gold:pal().up}" title="${p.stallDays?`${p.distDays} distribution + ${p.stallDays} stalling`:"distribution days"}">${p.distDays+(p.stallDays||0)}</span>`}</td>
         <td class="sym">${esc(p.sym)}</td></tr>`).join("")
     : `<tr><td class="sub">Market Pulse appears after the next scan.</td></tr>`;
   const q = pulse.find(p => p.sym === "QQQ") || pulse[0];

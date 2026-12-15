@@ -2,18 +2,20 @@
 """
 Swing Scout (formerly MT Setup Scanner)
 ================
-Nightly scan of liquid US stocks ($1B+ market cap). Each scan becomes a column
+Nightly scan of liquid US stocks. Each scan becomes a column
 on the page, and every stock is tagged with every other scan it passes.
 
 Scans (columns + badges)
   Each trader's scans follow his own spec (specs/*.md in the Swing Scout Claude project):
-  Qullamaggie, Kell and Stockbee were aligned on 2026-12-15.
+  Qullamaggie, Kell, Stockbee, Weinstein, Minervini and O'Neil were aligned on 2026-12-15.
 
   KQ   Qullamaggie flag: top-7% momentum, 5%+ ADR, 30%+ run, tight base surfing a rising 10/20/50
-  MM   Minervini Trend Template
-  ON   O'Neil (CAN SLIM style): near highs, RS 80+, EPS growth 25%+, sales growth 20%+
-  DB   Darvas box breakout (or sitting just under the box top)
-  PEG  Power Earnings Gap: 10%+ gap on 3x volume that is still holding
+  MM   Minervini Trend Template (1-5 months of a rising 200-day); his universe is 100k+ shares, no cap floor
+  VCP  Minervini VCP: 2-6 shrinking contractions, last 10% or less, quiet volume, breakout on above-average volume
+  PP   Minervini Power Play: 100%+ in under 8 weeks, then a 10-30 day flag no deeper than 20% (25% under $20)
+  ON   O'Neil (CAN SLIM style): near highs, RS 80+, EPS growth 25%+, sales growth 25%+
+  CWH  O'Neil Cup with Handle (RS 80+, within 15% of the high); FB  O'Neil Flat Base (same gates)
+  PEG  Power Earnings Gap: 10%+ gap on 3x volume that is still holding (Momentum lists; not an O'Neil rule)
   SB4  Stockbee momentum burst: A-quality 4% or $0.90 breakout out of an orderly base
   SBA  Stockbee anticipation: quiet day inside an orderly base in a momentum stock
   SBW  Stockbee 20% weekly study list: up 20%+ (or $20+) over 5 days
@@ -22,6 +24,8 @@ Scans (columns + badges)
   TML  Liquid growth: $100M+/day traded, sales growth 25%+, RS 70+
   52W  New 52-week high within the last 5 sessions
   HV   Highest volume in 1, 3 or 5 years (HV1 / HV3 / HV5)
+  W2B  Weinstein Stage 2 breakout out of a Stage 1 base, above the 30-week MA (spec: specs/weinstein.md, v1 draft)
+  W4B  Weinstein Stage 4 breakdown out of a Stage 3 top, below the 30-week MA (short)
 
 Extra tags: Weinstein stage (1, 2A, 2B, 2C, 3, 4), ER-n (earnings in n days),
 sector ETF with its daily change, RS rank (square) and Setup score (circle).
@@ -64,7 +68,7 @@ CFG = {
     "min_mcap": 1e9,              # market cap floor (applied after the profile lookup)
     "min_bars": 130,
     "min_bars_loose": 91,         # Qullamaggie / Stockbee rows: enough for TI65 + its 25-day youth check
-    "history_days": 420,
+    "history_days": 480,          # ~330 bars: Minervini's 5-month Trend Template needs 200 + 105
     "per_scan_max": 60,           # max stocks per column
     "history_keep": 120,          # daily files kept in data/history
 
@@ -86,18 +90,41 @@ CFG = {
     "kq_tight_adr": 2.0, "kq_tight_atr": 1.0,  # APPROX: last 5 bars span <= 2 ADR and ATR5/ATR20 <= 1
     "kq_er_days": 3,              # SOURCED: never buy within 3 days of earnings
 
-    # MM (Minervini Trend Template)
-    "mm_above_low": 0.30, "mm_from_high": 0.25, "mm_min_rs": 70,
+    # ---- Minervini (spec: specs/minervini.md v1.0). His own 50/150/200-day SMAs (Jeff, 2026-12-15). ----
+    # Universe: $12+ (his floor), 100k+ shares a day, no $ volume or market cap floor (Jeff, 2026-12-15)
+    "mv_min_shares": 100_000,     # SOURCED he trades 50k-300k share names; 100k chosen by Jeff
+    "min_adr_pinned": 1.0,        # OURS drop deal-pinned stocks (20- or 10-day ADR under 1%) from Minervini/O'Neil scans
+    "mm_above_low": 0.25,         # SOURCED 2017 book (2013 said 30%)
+    "mm_from_high": 0.25, "mm_min_rs": 70, "mm_rs_tag": 90,
+    "mm_bo_vol": 1.0,             # SOURCED breakout volume above the 50-day average...
+    "mm_bo_strong": 1.5,          # ...tagged "strong" at 1.5x+ ("some use" +50%)
+    "mm_max_ext": 0.05,           # SOURCED usually no more than 5% past the pivot
+    "bo_keep_days": 3,            # OURS keep a breakout listed 3 more sessions while it holds the pivot
 
-    # ON (O'Neil)
-    "on_from_high": 0.15, "on_min_rs": 80, "on_eps_growth": 0.25, "on_sales_growth": 0.20,
+    # ---- O'Neil (spec: specs/oneil.md v1.0). His 10-week line = 50-day SMA (Jeff, 2026-12-15). ----
+    # Universe: $15 Nasdaq / $20 NYSE, $10M/day and $1B cap kept (Jeff, 2026-12-15)
+    "on_from_high": 0.15, "on_min_rs": 80, "on_eps_growth": 0.25, "on_sales_growth": 0.25,
+    "on_rs_tag": 87,              # SOURCED the average big winner had RS 87
+    "on_low_base": 5.0,           # EPS growth over 500% = tiny year-ago profit ("low base" tag)
+    "on_nyse_price": 20,          # SOURCED $15 Nasdaq / $20 NYSE
 
     # TML (liquid growth)
     "tml_dollar_vol": 100e6, "tml_sales_growth": 0.25, "tml_min_rs": 70,
 
-    # DB (Darvas)
-    "db_confirm": 3, "db_scan_bars": 120, "db_recent": 3, "db_vol_mult": 1.5,
-    "db_near_52wh": 0.10, "db_max_height": 0.25, "db_near_top": 0.03,
+    # ---- Stan Weinstein (spec: specs/weinstein.md v1.0). His own simple 50/150/200-day averages (Jeff, 2026-12-15).
+    # Universe: $10+, $10M+/day, no market cap floor, ADR shown but not filtered (Jeff, 2026-12-15).
+    # Darvas (DB) was retired 2026-12-15.
+    "w_base_windows": (40, 60, 90, 120, 180),  # APPROX he gives no minimum; the longest window that passes is used
+    "w_base_max_depth": 0.35,     # OURS (his own 8-to-12 example is 33% deep)
+    "w_ma_flat": 0.06,            # APPROX 30-week MA moved less than 6% across the base
+    "w_near_ma": 0.10,            # APPROX most closes in the base within 10% of the MA...
+    "w_near_ma_share": 0.6,
+    "w_min_crosses": 2,           # APPROX ...and closes cross the 150-day at least twice ("whip back and forth")
+    "w_recent": 5,                # OURS breakout/breakdown within the last 5 sessions
+    "w_setup_gap": 0.03,          # OURS outlined: within 3% of the breakout/breakdown level
+    "w_min_adr": 1.0,             # OURS drop deal-pinned stocks and closed-end funds (ADR under 1%)
+    "w_group_min": 3,             # OURS a group needs 3+ stocks with a stage to be judged (else its sector is used)
+    "w_group_healthy": 50,        # OURS group health = % of its stocks in Stage 1 or 2. Longs need 50+, shorts under 50
 
     # PEG
     "peg_lookback": 15, "peg_min_gap": 0.10, "peg_vol_mult": 3.0, "peg_min_close_pos": 0.5,
@@ -155,6 +182,7 @@ CFG = {
     "kell_mkt_add": 0.02, "kell_mkt_euphoria": 0.04, "kell_mkt_chop50": 0.06,  # SOURCED QQQ vs 10-day / 50-day
     # Minimum price per trader's lists (core scans). Sources: O'Neil buys $15+ Nasdaq / $20+ NYSE stocks;
     # Minervini never buys under $12. Kell, Qullamaggie and Stockbee have their own floors above / below.
+    # O'Neil's $20 floor for NYSE stocks is applied in cap_per_scan (on_nyse_price).
     "min_price_by_scan": {"MM": 12, "VCP": 12, "PP": 12, "ON": 15, "CWH": 15, "FB": 15, "PEG": 15},
 
     # Qullamaggie: Episodic Pivot + Parabolic Short
@@ -172,17 +200,41 @@ CFG = {
     "qm_mkt_fast": 10, "qm_mkt_slow": 20, "qm_mkt_slope": 5,  # SOURCED Nasdaq 10 vs 20-day, with slope
 
     # Minervini: VCP + Power Play
-    "vcp_min_bars": 15, "vcp_max_bars": 65, "vcp_last_max": 0.12, "vcp_first_max": 0.40,
-    "vcp_dryup": 0.8,             # last 5 days' volume under 80% of the 50-day average
-    "pp_min_move": 1.0, "pp_move_bars": 40, "pp_max_depth": 0.25, "pp_max_flag": 30,
+    "vcp_min_bars": 15,           # SOURCED 3 weeks
+    "vcp_max_bars": 225,          # APPROX 45 weeks (his cups run 3-45 weeks; was 65 DAYS by mistake)
+    "vcp_min_depth": 0.10,        # SOURCED most bases are 10%+ deep
+    "vcp_first_max": 0.40,        # SOURCED most 10-35%, some to 40%
+    "vcp_last_max": 0.10,         # APPROX last contraction 10% or less
+    "vcp_quiet": 0.5,             # APPROX "one or two extremely quiet days": a day at half the 50-day volume or less
+    "vcp_mkt_mult": 3.0,          # SOURCED flag a base deeper than 2.5-3x the market's decline
+    "pp_min_move": 1.0, "pp_move_bars": 40,   # SOURCED 100%+ in under 8 weeks
+    "pp_min_flag": 10,            # SOURCED flags as short as 10-12 days; shorter ones show as "forming"
+    "pp_max_flag": 30,            # SOURCED 3-6 weeks
+    "pp_max_depth": 0.20, "pp_max_depth_low": 0.25, "pp_low_price": 20,   # SOURCED 20%; 25% for lower-priced stocks
+    "pp_tight": 0.10,             # SOURCED flag 10% or less, or a VCP inside it
+    "pp_run_vol": 1.5,            # APPROX "huge" volume on the run: 1.5x the 50 days before it
+    "pp_late": 0.50,              # APPROX flag "late" if up 50%+ in the 126 bars before the run
 
     # O'Neil: Cup with Handle, Flat Base, Follow-Through Day
-    "cwh_min_depth": 0.12, "cwh_max_depth": 0.40, "cwh_handle_max": 0.15,
+    "cwh_min_depth": 0.12,
+    "cwh_max_depth": 0.33,        # SOURCED 12-33%...
+    "cwh_deep_max": 0.50,         # ...up to 2.5x the market's decline, never over 50%
+    "cwh_prior_adv": 0.30,        # SOURCED 30%+ uptrend first
+    "cwh_handle_max": 0.15, "cwh_handle_loose": 0.12,   # SOURCED 8-12%; 12-15% tagged "loose"
+    "cwh_handle_max_bars": 40,    # APPROX his Apple 2004 handle took 35 bars
+    "cwh_right_min": 0.85,        # APPROX handle high 85-105% of the left lip
     "fb_min_bars": 25, "fb_max_range": 0.15, "fb_prior_adv": 0.20,
     "oneil_bo_vol": 1.4,          # breakout volume 40%+ above the 50-day average
+    "oneil_big_vol": 3.0,         # tag 3x+ (his leaders often do 200%+)
+    "oneil_ext": 0.05,            # SOURCED 5-10% past the buy point is late: tag "extended" past 5%...
+    "oneil_max_ext": 0.10,        # ...and stop listing a held breakout past 10%
     "ftd_correction": 0.08,       # index must fall 8%+ for a rally attempt to count
-    "ftd_min_gain": 0.0125,       # follow-through day: up 1.25%+ on higher volume, day 4 or later
+    "ftd_min_gain": 0.0125,       # follow-through day: up 1.25%+ on higher volume, day 4 or later (IBD; Jeff 2026-12-15)
+    "ftd_strong": 0.017,          # SOURCED O'Neil's 2005 number, tagged "strong"
+    "ftd_minervini": 0.01,        # SOURCED Minervini tests 1% best (shown beside it)
     "dist_min_drop": 0.002,       # distribution day: down 0.2%+ on higher volume
+    "dist_expire_gain": 0.06,     # SOURCED (IBD) a distribution day drops off once the index trades 6% above its close
+    "dist_pressure": 5, "dist_correction": 6,   # SOURCED 5-6 in 4-5 weeks
 
     # Relative strength
     "rsup_min_gain": 15,          # Rising RS: RS rank up 15+ points in 4 weeks...
@@ -218,7 +270,7 @@ SCANS = [
     ("KFOCUS", "Kell Focus 12"), ("KELL", "Kell Buy Setups"), ("KRE", "Kell Reversal Extension"), ("KWARN", "Kell Warnings"),
     ("SNORT", "Bull Snort"),
     ("KQ", "Qullamaggie"), ("MM", "Minervini Trend Template"), ("ON", "O'Neil"),
-    ("DB", "Darvas Breakout"), ("PEG", "Power Earnings Gap"), ("SB4", "SB Momentum Burst"),
+    ("W2B", "Stage 2 Breakout"), ("W4B", "Stage 4 Breakdown"), ("PEG", "Power Earnings Gap"), ("SB4", "SB Momentum Burst"),
     ("SBA", "SB Anticipation"), ("SBW", "SB 20% Weekly (study)"), ("SB9", "SB 9M Breakouts"), ("97C", "97 Club"),
     ("TML", "Liquid Growth"), ("52W", "52-Week Highs"), ("HV", "Highest Volume"),
 ]
@@ -244,7 +296,9 @@ EXCHANGES: dict[str, str] = {}   # ticker -> TradingView exchange prefix, filled
 ETF_SET: set[str] = set()        # tickers that are ETFs (Stockbee scans only; see specs/stockbee.md)
 QM_CODES = {"KQ", "EP", "PSHORT"}            # Qullamaggie: no market cap floor
 SB_CODES = {"SB4", "SBA", "SBW", "SB9"}      # Stockbee: no market cap floor, ETFs allowed
-NO_MCAP_CODES = QM_CODES | SB_CODES
+MV_CODES = {"MM", "VCP", "PP"}                # Minervini: no market cap floor (Jeff, 2026-12-15)
+ON_CODES = {"ON", "CWH", "FB"}                # O'Neil
+NO_MCAP_CODES = QM_CODES | SB_CODES | MV_CODES | {"W2B", "W4B"}   # Weinstein: no cap floor (Jeff, 2026-12-15)
 TV_EXCH = {"N": "NYSE", "A": "AMEX", "P": "AMEX", "Z": "CBOE", "V": "NYSE"}
 
 
@@ -320,7 +374,7 @@ def fetch_info(tickers: list[str]) -> dict[str, dict]:
                     "marketCap": i.get("marketCap"), "sector": i.get("sector"),
                     "industry": i.get("industry"), "name": i.get("shortName"),
                     "epsGrowth": i.get("earningsQuarterlyGrowth"),
-                    "salesGrowth": i.get("revenueGrowth"),
+                    "salesGrowth": i.get("revenueGrowth"), "roe": i.get("returnOnEquity"),
                     "earningsTs": [x for x in ts if x],
                     "shares": i.get("sharesOutstanding"),
                     "shortFloat": i.get("shortPercentOfFloat"), "shortRatio": i.get("shortRatio"),
@@ -596,53 +650,6 @@ def detect_kq(o, h, l, c, v, adr, cfg=CFG):
             "slopeAdr": round(float(slope / a), 1),
             "chaseDay": bool(breakout and day > a), "dayChg": round(day * 100, 1),
             "volRatio": round(float(v[-1] / v[-51:-1].mean()), 2)}
-
-
-def detect_db(h, l, c, v, cfg=CFG):
-    n, k = len(c), cfg["db_confirm"]
-    i0 = max(1, n - cfg["db_scan_bars"])
-    state, top, top_i, bot, bot_i = "seek_top", h[i0], i0, None, None
-    last_break = None
-    for i in range(i0 + 1, n):
-        if state == "seek_top":
-            if h[i] > top:
-                top, top_i = h[i], i
-            elif i - top_i >= k:
-                seg = l[top_i + 1 : i + 1]
-                bot_i = top_i + 1 + int(np.argmin(seg))
-                bot = l[bot_i]
-                state = "box" if i - bot_i >= k else "seek_bot"
-        elif state == "seek_bot":
-            if h[i] > top:
-                state, top, top_i = "seek_top", h[i], i
-            elif l[i] < bot:
-                bot, bot_i = l[i], i
-            elif i - bot_i >= k:
-                state = "box"
-        elif state == "box":
-            if c[i] > top:
-                last_break = (i, float(top), float(bot))
-                state, top, top_i = "seek_top", h[i], i
-            elif c[i] < bot:
-                state, top, top_i = "seek_top", h[i], i
-    hi52 = float(h[-252:].max())
-
-    def box_ok(t, b):
-        return t >= hi52 * (1 - cfg["db_near_52wh"]) and (t - b) / t <= cfg["db_max_height"]
-
-    if last_break:
-        i, t, b = last_break
-        avg = v[max(0, i - 50) : i].mean()
-        vr = float(v[i] / avg) if avg > 0 else 0
-        if (n - 1 - i) < cfg["db_recent"] and c[-1] > t and vr >= cfg["db_vol_mult"] and box_ok(t, b):
-            return {"state": "breakout", "boxTop": round(t, 2), "boxBottom": round(b, 2),
-                    "boxHeight": round((t - b) / t * 100, 1), "daysAgo": int(n - 1 - i),
-                    "breakoutVol": round(vr, 2), "distPct": round((c[-1] / t - 1) * 100, 2)}
-    if state == "box" and box_ok(float(top), float(bot)) and c[-1] >= top * (1 - cfg["db_near_top"]):
-        return {"state": "setup", "boxTop": round(float(top), 2), "boxBottom": round(float(bot), 2),
-                "boxHeight": round((top - bot) / top * 100, 1),
-                "distPct": round((c[-1] / top - 1) * 100, 2)}
-    return None
 
 
 def detect_peg(o, h, l, c, v, cfg=CFG):
@@ -1084,44 +1091,104 @@ def _zigzag(h, l, start, end, thr):
     return piv
 
 
-def detect_vcp(o, h, l, c, v, adr, cfg=CFG):
-    """Minervini VCP: in an uptrend, a base whose pullbacks get smaller (e.g. 25% -> 12% -> 6%) with volume drying up.
-    Swings are found with a zigzag that ignores moves smaller than ~1 ADR."""
+def _contractions(h, l, start, end, thr):
+    """Minervini's contractions (specs/minervini.md 3.2): zigzag pullbacks of 1 ADR / 2.5%+, then start at the
+    deepest one and keep taking the deepest one left after it. Small wiggles between the big pullbacks are skipped,
+    the way he reads a base by eye. Returns (depths, legs) in time order."""
+    if end - start < 3:
+        return [], []
+    piv = _zigzag(h, l, start, end, thr)
+    legs = [(piv[k][1], piv[k + 1][1]) for k in range(len(piv) - 1) if piv[k][0] == "H" and piv[k + 1][0] == "L"]
+    if not legs:
+        return [], []
+    ds = [1 - float(l[b]) / float(h[a]) for a, b in legs]
+    seq, i = [], int(np.argmax(ds))
+    while True:
+        seq.append(i)
+        if i + 1 >= len(ds):
+            break
+        i = max(range(i + 1, len(ds)), key=lambda k: ds[k])
+    return [ds[k] for k in seq], [legs[k] for k in seq]
+
+
+def _shrinking(ds):
+    return len(ds) >= 2 and all(b < a for a, b in zip(ds, ds[1:]))
+
+
+def _mkt_decline(spy, a, b):
+    """The market's (SPY) largest peak-to-low decline between bars a and b."""
+    if spy is None:
+        return None
+    s = spy[a:b]
+    s = s[np.isfinite(s)]
+    if len(s) < 2:
+        return None
+    return float(np.max(1 - s / np.maximum.accumulate(s)))
+
+
+def detect_vcp(o, h, l, c, v, adr, cfg=CFG, spy=None):
+    """Minervini VCP (specs/minervini.md 3.2). Caller requires the Trend Template. Tries every valid base high
+    (a swing high not exceeded later in the base), longest base first, and keeps the first that passes:
+    2-6 contractions, each smaller, first 10-40% and at least twice the last, last 10% or less,
+    volume below average on the last contraction with at least one very quiet day."""
     n = len(c)
     if n < 160:
         return None
-    s50, s150 = sma(c, 50), sma(c, 150)
-    if not (c[-1] > s50[-1] > s150[-1] and s150[-1] > s150[-21]):
+    lo_start = max(1, n - 1 - cfg["vcp_max_bars"])
+    last_hi = n - 1 - cfg["vcp_min_bars"]
+    if last_hi <= lo_start:
         return None
-    start = n - 1 - cfg["vcp_max_bars"]
-    bh_i = start + int(np.argmax(h[start:n - 3]))
-    if n - 1 - bh_i < cfg["vcp_min_bars"]:
+    thr = max(0.025, adr / 100)
+    vavg = float(v[-51:-1].mean())
+    if vavg <= 0:
         return None
-    thr = max(0.025, 1.0 * adr / 100)
-    piv = _zigzag(h, l, bh_i, n - 1, thr)
-    legs = [(piv[k][1], piv[k + 1][1]) for k in range(len(piv) - 1) if piv[k][0] == "H" and piv[k + 1][0] == "L"]
-    ds = [1 - float(l[b]) / float(h[a]) for a, b in legs]
-    if not 2 <= len(ds) <= 6:
-        return None
-    shrinking = all(b < a * 0.95 for a, b in zip(ds, ds[1:]))
-    if not (shrinking and ds[0] <= cfg["vcp_first_max"] and ds[-1] <= cfg["vcp_last_max"] and ds[0] >= 2 * ds[-1]):
-        return None
-    pivot = float(h[legs[-1][0]:n - 1].max())
-    vavg = v[-51:-1].mean()
-    dry = bool(v[-6:-1].mean() < cfg["vcp_dryup"] * vavg)
-    rv = _rv50(v)
-    if c[-1] > pivot and rv >= cfg["oneil_bo_vol"]:
-        state = "breakout"
-    elif pivot * 0.95 <= c[-1] <= pivot and dry:
-        state = "setup"
-    else:
-        return None
-    return {"state": state, "pivot": round(pivot, 2), "contractions": [round(d * 100, 1) for d in ds],
-            "dryUp": dry, "rv": round(rv, 1), "baseBars": int(n - 1 - bh_i), "distPct": round((c[-1] / pivot - 1) * 100, 2)}
+    for bh in _swing_highs(h, lo_start, last_hi + 1):
+        if h[bh] < h[bh:n - 1].max():
+            continue
+        ds, legs = _contractions(h, l, bh, n - 1, thr)
+        if not (2 <= len(ds) <= 6 and _shrinking(ds)):
+            continue
+        depth = 1 - float(l[bh:n - 1].min()) / float(h[bh])
+        if not (cfg["vcp_min_depth"] <= ds[0] <= cfg["vcp_first_max"] and depth <= cfg["vcp_first_max"]
+                and ds[-1] <= cfg["vcp_last_max"] and ds[0] >= 2 * ds[-1]):
+            continue
+        last_h = legs[-1][0]
+        pivot = float(h[last_h:n - 1].max())
+        seg = v[last_h:n - 1]
+        if not len(seg):
+            continue
+        dry = bool(seg.mean() < vavg and seg.min() <= cfg["vcp_quiet"] * vavg)
+        if not dry:
+            continue
+        rv, dist = _rv50(v), c[-1] / pivot - 1
+        if c[-1] > pivot:
+            if rv < cfg["mm_bo_vol"]:
+                return None
+            state = "breakout"
+        elif pivot * 0.95 <= c[-1] <= pivot:
+            state = "setup"
+        else:
+            return None
+        supply = int((c[bh:n - 1] > pivot).sum())
+        mkt = _mkt_decline(spy, bh, n)
+        out = {"state": state, "pivot": round(pivot, 2), "contractions": [round(d * 100, 1) for d in ds],
+               "dryUp": True, "rv": round(rv, 1), "baseBars": int(n - 1 - bh),
+               "distPct": round(dist * 100, 2), "supplyDays": supply,
+               "supply": "clear" if supply <= 2 else "some" if supply <= 6 else "heavy"}
+        if mkt is not None:
+            out["mktDecline"] = round(mkt * 100, 1)
+            out["deepVsMkt"] = bool(mkt > 0 and ds[0] > cfg["vcp_mkt_mult"] * mkt)
+        if state == "breakout":
+            out["strong"] = bool(rv >= cfg["mm_bo_strong"])
+            out["extended"] = bool(dist > cfg["mm_max_ext"])
+        return out
+    return None
 
 
-def detect_pp(o, h, l, c, v, cfg=CFG):
-    """Minervini Power Play (high tight flag): ~100%+ in about 8 weeks, then a tight 25%-or-less flag."""
+def detect_pp(o, h, l, c, v, adr, cfg=CFG):
+    """Minervini Power Play (specs/minervini.md 3.4): 100%+ in under 8 weeks on heavy volume, then a flag of
+    10-30 days no deeper than 20% (25% under $20) that is either 10% or less deep or contracts like a VCP.
+    Flags of 3-9 days show as "forming" (setup only)."""
     n = len(c)
     if n < cfg["pp_move_bars"] + cfg["pp_max_flag"] + 5:
         return None
@@ -1131,79 +1198,130 @@ def detect_pp(o, h, l, c, v, cfg=CFG):
     if flag < 3:
         return None
     pivot = float(h[ph])
-    pre_low = float(l[max(0, ph - cfg["pp_move_bars"]):ph + 1].min())
+    i0 = max(0, ph - cfg["pp_move_bars"])
+    lo_i = i0 + int(np.argmin(l[i0:ph + 1]))
+    pre_low = float(l[lo_i])
     move = pivot / pre_low - 1
-    depth = 1 - float(l[ph + 1:].min()) / pivot
-    if move < cfg["pp_min_move"] or depth > cfg["pp_max_depth"]:
+    if move < cfg["pp_min_move"]:
         return None
+    depth = 1 - float(l[ph + 1:].min()) / pivot
+    if depth > (cfg["pp_max_depth_low"] if c[-1] < cfg["pp_low_price"] else cfg["pp_max_depth"]):
+        return None
+    base_v = v[max(0, lo_i - 50):lo_i]
+    run_vol = float(v[lo_i:ph + 1].mean() / base_v.mean()) if len(base_v) >= 20 and base_v.mean() > 0 else None
+    if run_vol is not None and run_vol < cfg["pp_run_vol"]:
+        return None
+    tight = depth <= cfg["pp_tight"]
+    if not tight:
+        ds, _ = _contractions(h, l, ph, n - 1, max(0.025, adr / 100))
+        tight = _shrinking(ds) and ds[-1] <= cfg["pp_tight"]
+    if not tight:
+        return None
+    forming = flag < cfg["pp_min_flag"]
+    rv, dist = _rv50(v), c[-1] / pivot - 1
     if c[-1] > pivot:
+        if forming or rv < cfg["mm_bo_vol"]:
+            return None
         state = "breakout"
     elif c[-1] >= pivot * 0.90:
         state = "setup"
     else:
         return None
-    return {"state": state, "pivot": round(pivot, 2), "move": round(move * 100, 1), "flagBars": int(flag),
-            "depth": round(depth * 100, 1), "distPct": round((c[-1] / pivot - 1) * 100, 2)}
+    prior = l[max(0, lo_i - 126):lo_i]
+    out = {"state": state, "pivot": round(pivot, 2), "move": round(move * 100, 1), "flagBars": int(flag),
+           "depth": round(depth * 100, 1), "distPct": round(dist * 100, 2), "forming": bool(forming),
+           "runVol": round(run_vol, 1) if run_vol is not None else None, "rv": round(rv, 1),
+           "late": bool(len(prior) >= 60 and pre_low / float(prior.min()) - 1 > cfg["pp_late"])}
+    if state == "breakout":
+        out["strong"] = bool(rv >= cfg["mm_bo_strong"])
+        out["extended"] = bool(dist > cfg["mm_max_ext"])
+    return out
 
 
-def detect_cwh(o, h, l, c, v, cfg=CFG):
-    """O'Neil Cup with Handle: prior 25%+ advance, a 12-40% cup that recovers to near the left lip,
-    then a 5-30 day handle that holds in the upper half of the cup and is no deeper than 15%."""
+def _oneil_state(c, v, pivot, cfg):
+    """O'Neil breakout / setup state. A close over the pivot on light volume is still shown, tagged "low volume"."""
+    rv, dist = _rv50(v), c[-1] / pivot - 1
+    if c[-1] > pivot:
+        return {"state": "breakout", "rv": round(rv, 1), "distPct": round(dist * 100, 2),
+                "lowVol": bool(rv < cfg["oneil_bo_vol"]), "bigVol": bool(rv >= cfg["oneil_big_vol"]),
+                "extended": bool(dist > cfg["oneil_ext"])}
+    if pivot * 0.95 <= c[-1] <= pivot:
+        return {"state": "setup", "rv": round(rv, 1), "distPct": round(dist * 100, 2)}
+    return None
+
+
+def detect_cwh(o, h, l, c, v, cfg=CFG, spy=None):
+    """O'Neil Cup with Handle (specs/oneil.md 3.1): 30%+ advance first; the earliest left lip that fits (the whole
+    base); a rounded 12-33% cup (deeper allowed up to 2.5x the market's decline, max 50%, tagged "deep");
+    a 5-40 day handle no deeper than 15% whose midpoint sits in the upper half of the cup, above the 10-week line;
+    at least 7 weeks from the left lip."""
     n = len(c)
     if n < 120:
         return None
+    s50 = sma(c, 50)
+    if not c[-1] > s50[-1]:
+        return None
     best = None
     for iL in range(max(20, n - 250), n - 35):
-        L = h[iL]
+        L = float(h[iL])
         if L < h[max(0, iL - 5):iL + 6].max():
             continue
         seg = l[iL + 1:n - 5]
         if len(seg) < 20:
             continue
         ib = iL + 1 + int(np.argmin(seg))
+        if ib - iL < 10 or h[iL + 1:ib].max() > L:
+            continue
         bottom = float(l[ib])
         depth = 1 - bottom / L
-        if not (cfg["cwh_min_depth"] <= depth <= cfg["cwh_max_depth"]) or ib - iL < 10:
+        mkt = _mkt_decline(spy, iL, ib + 1)
+        max_depth = max(cfg["cwh_max_depth"], min(cfg["cwh_deep_max"], 2.5 * (mkt or 0)))
+        if not (cfg["cwh_min_depth"] <= depth <= max_depth):
             continue
         iR = ib + int(np.argmax(h[ib:n - 1]))
         R = float(h[iR])
-        if not (L * 0.90 <= R <= L * 1.05) or iR - ib < 10:
+        if not (L * cfg["cwh_right_min"] <= R <= L * 1.05) or iR - ib < 10:
             continue
         handle = n - 1 - iR
-        if not 5 <= handle <= 30:
+        if not 5 <= handle <= cfg["cwh_handle_max_bars"]:
             continue
         hlow = float(l[iR + 1:].min())
-        if 1 - hlow / R > cfg["cwh_handle_max"] or hlow < bottom + 0.5 * (L - bottom):
+        hdepth = 1 - hlow / R
+        if hdepth > cfg["cwh_handle_max"] or (R + hlow) / 2 < (L + bottom) / 2:
             continue
         pre = float(l[max(0, iL - 130):iL + 1].min())
-        if L / pre - 1 < 0.25:
+        if L / pre - 1 < cfg["cwh_prior_adv"]:
             continue
-        best = {"pivot": R, "depth": depth, "cupBars": iR - iL, "handleBars": handle, "handleDepth": 1 - hlow / R,
+        half = iR + 1 + handle // 2
+        wedge = bool(handle >= 10 and l[half:n - 1].min() > l[iR + 1:half].min()) if n - 1 > half else False
+        best = {"pivot": R, "depth": depth, "lipBars": n - 1 - iL, "cupBars": iR - iL, "handleBars": handle,
+                "handleDepth": hdepth, "wedge": wedge, "mkt": mkt,
                 "handleDry": bool(v[iR + 1:n - 1].mean() < v[iL:iR].mean()) if n - 1 > iR + 1 else None}
+        break
     if not best:
         return None
-    pivot, rv = best["pivot"], _rv50(v)
-    if c[-1] > pivot and rv >= cfg["oneil_bo_vol"]:
-        state = "breakout"
-    elif pivot * 0.95 <= c[-1] <= pivot:
-        state = "setup"
-    else:
+    pivot = best["pivot"]
+    st = _oneil_state(c, v, pivot, cfg)
+    if not st:
         return None
-    return {"state": state, "pivot": round(pivot, 2), "cupDepth": round(best["depth"] * 100, 1),
-            "cupWeeks": round(best["cupBars"] / 5), "handleDays": int(best["handleBars"]),
-            "handleDepth": round(best["handleDepth"] * 100, 1), "handleDry": best["handleDry"],
-            "rv": round(rv, 1), "distPct": round((c[-1] / pivot - 1) * 100, 2)}
+    return {**st, "pivot": round(pivot, 2), "cupDepth": round(best["depth"] * 100, 1),
+            "cupWeeks": round(best["cupBars"] / 5), "baseWeeks": round(best["lipBars"] / 5),
+            "handleDays": int(best["handleBars"]), "handleDepth": round(best["handleDepth"] * 100, 1),
+            "handleDry": best["handleDry"], "deep": bool(best["depth"] > cfg["cwh_max_depth"]),
+            "loose": bool(best["handleDepth"] > cfg["cwh_handle_loose"]), "wedge": best["wedge"],
+            "mktDecline": round(best["mkt"] * 100, 1) if best["mkt"] is not None else None}
 
 
 def detect_fb(o, h, l, c, v, cfg=CFG):
-    """O'Neil Flat Base: 5+ weeks moving sideways within 15%, after a 20%+ advance, above the 50-day."""
+    """O'Neil Flat Base (specs/oneil.md 3.2): 5+ weeks sideways, no more than 15% down from the base high,
+    after a 20%+ advance, above the 50-day."""
     n = len(c)
     if n < 100:
         return None
     hi, lo, length = h[n - 2], l[n - 2], 0
     for k in range(n - 2, max(0, n - 2 - 100), -1):
         hi, lo = max(hi, h[k]), min(lo, l[k])
-        if hi / lo - 1 > cfg["fb_max_range"]:
+        if 1 - lo / hi > cfg["fb_max_range"]:
             break
         length += 1
     if length < cfg["fb_min_bars"]:
@@ -1215,51 +1333,116 @@ def detect_fb(o, h, l, c, v, cfg=CFG):
         return None
     base_hi = float(h[start:n - 1].max())
     base_lo = float(l[start:n - 1].min())
-    rv = _rv50(v)
-    if c[-1] > base_hi and rv >= cfg["oneil_bo_vol"]:
-        state = "breakout"
-    elif base_hi * 0.95 <= c[-1] <= base_hi:
-        state = "setup"
-    else:
+    st = _oneil_state(c, v, base_hi, cfg)
+    if not st:
         return None
-    return {"state": state, "pivot": round(base_hi, 2), "weeks": round(length / 5, 1),
-            "range": round((base_hi / base_lo - 1) * 100, 1), "priorAdv": round(adv * 100, 1), "rv": round(rv, 1),
-            "distPct": round((c[-1] / base_hi - 1) * 100, 2)}
+    return {**st, "pivot": round(base_hi, 2), "weeks": round(length / 5, 1),
+            "range": round((1 - base_lo / base_hi) * 100, 1), "priorAdv": round(adv * 100, 1)}
+
+
+def held_breakout(fn, o, h, l, c, v, cfg=CFG, max_ext=0.05, ext_tag=0.05, vol_need=None, **kw):
+    """The day after a breakout, the breakout bar joins the base and the pivot moves, so the stock used to vanish.
+    Look back up to bo_keep_days sessions for a breakout and keep listing it while every close since stayed
+    above that pivot and today is no more than max_ext past it. vol_need: upgrade a low-volume breakout if
+    a later day within 5% of the pivot had that much volume."""
+    n = len(c)
+    for k in range(1, cfg["bo_keep_days"] + 1):
+        if n - k < 100:
+            break
+        res = fn(o[:n - k], h[:n - k], l[:n - k], c[:n - k], v[:n - k], cfg=cfg, **kw)
+        if not res or res["state"] != "breakout":
+            continue
+        p = res["pivot"]
+        if c[n - k:].min() <= p or c[-1] > p * (1 + max_ext):
+            return None
+        res["daysAgo"] = k
+        res["distPct"] = round((c[-1] / p - 1) * 100, 2)
+        res["extended"] = bool(c[-1] / p - 1 > ext_tag)
+        if vol_need and res.get("lowVol"):
+            for j in range(n - k, n):
+                if _rv50(v[:j + 1]) >= vol_need and p < c[j] <= p * 1.05:
+                    res["lowVol"] = False
+                    break
+        return res
+    return None
+
+
+def _pulse_walk(c, h, l, v, gain, cfg=CFG):
+    """O'Neil market direction state machine, walked over the whole history so dates don't move:
+    uptrend -> correction (8%+ off the high) -> rally attempt (first up day; an undercut restarts it)
+    -> follow-through (day 4+, up `gain`+ on higher volume) -> confirmed uptrend."""
+    n = len(c)
+    st, peak_i = "up", int(np.argmax(h[:20]))
+    low_i = d1 = ftd = None
+    for k in range(20, n):
+        if st in ("up", "confirmed"):
+            if h[k] > h[peak_i]:
+                peak_i = k
+            if l[k] <= h[peak_i] * (1 - cfg["ftd_correction"]):
+                st, low_i, d1 = "corr", k, None
+        elif l[k] < l[low_i]:
+            st, low_i, d1 = "corr", k, None
+        if st in ("corr", "rally"):
+            if d1 is None:
+                rng = h[k] - l[k]
+                if (k > low_i and c[k] > c[k - 1]) or (k == low_i and rng > 0 and (c[k] - l[k]) / rng >= 0.5):
+                    st, d1 = "rally", k
+            elif k >= d1 + 3 and c[k] / c[k - 1] - 1 >= gain and v[k] > v[k - 1]:
+                st, ftd = "confirmed", k
+                peak_i = low_i + int(np.argmax(h[low_i:k + 1]))
+    return {"st": st, "peak_i": peak_i, "low_i": low_i, "d1": d1, "ftd": ftd}
 
 
 def market_pulse(name: str, sym: str, df: pd.DataFrame, cfg=CFG) -> dict | None:
-    """O'Neil market direction: rally attempt, Follow-Through Day and distribution-day count (ETF volume as proxy)."""
+    """O'Neil market direction (specs/oneil.md section 4): rally attempt, Follow-Through Day, distribution and
+    stalling days (ETF volume as proxy). The distribution count restarts at the follow-through and a day drops
+    off after 25 sessions or once the index trades 6% above its close."""
     if df is None or len(df) < 80:
         return None
     c, h, l, v = (df[k].to_numpy(float) for k in ("Close", "High", "Low", "Volume"))
     dates = [str(pd.Timestamp(x).date()) for x in df.index]
     n = len(c)
-    dist = sum(1 for k in range(n - 25, n) if c[k] / c[k - 1] - 1 <= -cfg["dist_min_drop"] and v[k] > v[k - 1])
-    i_low = n - 60 + int(np.argmin(l[-60:]))
-    peak = float(h[max(0, i_low - 60):i_low + 1].max())
-    decline = 1 - l[i_low] / peak
-    out = {"name": name, "sym": sym, "distDays": int(dist), "decline": round(decline * 100, 1),
-           "lowDate": dates[i_low], "ftdDate": None, "rallyDay": None}
-    if decline < cfg["ftd_correction"]:
-        out["status"] = "Uptrend"
+    w = _pulse_walk(c, h, l, v, cfg["ftd_min_gain"], cfg)
+    start = max(n - 25, (w["ftd"] + 1) if w["st"] == "confirmed" else 0)
+    dist = stall = 0
+    for k in range(start, n):
+        if k + 1 < n and h[k + 1:].max() >= c[k] * (1 + cfg["dist_expire_gain"]):
+            continue
+        g, rng = c[k] / c[k - 1] - 1, h[k] - l[k]
+        if g <= -cfg["dist_min_drop"] and v[k] > v[k - 1]:
+            dist += 1
+        elif (0 <= g <= 0.004 and v[k] > v[k - 1] and c[k] >= 0.97 * h[max(0, k - 24):k + 1].max()
+              and rng > 0 and (c[k] - l[k]) / rng < 0.5):
+            stall += 1
+    pk = w["peak_i"]
+    if w["st"] in ("corr", "rally"):
+        decline = 1 - l[w["low_i"]] / h[pk]
     else:
-        d1 = None
-        for k in range(i_low, n):
-            rng = h[k] - l[k]
-            if c[k] > c[k - 1] or (k == i_low and rng > 0 and (c[k] - l[k]) / rng >= 0.5):
-                d1 = k
-                break
-        if d1 is None:
-            out["status"] = "Correction"
-        else:
-            out["rallyDay"] = int(n - d1)
-            ftd = next((k for k in range(d1 + 3, n) if c[k] / c[k - 1] - 1 >= cfg["ftd_min_gain"] and v[k] > v[k - 1]), None)
-            if ftd is not None:
-                out["status"], out["ftdDate"] = "Confirmed uptrend", dates[ftd]
-            else:
-                out["status"] = "Rally attempt"
-    if out["status"] in ("Uptrend", "Confirmed uptrend") and dist >= 6:
-        out["status"] = "Uptrend under pressure"
+        decline = 1 - l[pk:].min() / h[pk]
+    out = {"name": name, "sym": sym, "distDays": int(dist), "stallDays": int(stall), "decline": round(decline * 100, 1),
+           "lowDate": dates[w["low_i"]] if w["low_i"] is not None else None, "ftdDate": None, "rallyDay": None}
+    if w["st"] == "corr":
+        out["status"] = "Correction"
+    elif w["st"] == "rally":
+        out["status"], out["rallyDay"] = "Rally attempt", int(n - w["d1"])
+    else:
+        out["status"] = "Uptrend"
+        if w["ftd"] is not None:
+            f = w["ftd"]
+            out["status"], out["ftdDate"] = "Confirmed uptrend", dates[f]
+            out["ftdGain"] = round((c[f] / c[f - 1] - 1) * 100, 2)
+            out["ftdDay"] = int(f - w["d1"] + 1)
+            out["ftdStrong"] = bool(c[f] / c[f - 1] - 1 >= cfg["ftd_strong"])
+        total = dist + stall
+        if total >= cfg["dist_correction"]:
+            out["status"] = "Correction likely"
+        elif total >= cfg["dist_pressure"]:
+            out["status"] = "Uptrend under pressure"
+    if w["st"] in ("corr", "rally"):      # Minervini's 1% follow-through, shown beside O'Neil's
+        m = _pulse_walk(c, h, l, v, cfg["ftd_minervini"], cfg)
+        if m["st"] == "confirmed" and m["ftd"] is not None and m["ftd"] > w["low_i"]:
+            out["mvFtdDate"] = dates[m["ftd"]]
+            out["mvFtdGain"] = round((c[m["ftd"]] / c[m["ftd"] - 1] - 1) * 100, 2)
     return out
 
 
@@ -1271,6 +1454,159 @@ def _raw_rs(c, k=0):
     return 0.4 * ret(c, 63) + 0.2 * ret(c, 126) + 0.2 * ret(c, 189) + 0.2 * ret(c, 252)
 
 
+def _mansfield(c, spy):
+    """Mansfield relative strength (Weinstein): RS line vs its own 52-week average, in %. >0 = outperforming."""
+    if spy is None:
+        return None, None
+    rl = c / spy
+    def at(k):
+        w = rl[len(rl) - 252 - k:len(rl) - k] if k else rl[-252:]
+        w = w[np.isfinite(w)]
+        x = rl[-1 - k]
+        return (float(x / w.mean() - 1) * 100) if len(w) > 120 and np.isfinite(x) else None
+    return at(0), at(20)
+
+
+def _w_volume(v, i):
+    """Weinstein's breakout volume tests on bar i (BOOK ch. 4). Any one passes. Returns the name of the test or None."""
+    if i < 60:
+        return None
+    pw = v[i - 5:i].mean()
+    if pw > 0 and v[i] > 2 * pw:
+        return "2x prior week"
+    base20 = v[i - 24:i - 4].mean()
+    if base20 > 0 and v[i - 4:i + 1].sum() >= 2 * 5 * base20:
+        return "breakout week 2x"
+    prior40 = v[i - 59:i - 19].mean()
+    if prior40 > 0 and v[i - 19:i + 1].mean() >= 2 * prior40 and v[i - 4:i + 1].sum() > v[i - 9:i - 4].sum():
+        return "3-4 week build-up 2x"
+    return None
+
+
+def detect_weinstein(o, h, l, c, v, spy, adr, cfg=CFG):
+    """Stan Weinstein (specs/weinstein.md): Stage 2A breakout (W2B, long) and Stage 4 breakdown (W4B, short).
+    Group health is applied later, in weinstein_groups(), once industries are known."""
+    n = len(c)
+    if n < 230 or adr < cfg["w_min_adr"]:
+        return {}
+    s150, s200 = sma(c, 150), sma(c, 200)
+    if not (np.isfinite(s150[-6]) and np.isfinite(s200[-1])):
+        return {}
+    out = {}
+    mrs, mrs20 = _mansfield(c, spy)
+    # His RS rule: never buy if RS is negative AND in poor shape; never short good RS (BOOK ch. 4, 7)
+    rs_long = mrs is None or mrs > 0 or (mrs20 is not None and mrs > mrs20)
+    rs_short = mrs is None or mrs < 0 or (mrs20 is not None and mrs < mrs20)
+    mrs_r = None if mrs is None else round(mrs, 1)
+
+    def base_at(i):
+        """Longest sideways base (Stage 1 or 3) in the bars before i: flat 30-week MA that closes whip across."""
+        best = None
+        for B in cfg["w_base_windows"]:
+            if i - B < 0:
+                break
+            mb = s150[i - B:i]
+            if not np.all(np.isfinite(mb)):
+                continue
+            hb, lb, cb = h[i - B:i], l[i - B:i], c[i - B:i]
+            depth = 1 - lb.min() / hb.max()
+            side = np.sign(cb - mb)
+            side = side[side != 0]
+            crosses = int(np.sum(side[1:] != side[:-1])) if len(side) > 1 else 0
+            if (depth <= cfg["w_base_max_depth"] and abs(mb[-1] / mb[0] - 1) <= cfg["w_ma_flat"]
+                    and float(np.mean(np.abs(cb / mb - 1) <= cfg["w_near_ma"])) >= cfg["w_near_ma_share"]
+                    and crosses >= cfg["w_min_crosses"]):
+                best = (float(hb.max()), float(lb.min()), round(float(depth) * 100, 1), B)
+        return best
+
+    def gap_info(i):
+        """Gap at or after the breakout bar i: a full gap (open above the prior high). Unfilled while no later low reaches it."""
+        for j in range(i, n):
+            if o[j] > h[j - 1]:
+                return True, bool(l[j:].min() > h[j - 1])
+        return False, False
+
+    ma_up = s150[-1] >= s150[-6] * 0.998          # no longer declining (rounding noise allowed)
+    ma_rising = s150[-1] > s150[-6] * 1.002
+    vol50 = lambda i: round(float(v[i] / v[i - 50:i].mean()), 1) if v[i - 50:i].mean() > 0 else None
+
+    # ---- Stage 2A breakout (long) ----
+    for k in range(1, cfg["w_recent"] + 1):
+        i = n - k
+        bo = base_at(i)
+        if not bo or not c[i] > bo[0]:
+            continue
+        test = _w_volume(v, i)
+        if test and c[-1] > s150[-1] and c[-1] > s200[-1] and ma_up and c[-1] >= bo[0] * (1 - cfg["w_setup_gap"]) and rs_long:
+            gap, unfilled = gap_info(i)
+            out["W2B"] = {"state": "breakout" if k == 1 else "hit", "pivot": round(bo[0], 2), "baseLow": round(bo[1], 2),
+                          "baseDepth": bo[2], "baseDays": bo[3], "volTest": test, "vol": vol50(i), "daysAgo": k - 1,
+                          "mrs": mrs_r, "gap": gap, "gapUnfilled": unfilled}
+        break                    # a breakout without volume is one he avoids: not listed
+    if "W2B" not in out:
+        bo = base_at(n - 1)      # base through yesterday, so today's high can't move the pivot
+        if (bo and bo[0] * (1 - cfg["w_setup_gap"]) <= c[-1] <= bo[0] and c[-1] > s150[-1] and ma_up and rs_long):
+            out["W2B"] = {"state": "setup", "pivot": round(bo[0], 2), "baseLow": round(bo[1], 2), "baseDepth": bo[2],
+                          "baseDays": bo[3], "distPct": round((c[-1] / bo[0] - 1) * 100, 2), "mrs": mrs_r}
+
+    # ---- Stage 4 breakdown (short). Volume is nice to have, not needed. 4B (late) declines are left out. ----
+    st = (weinstein_stage(c) or {}).get("stage")
+    if st != "4B":
+        for k in range(1, cfg["w_recent"] + 1):
+            i = n - k
+            bo = base_at(i)
+            if not bo or not c[i] < bo[1]:
+                continue
+            if c[-1] < s150[-1] and c[-1] < s200[-1] and c[-1] <= bo[1] * (1 + cfg["w_setup_gap"]) and rs_short:
+                out["W4B"] = {"state": "breakout" if k == 1 else "hit", "support": round(bo[1], 2), "baseTop": round(bo[0], 2),
+                              "baseDepth": bo[2], "baseDays": bo[3], "vol": vol50(i), "daysAgo": k - 1, "mrs": mrs_r,
+                              "maRising": bool(ma_rising)}
+            break
+        if "W4B" not in out:
+            bo = base_at(n - 1)
+            if bo and bo[1] <= c[-1] <= bo[1] * (1 + cfg["w_setup_gap"]) and c[-1] < s150[-1] and rs_short:
+                out["W4B"] = {"state": "setup", "support": round(bo[1], 2), "baseTop": round(bo[0], 2), "baseDepth": bo[2],
+                              "baseDays": bo[3], "distPct": round((c[-1] / bo[1] - 1) * 100, 2), "mrs": mrs_r,
+                              "maRising": bool(ma_rising)}
+    return out
+
+
+def weinstein_groups(stocks: list[dict], uni: list[dict], profiles: dict, cfg=CFG) -> list[dict]:
+    """Weinstein's group rule: don't buy a stock in a weak group, don't short one in a strong group.
+    Group health = % of the group's stocks (core universe) in Stage 1 or 2. Industry, or its sector if too few."""
+    from collections import defaultdict
+    ind, sec = defaultdict(lambda: [0, 0]), defaultdict(lambda: [0, 0])
+    for u in uni:
+        p = profiles.get(u["ticker"]) or {}
+        st = u.get("stage") or ""
+        if not st:
+            continue
+        ok = st[0] in "12"
+        for key, d in ((p.get("industry"), ind), (p.get("sector"), sec)):
+            if key:
+                d[key][0] += ok
+                d[key][1] += 1
+    for s in stocks:
+        b = s["badges"]
+        if "W2B" not in b and "W4B" not in b:
+            continue
+        g = ind.get(s.get("industry")) if s.get("industry") else None
+        name = s.get("industry")
+        if not g or g[1] < cfg["w_group_min"]:
+            g, name = (sec.get(s.get("sector")) if s.get("sector") else None), s.get("sector")
+        if not g or g[1] < cfg["w_group_min"]:
+            continue                       # group unknown: keep it, the badge shows no group reading
+        pct = round(100 * g[0] / g[1])
+        for code in ("W2B", "W4B"):
+            if code in b:
+                b[code]["group"], b[code]["groupPct"] = name, pct
+        if "W2B" in b and pct < cfg["w_group_healthy"]:
+            b.pop("W2B")
+        if "W4B" in b and pct >= cfg["w_group_healthy"]:
+            b.pop("W4B")
+    return [s for s in stocks if s["badges"]]
+
+
 def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG, bench: pd.DataFrame | None = None,
                    qqq: pd.DataFrame | None = None):
     """bench = SPY bars, used for the RS line and down-day strength; qqq = QQQ bars (Kell's weak-index exception).
@@ -1279,6 +1615,8 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
       core  = $10+, $10M+/day, 130+ bars, not an ETF (every scan without its own floors; $1B cap later)
       qm    = Qullamaggie: $10+, $10M+/day, not an ETF, no market cap floor
       sb    = Stockbee: $10+, 100k+ shares today or on each of the last 3 days, ETFs included
+      mv    = Minervini: $10+ ($12 applied later), 100k+ shares a day (20-day average), 130+ bars, not an ETF,
+              no dollar volume or market cap floor
     """
     bclose = bench["Close"] if bench is not None and len(bench) else None
     qqq_below200 = False
@@ -1298,13 +1636,16 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
                 and dv20 >= cfg["min_dollar_vol"])
         qm = not is_etf and c[-1] >= cfg["qm_min_price"] and dv20 >= cfg["qm_min_dollar_vol"]
         sb = c[-1] >= cfg["sb_min_price"] and (v[-1] > cfg["sb4_min_vol"] or v[-4:-1].min() >= cfg["sb_min_vol3"])
-        if not (core or qm or sb):
+        mv = (not is_etf and len(df) >= cfg["min_bars"] and c[-1] >= cfg["min_price"]
+              and float(v[-20:].mean()) >= cfg["mv_min_shares"])
+        if not (core or qm or sb or mv):
             continue
         rows.append({
             "ticker": t, "name": names.get(t, ""), "o": o, "h": h, "l": l, "c": c, "v": v,
-            "date": df.index[-1], "dates": df.index, "dv20": dv20, "core": core, "qm": qm, "sb": sb, "etf": is_etf,
+            "date": df.index[-1], "dates": df.index, "dv20": dv20, "core": core, "qm": qm, "sb": sb, "mv": mv, "etf": is_etf,
             "avgShares": float(v[-20:].mean()), "wk": None,
             "adr": float((h[-20:] / l[-20:]).mean() - 1) * 100,
+            "adr10": float((h[-10:] / l[-10:]).mean() - 1) * 100,
             "r1d": ret(c, 1), "r1w": ret(c, 5), "r1": ret(c, 21), "r3": ret(c, 63), "r6": ret(c, 126),
             "rsRaw": _raw_rs(c), "raw5": _raw_rs(c, 5), "raw20": _raw_rs(c, 20),
             "atrRatio": atr(h, l, c, 5) / max(atr(h, l, c, 20), 1e-9),
@@ -1376,15 +1717,47 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
 
         g1 = c[-1] / c[-2] - 1
         gw = c[-1] / c[-6] - 1
-        if r["core"]:
-            # ---- Minervini Trend Template ----
+        # Deal-pinned stocks (agreed takeovers barely move): out of the Minervini and O'Neil lists
+        pinned = min(r["adr"], r["adr10"]) < cfg["min_adr_pinned"]
+        spy = r["spy"]
+        rl10 = None
+        if spy is not None and np.isfinite(spy[-1]) and spy[-1] > 0 and len(c) >= 80:
+            rl10 = sma(c / spy, 10)
+
+        # ---- Minervini (his universe: 100k+ shares, no cap floor; specs/minervini.md) ----
+        if r["mv"] and not pinned:
+            mm = None
             if len(c) >= 222 and not np.isnan(s200[-22]):
                 if (c[-1] > s150[-1] and c[-1] > s200[-1] and s150[-1] > s200[-1]
                         and s200[-1] > s200[-22] and s50[-1] > s150[-1] and c[-1] > s50[-1]
                         and c[-1] >= lo52 * (1 + cfg["mm_above_low"])
                         and c[-1] >= hi52 * (1 - cfg["mm_from_high"]) and rs >= cfg["mm_min_rs"]):
-                    b["MM"] = {"state": "hit", "fromHigh": round((c[-1] / hi52 - 1) * 100, 1),
-                               "aboveLow": round((c[-1] / lo52 - 1) * 100, 1)}
+                    months = 1          # 200-day rising for 1-5 months, checked at each 21-bar step
+                    for j in range(2, 6):
+                        if len(c) >= 200 + 21 * j and s200[-1 - 21 * (j - 1)] > s200[-1 - 21 * j]:
+                            months = j
+                        else:
+                            break
+                    mm = {"state": "breakout" if months >= 5 else "hit", "months": months,
+                          "fromHigh": round((c[-1] / hi52 - 1) * 100, 1),
+                          "aboveLow": round((c[-1] / lo52 - 1) * 100, 1), "rs90": bool(rs >= cfg["mm_rs_tag"])}
+                    if rl10 is not None and np.isfinite(rl10[-66]):
+                        mm["rs6w"] = bool(rl10[-1] > rl10[-31])
+                        mm["rs13w"] = bool(rl10[-1] > rl10[-66])
+                    b["MM"] = mm
+            if mm:      # VCP needs the full Trend Template
+                vcp = (detect_vcp(o, h, l, c, v, r["adr"], cfg, spy=spy)
+                       or held_breakout(detect_vcp, o, h, l, c, v, cfg, max_ext=cfg["mm_max_ext"],
+                                        ext_tag=cfg["mm_max_ext"], adr=r["adr"], spy=spy))
+                if vcp:
+                    b["VCP"] = vcp
+            pp = (detect_pp(o, h, l, c, v, r["adr"], cfg)
+                  or held_breakout(detect_pp, o, h, l, c, v, cfg, max_ext=cfg["mm_max_ext"],
+                                   ext_tag=cfg["mm_max_ext"], adr=r["adr"]))
+            if pp:
+                b["PP"] = pp
+
+        if r["core"]:
 
             # ---- Oliver Kell: buy setups / warnings $20+, $50M+/day, 1M+ shares; Bull Snort $20+, 500k+ shares ----
             buy_ok = (c[-1] >= cfg["kell_min_price"] and r["dv20"] >= cfg["kell_min_dvol"]
@@ -1398,17 +1771,16 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
                     kb.pop("KELL", None)          # buy setups: leaders only (ours). Bull Snort has no RS gate.
                 b.update(kb)
 
-            # ---- Minervini VCP / Power Play, O'Neil, Darvas ----
-            vcp = detect_vcp(o, h, l, c, v, r["adr"], cfg)
-            if vcp:
-                b["VCP"] = vcp
-            for code, fn in (("CWH", detect_cwh), ("FB", detect_fb), ("PP", detect_pp)):
-                res = fn(o, h, l, c, v, cfg)
-                if res:
-                    b[code] = res
-            db = detect_db(h, l, c, v, cfg)
-            if db:
-                b["DB"] = db
+            # ---- O'Neil bases (specs/oneil.md): RS 80+ and within 15% of the 52-week high ----
+            if not pinned and rs >= cfg["on_min_rs"] and c[-1] >= hi52 * (1 - cfg["on_from_high"]):
+                for code, fn, kw in (("CWH", detect_cwh, {"spy": spy}), ("FB", detect_fb, {})):
+                    res = fn(o, h, l, c, v, cfg, **kw) or held_breakout(
+                        fn, o, h, l, c, v, cfg, max_ext=cfg["oneil_max_ext"], ext_tag=cfg["oneil_ext"],
+                        vol_need=cfg["oneil_bo_vol"], **kw)
+                    if res:
+                        b[code] = res
+            # ---- Weinstein ----
+            b.update(detect_weinstein(o, h, l, c, v, r["spy"], r["adr"], cfg))
             peg = detect_peg(o, h, l, c, v, cfg)
             if peg:
                 peg["date"] = str(pd.Timestamp(r["dates"][peg.pop("idx")]).date())
@@ -1428,7 +1800,6 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
             rs_d20 = int(rs - r["rs20"])
             if rs >= cfg["rsup_min_rs"] and rs_d20 >= cfg["rsup_min_gain"]:
                 b["RSUP"] = {"state": "hit", "from": int(r["rs20"]), "gain": rs_d20}
-            spy = r["spy"]
             if spy is not None and np.isfinite(spy[-1]) and spy[-1] > 0:
                 rl = c / spy
                 win = rl[-252:]
@@ -1454,13 +1825,14 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
                     if nd >= cfg["dds_min_days"] and cap <= cfg["dds_max_capture"] and c[-1] > s50[-1] and rs >= cfg["rsup_min_rs"]:
                         b["DDS"] = {"state": "hit", **dds}
 
-            on_cand = c[-1] >= hi52 * (1 - cfg["on_from_high"]) and rs >= cfg["on_min_rs"] and c[-1] > s50[-1]
+            on_cand = (not pinned and c[-1] >= hi52 * (1 - cfg["on_from_high"]) and rs >= cfg["on_min_rs"]
+                       and c[-1] > s50[-1])
             tml_cand = r["dv20"] >= cfg["tml_dollar_vol"] and rs >= cfg["tml_min_rs"] and c[-1] > s50[-1]
         if not b and not on_cand and not tml_cand:
             continue
 
         pivot = (b.get("KQ", {}).get("pivot") or b.get("VCP", {}).get("pivot") or b.get("CWH", {}).get("pivot")
-                 or b.get("FB", {}).get("pivot") or b.get("PP", {}).get("pivot") or b.get("DB", {}).get("boxTop")
+                 or b.get("FB", {}).get("pivot") or b.get("PP", {}).get("pivot") or b.get("W2B", {}).get("pivot")
                  or b.get("PEG", {}).get("gapHigh") or float(h[-21:-1].max()))
         adr_px = c[-1] * r["adr"] / 100
         dist_adr = (c[-1] - pivot) / adr_px if adr_px > 0 else 9
@@ -1472,7 +1844,7 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
             "ticker": r["ticker"], "name": r["name"],
             "close": round(float(c[-1]), 2), "chg": round(g1 * 100, 2),
             "weekChg": round(gw * 100, 1), "dollarVol": round(r["dv20"] / 1e6, 1), "co": round(float(c[-1] - o[-1]), 2),
-            "etf": bool(r["etf"]), "universe": [k for k in ("core", "qm", "sb") if r[k]],
+            "etf": bool(r["etf"]), "universe": [k for k in ("core", "qm", "sb", "mv") if r[k]],
             "adr": round(r["adr"], 2), "rs": int(rs), "score": score,
             "pivot": round(float(pivot), 2), "pivotDistAdr": round(float(dist_adr), 2),
             "tightness": int(round(tight)),
@@ -1488,6 +1860,7 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
             "shortFloat": None, "shortRatio": None, "newIn": [], "isNew": False,
             "sector": None, "industry": None, "sectorEtf": None, "marketCap": None, "erDays": None,
             "badges": b, "_on": on_cand, "_tml": tml_cand,
+            "_rsDown": bool(rl10 is not None and np.isfinite(rl10[-66]) and rl10[-1] < rl10[-66]),
             "spark": [round(float(x), 2) for x in c[-60:]],
         })
     return out, n_core, as_of, uni
@@ -1503,7 +1876,8 @@ def apply_info(cands: list[dict], info: dict[str, dict], as_of: str, etf_chg: di
         i.update({k: v for k, v in (info.get(s["ticker"]) or {}).items() if v is not None})
         mc = i.get("marketCap") or (i["shares"] * s["close"] if i.get("shares") else None)
         if mc and mc < cfg["min_mcap"]:
-            # Under $1B: only the traders with no market cap floor keep their badges (Qullamaggie, Stockbee)
+            # Under $1B: only the traders with no market cap floor keep their badges (Qullamaggie, Stockbee,
+            # Minervini, Weinstein)
             for code in [c for c in s["badges"] if c not in NO_MCAP_CODES]:
                 s["badges"].pop(code)
             s["_on"] = s["_tml"] = False
@@ -1530,12 +1904,27 @@ def apply_info(cands: list[dict], info: dict[str, dict], as_of: str, etf_chg: di
         if i.get("shortRatio") is not None:
             s["shortRatio"] = round(i["shortRatio"], 1)
         eps, sales = i.get("epsGrowth"), i.get("salesGrowth")
+        roe = i.get("roe")
         if s["_on"] and eps is not None and sales is not None \
                 and eps >= cfg["on_eps_growth"] and sales >= cfg["on_sales_growth"]:
-            s["badges"]["ON"] = {"state": "hit", "epsGrowth": round(eps * 100), "salesGrowth": round(sales * 100)}
+            s["badges"]["ON"] = {"state": "hit", "epsGrowth": round(eps * 100), "salesGrowth": round(sales * 100),
+                                 "roe": round(roe * 100) if roe is not None else None,
+                                 "rs87": bool(s["rs"] >= cfg["on_rs_tag"]), "lowBase": bool(eps > cfg["on_low_base"]),
+                                 "rsLineDown": s.get("_rsDown", False)}
+        # O'Neil: a base counts as CAN SLIM when earnings and sales growth also pass (a tag that sorts first, not a filter)
+        canslim = bool(eps is not None and sales is not None and eps >= cfg["on_eps_growth"]
+                       and sales >= cfg["on_sales_growth"])
+        for code in ("CWH", "FB"):
+            if code in s["badges"]:
+                s["badges"][code]["canslim"] = canslim
+                s["badges"][code]["epsGrowth"] = round(eps * 100) if eps is not None else None
+                s["badges"][code]["salesGrowth"] = round(sales * 100) if sales is not None else None
         if s["_tml"] and sales is not None and sales >= cfg["tml_sales_growth"]:
             s["badges"]["TML"] = {"state": "hit", "salesGrowth": round(sales * 100), "dollarVol": s["dollarVol"]}
         er = s["erDays"]
+        for code in ("VCP", "PP"):   # Minervini: earnings soon = smaller size or wait (flag only)
+            if code in s["badges"]:
+                s["badges"][code]["erSoon"] = bool(er is not None and er <= cfg["sb_er_flag_days"])
         # Qullamaggie: never buy a breakout within 3 days of earnings
         if "KQ" in s["badges"] and er is not None and er <= cfg["kq_er_days"]:
             s["badges"].pop("KQ")
@@ -1592,6 +1981,8 @@ def kell_focus(stocks: list[dict], groups: dict, cfg=CFG) -> None:
 def cap_per_scan(stocks: list[dict], cfg=CFG) -> list[dict]:
     for s in stocks:
         for code, floor in cfg["min_price_by_scan"].items():
+            if code in ON_CODES and EXCHANGES.get(s["ticker"], "NASDAQ") != "NASDAQ":
+                floor = max(floor, cfg["on_nyse_price"])     # O'Neil: $20+ for NYSE stocks
             if s["close"] < floor:
                 s["badges"].pop(code, None)
     stocks = [s for s in stocks if s["badges"]]
@@ -1599,6 +1990,9 @@ def cap_per_scan(stocks: list[dict], cfg=CFG) -> list[dict]:
     sort_key = {   # Stockbee sorts his breakout lists by close minus open (biggest first), the study list by gain
         "SB4": lambda s: (-s["co"], -s["score"]), "SB9": lambda s: (-s["co"], -s["score"]),
         "SBW": lambda s: (-s["badges"]["SBW"]["weekChg"], -s["score"]),
+        # O'Neil: CAN SLIM bases first, then RS
+        "CWH": lambda s: (not s["badges"]["CWH"].get("canslim"), -s["rs"], -s["score"]),
+        "FB": lambda s: (not s["badges"]["FB"].get("canslim"), -s["rs"], -s["score"]),
     }
     for code, _ in SCANS:
         members = sorted((s for s in stocks if code in s["badges"]),
@@ -1608,6 +2002,7 @@ def cap_per_scan(stocks: list[dict], cfg=CFG) -> list[dict]:
     for s in out:
         s.pop("_on", None)
         s.pop("_tml", None)
+        s.pop("_rsDown", None)
     return sorted(out, key=lambda s: (-s["score"], -s["rs"]))
 
 
@@ -1885,7 +2280,7 @@ def write_status(ok: bool, message: str, provider: str, token_days_left=None, fr
 # --------------------------------------------------------------------------
 def make_demo_bars(seed: int = 7):
     rng = np.random.default_rng(seed)
-    n = 300
+    n = 340
     days = pd.bdate_range(end=pd.Timestamp("2026-12-11"), periods=n)
     bars, names = {}, {}
 
@@ -1937,7 +2332,7 @@ def make_demo_bars(seed: int = 7):
     p[-2], p[-1] = p[-26] * 1.06, p[-26] * 1.07
     vol = rng.uniform(2e6, 3e6, n)
     vol[-2] = 6e6
-    bars["DDBX"], names["DDBX"] = frame(p, vol), "Demo Darvas Systems"
+    bars["DDBX"], names["DDBX"] = frame(p, vol), "Demo Box Systems"
 
     p = 50 * np.exp(np.cumsum(rng.normal(0.0005, 0.012, n)))
     p[-8:] = p[-9] * np.linspace(1.17, 1.24, 8)
@@ -1948,7 +2343,8 @@ def make_demo_bars(seed: int = 7):
     seg = lambda a, b, k: list(np.linspace(a, b, k))
     # VCP: uptrend, then 20% -> 11% -> 5% pullbacks with volume drying up
     vc = seg(30, 100, n - 38) + seg(100, 80, 6) + seg(80, 98, 8) + seg(98, 88, 5) + seg(88, 97, 6) + seg(97, 92.5, 4) + seg(92.5, 96.5, 5) + [96.6, 96.4, 96.5, 96.6]
-    vv = np.r_[np.full(n - 5, 3e6), np.full(5, 1.5e6)]
+    vv = np.r_[np.full(n - 14, 3e6), np.full(14, 1.6e6)]
+    vv[-4] = 1.1e6
     dv = frame(vc, vv)
     dv["Open"] = np.r_[vc[0], vc[:-1]]
     dv["High"] = np.maximum(dv["Open"], dv["Close"]) * 1.006
@@ -1960,8 +2356,10 @@ def make_demo_bars(seed: int = 7):
     bars["DEPV"], names["DEPV"] = frame(ec, ev), "Demo Episodic Pivot Inc"
     bars["DEPV"].iloc[-3, 0] = 48.6
     # Power Play: +120% in 6 weeks, then a 10-day flag
-    pc = seg(20, 22, n - 40) + seg(22, 48, 30) + seg(48, 43, 5) + seg(43, 46.5, 5)
-    bars["DPPL"], names["DPPL"] = frame(pc, np.full(n, 3e6)), "Demo Power Play Corp"
+    pc = seg(20, 22, n - 41) + seg(22, 48, 30) + seg(48, 46, 5) + seg(46, 47.2, 6)
+    pv = np.full(n, 3e6)
+    pv[n - 41:n - 11] = 7e6
+    bars["DPPL"], names["DPPL"] = frame(pc, pv), "Demo Power Play Corp"
     # Parabolic: 8 straight up days, then the first red day
     rc = seg(25, 26, n - 9) + list(26 * np.cumprod(np.full(8, 1.08)))
     rc.append(rc[-1] * 0.95)
@@ -1969,7 +2367,7 @@ def make_demo_bars(seed: int = 7):
     bars["DPAR"].iloc[-1, 0] = rc[-2] * 1.01
 
     for sym in ALL_ETFS:
-        bars[sym] = frame(100 * np.exp(np.cumsum(rng.normal(0.0003, 0.01, n))), np.full(n, 5e6))
+        bars[sym] = frame(100 * np.exp(np.cumsum(rng.normal(0.0003, 0.01, n))), rng.uniform(4e6, 6e6, n))
     return bars, names
 
 
@@ -1995,8 +2393,9 @@ def run_demo() -> None:
     for s in cands:
         ts = (dt.datetime(2026, 12, 11, tzinfo=dt.timezone.utc) + dt.timedelta(days=int(rng.integers(1, 40)))).timestamp()
         info[s["ticker"]] = {"marketCap": float(rng.uniform(1.2e9, 3e11)), "epsGrowth": float(rng.uniform(-0.2, 0.9)),
-                             "salesGrowth": float(rng.uniform(-0.05, 0.6)), "earningsTs": [ts]}
-    stocks = cap_per_scan(apply_info(cands, info, as_of, etf_chg, profiles=profiles))
+                             "salesGrowth": float(rng.uniform(-0.05, 0.6)), "earningsTs": [ts],
+                             "roe": float(rng.uniform(-0.1, 0.4))}
+    stocks = cap_per_scan(weinstein_groups(apply_info(cands, info, as_of, etf_chg, profiles=profiles), uni, profiles))
     apply_market_flags(stocks, etf_bars)
     groups = compute_groups(uni, profiles, {s["ticker"] for s in stocks})
     kell_focus(stocks, groups)
@@ -2144,7 +2543,7 @@ def run_scan(args):
     extra = refresh_profiles(profiles, [u["ticker"] for u in uni], fetch_info)
     save_profiles(profiles)
     print(f"profiles: {len(profiles)} cached, {extra} refreshed this run")
-    stocks = cap_per_scan(apply_info(cands, info, as_of, etf_chg, profiles=profiles))
+    stocks = cap_per_scan(weinstein_groups(apply_info(cands, info, as_of, etf_chg, profiles=profiles), uni, profiles))
     apply_market_flags(stocks, etf_bars)
     print(f"{len(stocks)} stocks after market-cap filter ({time.time() - t0:.0f}s)")
     verify_earnings(stocks)
