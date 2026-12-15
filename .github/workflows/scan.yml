@@ -2,14 +2,15 @@ name: Daily Swing Scout scan
 
 on:
   schedule:
-    # Target: about 5:15 PM ET on weekdays, after the 4:00 PM close.
+    # Target: about 6:00 PM ET on weekdays. The scan then waits for Yahoo's daily bars (checking every
+    # 20 minutes, up to 8:00 PM ET) before scanning, so it never scans on yesterday's prices.
     # GitHub only schedules in UTC and ET shifts an hour for daylight saving, so there are two runs.
     # The "Check time" step below lets exactly one of them scan:
-    #   summer (EDT): 21:17 UTC = 5:17 PM ET scans; 22:17 UTC sees today is done and skips.
-    #   winter (EST): 21:17 UTC = 4:17 PM ET is too early and skips; 22:17 UTC = 5:17 PM ET scans.
-    # GitHub can start scheduled runs late (sometimes 15-60 minutes), so results may land a bit after 5:15.
-    - cron: "17 21 * * 1-5"
-    - cron: "17 22 * * 1-5"
+    #   summer (EDT): 22:07 UTC = 6:07 PM ET scans; 23:07 UTC sees today is done and skips.
+    #   winter (EST): 22:07 UTC = 5:07 PM ET is too early and skips; 23:07 UTC = 6:07 PM ET scans.
+    # GitHub can start scheduled runs late (sometimes 15-60 minutes).
+    - cron: "7 22 * * 1-5"
+    - cron: "7 23 * * 1-5"
   workflow_dispatch: {}
 
 permissions:
@@ -22,7 +23,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 200     # up to 2 hours of waiting for fresh data, plus the scan
     steps:
       - uses: actions/checkout@v4
 
@@ -32,10 +33,11 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           now=$(TZ=America/New_York date +%H%M); today=$(TZ=America/New_York date +%F)
           last=$(jq -r .asOf data/latest.json 2>/dev/null || echo none)
-          if [ "$((10#$now))" -lt 1645 ]; then
+          tried=$(jq -r '.freshness.day // "none"' data/status.json 2>/dev/null || echo none)
+          if [ "$((10#$now))" -lt 1755 ]; then
             echo "Too early ($now ET). The later run will scan."; echo "go=0" >> "$GITHUB_OUTPUT"
-          elif [ "$last" = "$today" ]; then
-            echo "Already scanned $today."; echo "go=0" >> "$GITHUB_OUTPUT"
+          elif [ "$last" = "$today" ] || [ "$tried" = "$today" ]; then
+            echo "Already scanned (or checked) $today."; echo "go=0" >> "$GITHUB_OUTPUT"
           else
             echo "go=1" >> "$GITHUB_OUTPUT"
           fi
@@ -53,7 +55,13 @@ jobs:
 
       - name: Run scan
         if: steps.gate.outputs.go == '1'
-        run: python scanner/scan.py
+        # Scheduled runs wait for fresh bars until 8 PM ET; manual runs scan right away
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python scanner/scan.py --wait-until 20:00
+          else
+            python scanner/scan.py
+          fi
 
       - name: Commit results
         if: steps.gate.outputs.go == '1'
