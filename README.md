@@ -21,7 +21,7 @@ After the close, the scanner downloads about 14 months of daily price and volume
 
 Sector, earnings dates, growth numbers and short interest are added on top. Each stock also gets a **setup score** based on RS, how close it is to its buy point, and how tight the price action is.
 
-The cutoffs follow each trader's own rules, written up as sourced specs in the Swing Scout Claude project (Qullamaggie, Kell and Stockbee are aligned to theirs). Qullamaggie's scans use his universe ($1+, $10M+ a day, no market cap floor). Stockbee's use his (any price, 100k+ shares, ETFs included). Kell's buy setups are $50+ leaders, O'Neil's start at $15 and Minervini's at $12. Everything else uses $5+, $10M+ a day and a $1B market cap.
+The cutoffs follow each trader's own rules, written up as sourced specs in the Swing Scout Claude project (Qullamaggie, Kell and Stockbee are aligned to theirs). Price floors: $10 minimum for every scan, a trader's own higher minimum where he has one (Minervini $12, O'Neil $15, Kell $20), and no floor above $20. Qullamaggie's scans have no market cap floor ($10M+ a day); Stockbee's have none either (100k+ shares, ETFs included). Everything else needs $10M+ a day and a $1B market cap.
 
 There are two versions:
 
@@ -146,7 +146,7 @@ The app has four tabs: Watchlist, Scans (sidebar grouped by trader, plus Short i
 | **ER-n** | Earnings in n calendar days |
 | **1 / 2A / 2B / 2C / 3 / 4** | Weinstein stage vs. the 30-week MA |
 
-Square = RS rank (1-99). Circle = Setup score (1-99: RS, closeness to pivot in ADRs, volatility tightening). Universe: $5+, $10M+/day, $1B+ market cap. All thresholds are in the `CFG` block at the top of `scanner\scan.py`.
+Square = RS rank (1-99). Circle = Setup score (1-99: RS, closeness to pivot in ADRs, volatility tightening). Universe: $10+ (trader minimums up to $20), $10M+/day, $1B+ market cap (except Qullamaggie and Stockbee). All thresholds are in the `CFG` block at the top of `scanner\scan.py`.
 
 The `data\` folder ships with made-up demo tickers so the page works before your first scan.
 

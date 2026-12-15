@@ -635,7 +635,7 @@ const catOf = code => (CATS.find(c => c.codes && c.codes.includes(code)) || {}).
 
 const BADGE_INFO = {
   KQ:  {name:"Qullamaggie flag breakout", short:"Tight flag after a big run, surfing a rising 10/20/50", how:[
-        "His universe: $1+ and $10M+ a day, no market cap floor. ADR 5%+ (Qullamaggie ADR: 20-day average of high ÷ low, minus 1).",
+        "$10+ (your floor), $10M+ a day, no market cap floor (his rule). ADR 5%+ (Qullamaggie ADR: 20-day average of high ÷ low, minus 1).",
         "Top 7% momentum: gain from the lowest low over 1, 3 or 6 months, ranked only among stocks that pass liquidity and the ADR cutoff.",
         "Ran 30%+ from a low inside the last 3 months, then based 5–42 days (under 10 = \"short flag\"), no more than 25% deep and giving back no more than half the run.",
         "Surfing: price holds a rising 10 EMA, 20 EMA or 50-day and came within half an ADR of it in the last 5 days. The 20 EMA rose 0.5+ ADR over 10 days.",
@@ -643,7 +643,7 @@ const BADGE_INFO = {
         "Dropped within 3 days of earnings. Flagged \"market off\" when his Nasdaq 10/20 filter is yellow or red, and \"chase\" when the breakout day is already up more than 1 ADR."],
         states:"Outlined = within 1.5 ADRs (and 10%) below the base high. Filled = closed above the base high today."},
   EP:  {name:"Episodic Pivot", short:"10%+ gap on huge volume (news or earnings)", how:[
-        "His universe: $1+ and $10M+ a day, no market cap floor, no ADR cutoff.",
+        "$10+ (your floor), $10M+ a day, no market cap floor, no ADR cutoff.",
         "Gapped up 10%+ (open vs. prior close) within the last 5 trading days.",
         "Gap-day volume at least 3x the 50-day average (a nightly stand-in for his \"a day's volume in the first 15–20 minutes\").",
         "Still trading above the gap-day low (his stop).",
@@ -707,38 +707,38 @@ const BADGE_INFO = {
         "Only the top 12 get the badge. The number on it is the rank (KF1 is the best)."],
         states:"Filled = the setup triggered today (Wedge Pop or a Base n' Break breakout). Outlined = still setting up."},
   "KELL:WP":{name:"Kell Wedge Pop", short:"First push back above the 10/20 EMAs out of a tight wedge", how:[
-        "Leaders only: $50+, $50M+ a day, 1M+ shares a day, RS 85+.",
+        "Leaders only: $20+, $50M+ a day, 1M+ shares a day, RS 85+.",
         "At least 6 of the prior 10 closes were below the 20 EMA, and the 10 and 20 EMA had converged (within half an ADR).",
         "The 5 days before the pop were tighter than the 10 before them, with a higher low.",
         "Today closed above the 10 and 20 EMA and the last 5 days' highs, in the upper half of the day, on 2x+ the prior 20-day volume.",
         "Above the 200-day and the 20-week EMA. Both are waived when QQQ itself is below its 200-day."]},
   "KELL:EC":{name:"Kell EMA Crossback", short:"Quiet pullback into the rising 10/20 EMA", how:[
-        "Leaders only: $50+, $50M+ a day, 1M+ shares a day, RS 85+.",
+        "Leaders only: $20+, $50M+ a day, 1M+ shares a day, RS 85+.",
         "Uptrend: 10 EMA > 20 EMA > 50-day, with the 50-day and 20 EMA rising. Above the 200-day and the 20-week EMA.",
         "In the last 3 days the low touched the 10 or 20 EMA (within 0.5%), and the close held the 20 EMA.",
         "Pullback volume below the 20-day average, and orderly: down no more than 1.5 ADRs over 5 days.",
         "\"First\" = the first retest within 25 days of a Wedge Pop (his second-best entry). Later retests are lower-odds EMA pullbacks."]},
   "KELL:BB":{name:"Kell Base n' Break", short:"Breakout from a 5–25 day base in an uptrend", how:[
-        "Leaders only: $50+, $50M+ a day, 1M+ shares a day, RS 85+.",
+        "Leaders only: $20+, $50M+ a day, 1M+ shares a day, RS 85+.",
         "Uptrend: 10 EMA > 20 EMA > 50-day, 50-day rising. Above the 200-day and the 20-week EMA.",
         "A base 5–25 days old (counted from its high), no more than 15% deep, whose low held within half an ADR of the 20 EMA.",
         "The range is tightening: the last 5 days' range is under 80% of the range early in the base."],
         states:"Outlined = within 3% below the base high. Filled = closed above it on 1.5x+ volume."},
   "KELL:WB":{name:"Kell weekly base breakout", short:"Breakout from a 5+ week base (his favorite trade)", how:[
-        "Leaders only: $50+, $50M+ a day, 1M+ shares a day, RS 85+.",
+        "Leaders only: $20+, $50M+ a day, 1M+ shares a day, RS 85+.",
         "Above the 200-day and the 20-week EMA.",
         "A base at least 5 weeks old (up to about 6 months), no more than 35% deep.",
         "Contracting: the last 10 days' range is under 80% of the range in the first half of the base.",
         "Breakout = a close over the base high on 2x+ the prior 20-day volume."],
         states:"Outlined = within 3% below the base high. Filled = broke out today."},
   "KELL:BR":{name:"Kell Break & Recapture", short:"Undercut yesterday's or last week's low into the EMAs, then recapture", how:[
-        "Leaders only: $50+, $50M+ a day, 1M+ shares a day, RS 85+.",
+        "Leaders only: $20+, $50M+ a day, 1M+ shares a day, RS 85+.",
         "Uptrend: 10 EMA > 20 EMA > 50-day, with the 50-day and 20 EMA rising. Above the 200-day and the 20-week EMA.",
         "Still trending: the 20-day high was set in the last 10 days (not stuck inside a base).",
         "Today's low undercut yesterday's low (or last week's low) and reached the 10 or 20 EMA, then closed back above yesterday's low and the 10 EMA.",
         "Kell's key is follow-through the next day: the trigger is today's high."]},
   KRE: {name:"Kell Reversal Extension", short:"Snap-back from far below the 10 EMA at higher-timeframe support", how:[
-        "$50+, $50M+ a day and 1M+ shares a day (no RS minimum, since these are beaten-down stocks).",
+        "$20+, $50M+ a day and 1M+ shares a day (no RS minimum, since these are beaten-down stocks).",
         "In the last 3 days, a close 2.5+ ADRs below the 10 EMA, with the low within 1 ADR of the 200-day, the 10 or 20-week EMA, or a prior weekly pivot low.",
         "Heavy volume (1.5x+ the 20-day average) on the low day or today. The 20 EMA is falling.",
         "Today closed up, above yesterday's high, in the top 40% of its range, and still below the 20 EMA (the first target).",
@@ -750,7 +750,7 @@ const BADGE_INFO = {
         "Not a buy signal by itself: Kell uses it to find names, then waits for a low-risk entry."],
         states:"Filled = volume 3x or more (his preferred level)."},
   "KWARN:EXT":{name:"Kell Extended", short:"Too far above the 10 EMA to chase", how:[
-        "$50+ leaders list.",
+        "$20+ leaders list ($50M+ a day, 1M+ shares).",
         "Close is 3+ ADRs above the 10 EMA, and the 20 EMA is rising (still an uptrend, just stretched).",
         "The card also shows the stretch from the 10-week EMA and the 200-day."]},
   "KWARN:EXH":{name:"Kell Exhaustion Extension", short:"Climactic stretch: Kell's sell / trim signal", how:[
@@ -778,7 +778,7 @@ const BADGE_INFO = {
         "1-week return in the top 3% of all liquid stocks.",
         "1-month return in the top 3% as well."]},
   SB4: {name:"Stockbee momentum burst", short:"A-quality 4% or $ breakout from an orderly base", how:[
-        "His universe: any price, no market cap or ADR filter, ETFs included.",
+        "$10+ (your floor; he has none), no market cap or ADR filter, ETFs included.",
         "4% breakout: up 4%+ on more volume than yesterday and 100k+ shares. $ breakout (type $): closed $0.90+ above the open on 100k+ shares.",
         "Closed in the top 20% of the day's range. Not the 3rd up day in a row. Yesterday was down or up less than 2%.",
         "Orderly base of 5–40 days, no more than 20% deep, with no 4% breakdowns in the base or the 20 days before it.",
@@ -792,7 +792,7 @@ const BADGE_INFO = {
         "Orderly base of 5–40 days, no more than 20% deep, with no 4% breakdowns.",
         "His entry: buy the breakout in the first 5–10 minutes, or an order just above the range."]},
   SBW: {name:"Stockbee 20% weekly (study list)", short:"Up 20%+ in 5 days. To study, not a buy list", how:[
-        "Up 20% or more over 5 trading days and $5+, or up $20+ over 5 days (type $20, for high-priced stocks).",
+        "Up 20% or more over 5 trading days and $10+, or up $20+ over 5 days (type $20, for high-priced stocks).",
         "At least 100k shares on each of the last 3 days.",
         "Stockbee uses this list daily to study how big moves start, not as buy candidates."]},
   SB9: {name:"Stockbee 9M breakout", short:"A breakout on 9 million+ shares, 1st or 2nd time", how:[
@@ -905,11 +905,11 @@ const TRADERS = [
   {id:"wl", name:"Top Watchlist", list:true, codes:["WL"], blurb:"The 25 highest Setup scores across every long setup (shorts left out)."},
   {id:"rs", name:"Relative Strength", list:true, codes:["RSNH","RSUP","DDS","97C"], blurb:"Leaders and future leaders: RS line at new highs (best when it leads price), RS rank climbing fast, stocks that held up on the market's down days, and the 97 Club."},
   {id:"short", name:"Short ideas", list:true, codes:["PSHORT","KWARN"], blurb:"Parabolic runs that are cracking, plus Kell warning signs (Exhaustion, Extended, Wedge Drop). Check the Market tab, borrow availability and your risk before shorting."},
-  {id:"kq", name:"Qullamaggie", codes:["KQ","EP","PSHORT"], blurb:"Kristjan Kullamägi, using his own universe ($1+, $10M+ a day, no market cap floor): breakouts from tight flags after big moves (top 7% momentum, 5%+ ADR), Episodic Pivots on big news or earnings gaps, and Parabolic Shorts. The Market tab shows his Nasdaq 10/20 breakout filter."},
+  {id:"kq", name:"Qullamaggie", codes:["KQ","EP","PSHORT"], blurb:"Kristjan Kullamägi, using his universe ($10M+ a day, no market cap floor) with your $10 floor: breakouts from tight flags after big moves (top 7% momentum, 5%+ ADR), Episodic Pivots on big news or earnings gaps, and Parabolic Shorts. The Market tab shows his Nasdaq 10/20 breakout filter."},
   {id:"mm", name:"Minervini", codes:["MM","VCP","PP"], blurb:"Mark Minervini: the Trend Template filter, Volatility Contraction Patterns and Power Plays."},
   {id:"on", name:"O'Neil / IBD", codes:["ON","CWH","FB","PEG"], blurb:"William O'Neil: CAN SLIM stock filter, Cup with Handle and Flat Base patterns, and Power Earnings Gaps. Market direction (Follow-Through Days) is on the Market tab."},
-  {id:"kell", name:"Oliver Kell", codes:["KFOCUS","KELL","KRE","KWARN","SNORT"], blurb:"Oliver Kell's Cycle of Price Action on his own 10/20 EMA and 50/200-day. Focus 12 is the short list to actually watch. Buy setups and warnings: $50+, $50M+ a day, 1M+ shares, above the 200-day and 20-week EMA; buy setups also need RS 85+. Bull Snort is his $20+ discovery scan. His QQQ checks are on the Market tab."},
-  {id:"sb", name:"Stockbee", codes:["SB4","SBA","SB9","SBW"], blurb:"Pradeep Bonde's momentum burst scans on his own universe (any price, no market cap floor, ETFs included). Momentum burst and 9M lists show only setups that pass his quality checks; Anticipation is for next-morning breakouts; the 20% weekly list is his study list."},
+  {id:"kell", name:"Oliver Kell", codes:["KFOCUS","KELL","KRE","KWARN","SNORT"], blurb:"Oliver Kell's Cycle of Price Action on his own 10/20 EMA and 50/200-day. Focus 12 is the short list to actually watch. Buy setups and warnings: $20+ (his \"very rarely under $20\"), $50M+ a day, 1M+ shares, above the 200-day and 20-week EMA; buy setups also need RS 85+. Bull Snort is his $20+ discovery scan. His QQQ checks are on the Market tab."},
+  {id:"sb", name:"Stockbee", codes:["SB4","SBA","SB9","SBW"], blurb:"Pradeep Bonde's momentum burst scans on his universe ($10+, no market cap floor, ETFs included). Momentum burst and 9M lists show only setups that pass his quality checks; Anticipation is for next-morning breakouts; the 20% weekly list is his study list."},
   {id:"db", name:"Darvas", codes:["DB"], blurb:"Nicolas Darvas box breakouts near 52-week highs (outlined = sitting just under the box top)."},
   {id:"mom", name:"Momentum lists", codes:["TML","52W","HV"], blurb:"General leadership lists: liquid growth, new highs and record volume."},
 ];

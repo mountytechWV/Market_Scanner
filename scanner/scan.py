@@ -57,7 +57,9 @@ DATA = ROOT / "data"
 CFG = {
     # Universe. These "core" floors apply to every scan EXCEPT the traders whose specs give their own
     # (Qullamaggie, Stockbee; see specs/*.md in the Swing Scout project). Kell adds stricter floors on top.
-    "min_price": 5.0,
+    # PRICE FLOORS (Jeff, 2026-12-15): $10 minimum for every scan; a trader's own higher minimum is kept,
+    # but no floor goes above $20 (pullbacks push good leaders under $50).
+    "min_price": 10.0,
     "min_dollar_vol": 10e6,       # 20-day average dollar volume
     "min_mcap": 1e9,              # market cap floor (applied after the profile lookup)
     "min_bars": 130,
@@ -67,8 +69,8 @@ CFG = {
     "history_keep": 120,          # daily files kept in data/history
 
     # ---- Qullamaggie (spec: qullamaggie.md). Uses his own 10 EMA (Jeff, 2026-12-14). ----
-    # Universe: no market cap floor, $1 price, $10M/day (Jeff: "use his rules", 2026-12-14)
-    "qm_min_price": 1.0, "qm_min_dollar_vol": 10e6,
+    # Universe: no market cap floor, $10M/day (his rules); $10 price floor is JEFF OVERRIDE (2026-12-15)
+    "qm_min_price": 10.0, "qm_min_dollar_vol": 10e6,
     # KQ breakout
     "kq_min_adr": 5.0,            # JEFF OVERRIDE (QADR 5%+); KK tells small accounts 5-6%
     "kq_min_mom_pct": 93,         # SOURCED (2020 Swing Trading School rank 93; Jeff picked 93)
@@ -112,14 +114,15 @@ CFG = {
     "sb_late_gain": 0.10,         # SOURCED up 10%+ is hard to enter (flag only)
     "sb_er_skip_days": 1, "sb_er_flag_days": 7,  # skip earnings tomorrow; flag within ~5 trading days (7 calendar)
     "sb_min_vol3": 100_000,       # SOURCED minv3.1: 100k+ shares on each of the last 3 days (not today)
-    "sbw_min_gain": 0.20, "sbw_min_price": 5, "sbw_dollar": 20,   # SOURCED c/c5 >= 1.2, c >= 5; or c - c5 >= $20
+    "sbw_min_gain": 0.20, "sbw_min_price": 10, "sbw_dollar": 20,   # SOURCED c/c5 >= 1.2, c >= 5; or c - c5 >= $20
     "sb9_min_vol": 9_000_000, "sb9_strong_vol": 49_000_000,       # SOURCED 9M+, even better 49M+
     "sb9_lookback": 63, "sb9_max_prior": 1,   # APPROX "first or second time"
+    "sb_min_price": 10.0,         # JEFF OVERRIDE (2026-12-15): $10 floor on every Stockbee scan (he has none)
     "sba_max_chg": 0.01,          # SOURCED Anticipation: quiet day, -1% to +1%
 
     # ---- Oliver Kell (spec: oliver-kell.md). His own MAs: 10/20 EMA, 50/200 SMA (Jeff, 2026-12-14). ----
     # Volume = relative to the prior 20 days.
-    "kell_min_price": 50,         # buy setups / warnings: SOURCED "ideally over $50" (Jeff picked $50, 2026-12-14)
+    "kell_min_price": 20,         # buy setups / warnings: SOURCED "very rarely under $20" ("ideally" $50); Jeff caps floors at $20
     "kell_min_dvol": 50e6,        # ours: $50M+ average daily dollar volume
     "kell_min_avg_shares": 1e6,   # SOURCED (book): usually 1M+ shares a day
     "kell_min_rs": 85,            # ours: buy setups only (not Bull Snort)
@@ -377,8 +380,8 @@ def schwab_prefilter(client, tickers: list[str], cfg=CFG, limiter=None) -> list[
             quote, fund = q.get("quote") or {}, q.get("fundamental") or {}
             px = quote.get("lastPrice") or quote.get("closePrice") or 0
             vol = fund.get("avg10DaysVolume") or quote.get("totalVolume") or 0
-            # Loosest floor of any scan: Stockbee's 100k shares a day, no price floor
-            if px > 0 and vol >= cfg["sb4_min_vol"] * 0.7:
+            # Loosest floor of any scan: $10 (a little under, for intraday moves) and 100k shares a day
+            if px >= cfg["min_price"] * 0.9 and vol >= cfg["sb4_min_vol"] * 0.7:
                 keep.append(t)
     return keep
 
@@ -1021,7 +1024,7 @@ def detect_sba(o, h, l, c, v, ti, cfg=CFG):
 
 
 def detect_sbw(c, v, cfg=CFG):
-    """Stockbee 20% weekly study list: up 20%+ in 5 days ($5+), or up $20+ in 5 days; 100k+ shares each of the last 3 days."""
+    """Stockbee 20% weekly study list: up 20%+ in 5 days ($10+), or up $20+ in 5 days; 100k+ shares each of the last 3 days."""
     if len(c) < 7 or v[-4:-1].min() <= cfg["sb_min_vol3"]:
         return None
     pct, dol = c[-1] / c[-6] - 1, c[-1] - c[-6]
@@ -1273,9 +1276,9 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
     """bench = SPY bars, used for the RS line and down-day strength; qqq = QQQ bars (Kell's weak-index exception).
 
     Each stock is checked only against the traders whose universe it fits:
-      core  = $5+, $10M+/day, 130+ bars, not an ETF (every scan without its own floors; $1B cap later)
-      qm    = Qullamaggie: $1+, $10M+/day, not an ETF, no market cap floor
-      sb    = Stockbee: any price, 100k+ shares today or on each of the last 3 days, ETFs included
+      core  = $10+, $10M+/day, 130+ bars, not an ETF (every scan without its own floors; $1B cap later)
+      qm    = Qullamaggie: $10+, $10M+/day, not an ETF, no market cap floor
+      sb    = Stockbee: $10+, 100k+ shares today or on each of the last 3 days, ETFs included
     """
     bclose = bench["Close"] if bench is not None and len(bench) else None
     qqq_below200 = False
@@ -1294,7 +1297,7 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
         core = (not is_etf and len(df) >= cfg["min_bars"] and c[-1] >= cfg["min_price"]
                 and dv20 >= cfg["min_dollar_vol"])
         qm = not is_etf and c[-1] >= cfg["qm_min_price"] and dv20 >= cfg["qm_min_dollar_vol"]
-        sb = v[-1] > cfg["sb4_min_vol"] or v[-4:-1].min() >= cfg["sb_min_vol3"]
+        sb = c[-1] >= cfg["sb_min_price"] and (v[-1] > cfg["sb4_min_vol"] or v[-4:-1].min() >= cfg["sb_min_vol3"])
         if not (core or qm or sb):
             continue
         rows.append({
@@ -1383,7 +1386,7 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
                     b["MM"] = {"state": "hit", "fromHigh": round((c[-1] / hi52 - 1) * 100, 1),
                                "aboveLow": round((c[-1] / lo52 - 1) * 100, 1)}
 
-            # ---- Oliver Kell: buy setups / warnings $50+, $50M+/day, 1M+ shares; Bull Snort $20+, 500k+ shares ----
+            # ---- Oliver Kell: buy setups / warnings $20+, $50M+/day, 1M+ shares; Bull Snort $20+, 500k+ shares ----
             buy_ok = (c[-1] >= cfg["kell_min_price"] and r["dv20"] >= cfg["kell_min_dvol"]
                       and r["avgShares"] >= cfg["kell_min_avg_shares"])
             snort_ok = c[-1] >= cfg["kell_snort_min_price"] and r["avgShares"] >= cfg["kell_snort_min_shares"]
