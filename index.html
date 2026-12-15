@@ -427,8 +427,8 @@ body.compact .tline{margin-top:3px}
       <div><div class="t">Swing <span>Scout</span></div><div class="s" id="asof">Loading…</div></div>
     </div>
     <nav class="tabs" id="tabs">
-      <button class="tab" data-v="watchlist">Watchlist</button>
       <button class="tab" data-v="scans">Scans</button>
+      <button class="tab" data-v="watchlist">Watchlist</button>
       <button class="tab" data-v="groups">Groups</button>
       <button class="tab" data-v="sectors">Market</button>
     </nav>
@@ -549,8 +549,8 @@ body.compact .tline{margin-top:3px}
 </main>
 
 <nav class="bottomnav" id="bottomnav">
-  <button data-v="watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Watchlist</button>
   <button data-v="scans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/></svg>Scans</button>
+  <button data-v="watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Watchlist</button>
   <button data-v="groups"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg>Groups</button>
   <button data-v="sectors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Market</button>
 </nav>
@@ -941,7 +941,7 @@ TRADERS.forEach(t => { const f = FAMILIES.find(x => x.id === t.id); if(f) t.colo
 TRADERS.forEach(t => Object.defineProperty(t, "color", {get: () => ({all:1, wl:1}[t.id] ? pal().neutral : pal().fam[t.id] || pal().muted)}));
 const SECTOR_COLORS = new Proxy([], {get: (_, k) => k === "length" ? pal().sectors.length : pal().sectors[k]});
 const touch = window.matchMedia("(hover:none)").matches;
-const state = { data:null, status:null, view:"watchlist", trader:"all", scan:null, sort:"score", q:"", layout:"grid", mode:"board",
+const state = { data:null, status:null, view:"scans", trader:"all", scan:null, sort:"score", q:"", layout:"grid", mode:"board",
   f:{}, tsort:null, open:new Set(), order:[] };
 const F_DEFAULT = {rs:0, vol:0, stage:"", er:false, cat:"all",
   pmin:"", pmax:"", mcmin:0, mcmax:0, sector:"", industry:"", theme:"", grp:0,
@@ -1331,7 +1331,7 @@ function renderSettings(){
     row("Badge position", "Where the badge row sits on each stock card.", sel("badges", settings.badges, [["above","Above the ticker"],["below","Below the stats"]])) +
     row("Row density", "Compact fits more stocks on screen.", sel("density", settings.density, [["comfortable","Comfortable"],["compact","Compact"]])) +
     row("Clicking a ticker", "What happens when you click a ticker symbol.", sel("tick", settings.tick, [["details","Show details"],["tv","Open TradingView"],["webull","Open Webull"]])) +
-    row("Open the app on", "Which tab you land on.", sel("start", settings.start, [["last","Last tab used"],["watchlist","Watchlist"],["scans","Scans"],["groups","Groups"],["sectors","Market"]])) +
+    row("Open the app on", "Which tab you land on.", sel("start", settings.start, [["last","Last tab used"],["scans","Scans"],["watchlist","Watchlist"],["groups","Groups"],["sectors","Market"]])) +
     row("Filters &amp; layout", "Clears all Scans filters, the category chip, the view and your column order.", `<button class="iconbtn" id="resetF">Reset</button>`) +
     `<div class="set"><b>Data source</b><span class="sub">${src}</span></div>` +
     `<a class="applink" href="https://mountytechwv.github.io/apps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><div><b>All MountyTech apps</b><div class="sub">mountytechwv.github.io/apps</div></div><span class="grow"></span>↗</a>`;
@@ -1910,7 +1910,7 @@ applyLayout(store.get("layout") || (touch || innerWidth < 900 ? "row" : "grid"))
 state.mode = store.get("mode") === "table" ? "table" : "board";
 $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === state.mode));
 $("#cols").hidden = state.mode === "table"; $("#tablewrap").hidden = state.mode !== "table"; $("#layout").hidden = state.mode === "table";
-showView(settings.start !== "last" ? settings.start : (store.get("view") || "watchlist"));
+showView(settings.start !== "last" ? settings.start : (store.get("view") || "scans"));
 init();
 </script>
 </body>

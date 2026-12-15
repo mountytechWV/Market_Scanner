@@ -142,7 +142,7 @@ The page shows a yellow banner when the Schwab login has 2 days or less left, an
 
 Each scan marks stocks **NEW** since the previous scan and lists what dropped off. Short-side rows show short interest (% of float) and days to cover. The Watchlist and Scans tabs show a caution banner when QQQ is in a correction, a rally attempt, or an uptrend under pressure.
 
-The app has four tabs: Watchlist, Scans (sidebar grouped by trader, plus Short ideas), Groups (Sector → Theme → Industry) and Market (O'Neil Market Pulse with Follow-Through Days and distribution days, plus index and sector ETF stages). Chart patterns are computer approximations; always check the chart.
+The app has four tabs: Scans (sidebar grouped by trader, plus Short ideas; the default for new users), Watchlist, Groups (Sector → Theme → Industry) and Market (O'Neil Market Pulse with Follow-Through Days and distribution days, plus index and sector ETF stages). Chart patterns are computer approximations; always check the chart.
 | **HV1/3/5** | Highest volume in 1, 3 or 5 years |
 | **ER-n** | Earnings in n calendar days |
 | **1 / 2A / 2B / 2C / 3 / 4** | Weinstein stage vs. the 30-week MA |
