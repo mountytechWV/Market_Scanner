@@ -40,7 +40,7 @@ There are two versions:
 
 ### A typical evening
 
-The scan finishes around 8:30 PM ET. Check the market, skim the Watchlist and your favorite trader's columns, then open the best names in TradingView. Set alerts at the pivots for the next day.
+The scan runs around 5:15 PM ET on weekdays, after the close (the web version can land a little later, since GitHub sometimes starts scheduled runs late). Check the market, skim the Watchlist and your favorite trader's columns, then open the best names in TradingView. Set alerts at the pivots for the next day.
 
 
 ## Install it like an app
@@ -93,7 +93,7 @@ Install Python 3.10 or newer from python.org. During install, tick **"Add python
    - create a private Python environment inside the folder and install the packages
    - ask for your App Key and Secret (typing is hidden) and store them in Windows Credential Manager
    - open Schwab in your browser so you can log in and approve. Your browser may warn about the certificate on `127.0.0.1`. That page is the scanner on your own PC catching the login, so it's safe to continue.
-   - schedule the scan for weeknights at 8:30 PM
+   - schedule the scan for weekdays at 5:15 PM (change it any time with **Change Scan Time.bat**)
    - offer to run the first scan (about 20-30 minutes)
 
 ## Everyday use
@@ -107,7 +107,7 @@ Install Python 3.10 or newer from python.org. During install, tick **"Add python
 
 The page shows a yellow banner when the Schwab login has 2 days or less left, and a red banner if the last scan failed. Scan logs are in `logs\scan.log`.
 
-**Scheduling notes:** the task runs when you're logged in to Windows. If the PC is asleep at 8:30 it will try to wake it. If the PC was off, the scan runs as soon as you log in. You can change the time in Windows Task Scheduler (task name: MT Setup Scanner).
+**Scheduling notes:** the task runs when you're logged in to Windows. If the PC is asleep at scan time it will try to wake it. If the PC was off, the scan runs as soon as you log in. You can change the time in Windows Task Scheduler (task name: MT Setup Scanner).
 
 ## Where the data comes from
 - **Stock list:** Nasdaq Trader's daily symbol files
