@@ -1,0 +1,8 @@
+{
+  "name": "Swing Scout",
+  "showcase": {
+    "category": "Trading Tools",
+    "order": 0,
+    "description": "Builds a swing trading watchlist every night. Scans about 2,300 liquid U.S. stocks for the setups used by Qullamaggie, Mark Minervini, William O'Neil, Oliver Kell, Stockbee and Stan Weinstein, tags each stock with badges for the setups it matches, and ranks them by setup score.\nUpdates automatically every weeknight and opens on any device. It's a scanner, not a signal service: every stock still needs your own chart review."
+  }
+}
