@@ -197,7 +197,15 @@ CFG = {
     "group_min_size": 2,          # industries need at least this many liquid stocks to be ranked
     "w52_days": 5,
     "er_max_days": 14,
+
+    # Freshness gate: don't scan until the data provider has today's bar
+    "fresh_min_pct": 95,          # share of probe stocks that must have today's bar
+    "fresh_retry_min": 20,        # minutes between checks while waiting
 }
+
+# Liquid names checked before the full download to see whether today's bars are in yet
+FRESH_PROBE = ("SPY QQQ IWM DIA AAPL MSFT NVDA AMZN META GOOGL TSLA AVGO JPM XOM LLY UNH V MA HD COST "
+               "PANW MU AMD NFLX CRM ORCL ADBE QCOM TXN INTC BAC WFC CVX KO PEP WMT DIS NKE PLTR SHOP").split()
 
 SCANS = [
     ("RSNH", "RS Line New High"), ("RSUP", "Rising RS"), ("DDS", "Strong on Down Days"),
@@ -1860,11 +1868,12 @@ def save_data(name: str, obj) -> None:
         f"window.MT_DATA=window.MT_DATA||{{}};window.MT_DATA[{json.dumps(name)}]={text};\n", encoding="utf-8")
 
 
-def write_status(ok: bool, message: str, provider: str, token_days_left=None) -> None:
+def write_status(ok: bool, message: str, provider: str, token_days_left=None, fresh=None) -> None:
     save_data("status", {
         "lastRun": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "ok": ok, "message": message, "provider": provider,
         "tokenDaysLeft": None if token_days_left is None else round(token_days_left, 1),
+        "freshness": fresh,
     })
 
 
@@ -2008,6 +2017,48 @@ def run_demo() -> None:
     print({c: sum(c in s["badges"] for s in stocks) for c, _ in SCANS})
 
 
+def _now_et() -> dt.datetime:
+    from zoneinfo import ZoneInfo
+    return dt.datetime.now(ZoneInfo("America/New_York"))
+
+
+def bar_freshness(bars: dict[str, pd.DataFrame], day: dt.date) -> tuple[int, list[str]]:
+    """Percent of symbols whose last bar is `day`, and the ones that aren't."""
+    last = {t: pd.Timestamp(df.index[-1]).date() for t, df in bars.items() if df is not None and len(df)}
+    stale = sorted(t for t, d in last.items() if d != day)
+    pct = int(round(100 * (len(last) - len(stale)) / len(last))) if last else 0
+    return pct, stale
+
+
+def wait_for_fresh(bars_fn, until: str | None, cfg=CFG) -> dict:
+    """Check a sample of liquid stocks for today's bar. With `until` (HH:MM ET), keep re-checking every
+    fresh_retry_min minutes until fresh_min_pct of them have it or the deadline passes."""
+    today = _now_et().date()
+    start = (today - dt.timedelta(days=10)).isoformat()
+    deadline = None
+    if until:
+        hh, mm = (int(x) for x in until.split(":"))
+        deadline = _now_et().replace(hour=hh, minute=mm, second=0, microsecond=0)
+    step = cfg["fresh_retry_min"]
+    max_checks = 1 if deadline is None else max(1, int((deadline - _now_et()).total_seconds() // (step * 60)) + 1)
+    checks = 0
+    while True:
+        checks += 1
+        probe = bars_fn(FRESH_PROBE, start)
+        pct, stale = bar_freshness(probe, today)
+        now = _now_et()
+        print(f"freshness check {checks} at {now:%H:%M} ET: {pct}% of {len(probe)} probe stocks have {today} bars"
+              + (f" (missing: {' '.join(stale[:12])})" if stale else ""), flush=True)
+        if pct >= cfg["fresh_min_pct"] or deadline is None:
+            break
+        if checks >= max_checks or now + dt.timedelta(minutes=step) > deadline:
+            print(f"deadline {until} ET reached", flush=True)
+            break
+        time.sleep(cfg["fresh_retry_min"] * 60)
+    return {"day": today.isoformat(), "probePct": pct, "checks": checks, "checkedAt": f"{_now_et():%H:%M}",
+            "waitedMin": (checks - 1) * cfg["fresh_retry_min"]}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--demo", action="store_true")
@@ -2015,6 +2066,8 @@ def main() -> None:
     ap.add_argument("--provider", choices=["yahoo", "schwab"], default="yahoo",
                     help="where price bars come from (profiles/earnings always use Yahoo)")
     ap.add_argument("--log", action="store_true", help="append output to logs/scan.log")
+    ap.add_argument("--wait-until", default=None, metavar="HH:MM",
+                    help="wait (re-checking every 20 min) until today's bars are in, up to this time ET")
     args = ap.parse_args()
     if args.log:
         (ROOT / "logs").mkdir(exist_ok=True)
@@ -2026,8 +2079,11 @@ def main() -> None:
 
     days_left = None
     try:
-        days_left = run_scan(args)
-        write_status(True, "Scan completed", args.provider, days_left)
+        days_left, fresh = run_scan(args)
+        if fresh.get("skipped"):
+            write_status(True, fresh["skipped"], args.provider, days_left, fresh)
+        else:
+            write_status(True, "Scan completed", args.provider, days_left, fresh)
     except Exception as e:
         msg = str(e)
         if isinstance(e, SchwabLoginExpired) or "refresh_token" in msg.lower() or "invalid_grant" in msg.lower():
@@ -2054,7 +2110,23 @@ def run_scan(args):
         tickers = schwab_prefilter(client, tickers, limiter=limiter)
         print(f"{len(tickers)} symbols pass the Schwab quote prefilter")
         bars_fn = lambda syms, st: schwab_bars(client, syms, st, limiter=limiter)
+    fresh = wait_for_fresh(bars_fn, args.wait_until)
+    if args.wait_until and fresh["probePct"] == 0:   # manual / weekend runs scan whatever the latest day is
+        fresh["skipped"] = f"No {fresh['day']} bars after {fresh['checks']} checks (market holiday, or the data provider is late). Kept the last scan."
+        print(fresh["skipped"])
+        return days_left, fresh
     bars = bars_fn(tickers + etfs, start)
+    # Scan day = the newest date most symbols have. Drop symbols whose data stops earlier, so no stock
+    # is scanned on an old bar while the page says it's today's.
+    last = pd.Series([pd.Timestamp(df.index[-1]).date() for df in bars.values() if len(df)])
+    counts = last.value_counts()
+    scan_day = max(d for d, k in counts.items() if k >= 0.5 * len(last))
+    pct, stale = bar_freshness(bars, scan_day)
+    for t in stale:
+        if t not in etfs:
+            bars.pop(t, None)
+    fresh.update({"scanDay": scan_day.isoformat(), "pct": pct, "dropped": len(stale)})
+    print(f"{pct}% of symbols have {scan_day} bars; left out {len(stale)} that stop earlier")
     etf_chg = etf_changes(bars)
     etf_bars = {sym: (bars.get(sym) if sym in names else bars.pop(sym, None)) for sym in etfs}
     print(f"bars for {len(bars)} symbols ({time.time() - t0:.0f}s)")
@@ -2080,7 +2152,7 @@ def run_scan(args):
     print(f"groups: {len(groups['sectors'])} sectors ranked, {groups['coverage']}% of stocks have profiles")
     path = write_output(stocks, len(tickers), scanned, as_of, etf_chg, groups=groups, etfs=etf_tab)
     print(f"wrote {path} in {time.time() - t0:.0f}s")
-    return days_left
+    return days_left, fresh
 
 
 if __name__ == "__main__":

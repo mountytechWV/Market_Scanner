@@ -963,6 +963,10 @@ async function statusBanners(){
   const when = new Date(st.lastRun).toLocaleString([], {dateStyle:"medium", timeStyle:"short"});
   let html = "";
   if(!st.ok) html += `<div class="banner err">Last scan failed (${esc(when)}): ${esc(st.message)}</div>`;
+  const fr = st.freshness;
+  if(st.ok && fr && fr.skipped) html += `<div class="banner">No new scan (${esc(when)}): ${esc(fr.skipped)}</div>`;
+  else if(st.ok && fr && fr.pct != null && fr.pct < 95)
+    html += `<div class="banner">Only ${fr.pct}% of stocks had ${esc(fr.scanDay)} prices when this scan ran (${esc(fr.checkedAt)} ET). ${fr.dropped} stocks with older data were left out.</div>`;
   if(st.provider === "schwab" && st.tokenDaysLeft != null && st.tokenDaysLeft <= 2)
     html += `<div class="banner">Schwab login ${st.tokenDaysLeft <= 0 ? "has expired" : `expires in about ${fmt(st.tokenDaysLeft,1)} days`}. Double-click "Relogin Schwab.bat" before the next scan.</div>`;
   return html;
@@ -989,8 +993,11 @@ async function load(date){
   state.data = d;
   if(date === "latest" && d.asOf){ const o = [...$("#date").options].find(x => x.value === d.asOf); if(o) $("#date").value = d.asOf; }
   const spy = d.sectorEtfs && d.sectorEtfs.SPY != null ? ` · SPY ${sign(d.sectorEtfs.SPY)}` : "";
-  $("#asof").textContent = `${d.asOf} close · ${d.count} stocks from ${d.scanned} liquid names${spy}`;
-  $("#msg").innerHTML = (await statusBanners()) + (d.demo ? `<div class="banner">Demo data: made-up tickers so you can preview the app. Real results appear after your first scan.</div>` : "");
+  const banners = await statusBanners();
+  const fr0 = state.status && state.status.freshness;
+  const frTxt = fr0 && fr0.pct != null && fr0.scanDay === d.asOf ? ` · ${fr0.pct}% fresh at ${fr0.checkedAt} ET${fr0.waitedMin ? ` (waited ${fr0.waitedMin} min)` : ""}` : "";
+  $("#asof").textContent = `${d.asOf} close · ${d.count} stocks from ${d.scanned} liquid names${spy}${frTxt}`;
+  $("#msg").innerHTML = banners + (d.demo ? `<div class="banner">Demo data: made-up tickers so you can preview the app. Real results appear after your first scan.</div>` : "");
   renderAll();
 }
 
