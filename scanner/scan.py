@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MT Setup Scanner
+Swing Scout (formerly MT Setup Scanner)
 ================
 Nightly scan of liquid US stocks ($1B+ market cap). Each scan becomes a column
 on the page, and every stock is tagged with every other scan it passes.

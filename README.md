@@ -1,8 +1,10 @@
-# MT Setup Scanner
+<img src="icons/logo-wide.png" width="520" alt="Swing Scout logo">
+
+# Swing Scout
 
 ## What it's for
 
-MT Setup Scanner builds a swing trading watchlist every night. It scans every liquid U.S. stock for setups used by well-known traders: Qullamaggie, Mark Minervini, William O'Neil, Oliver Kell, Stockbee (Pradeep Bonde) and Nicolas Darvas. It tags each stock with badges for the setups it matches and ranks the results.
+Swing Scout (formerly MT Setup Scanner) builds a swing trading watchlist every night. It scans every liquid U.S. stock for setups used by well-known traders: Qullamaggie, Mark Minervini, William O'Neil, Oliver Kell, Stockbee (Pradeep Bonde) and Nicolas Darvas. It tags each stock with badges for the setups it matches and ranks the results.
 
 The goal is to spend the evening reviewing charts instead of hunting for them. You get a short list of strong stocks that are setting up or breaking out, plus which trader's playbook each one fits.
 
@@ -40,6 +42,19 @@ There are two versions:
 
 The scan finishes around 8:30 PM ET. Check the market, skim the Watchlist and your favorite trader's columns, then open the best names in TradingView. Set alerts at the pivots for the next day.
 
+
+## Install it like an app
+
+**Web version (phone or computer):**
+
+- **iPhone / iPad:** open the site in Safari, tap the Share button, then **Add to Home Screen**.
+- **Android:** open it in Chrome, tap the ⋮ menu, then **Add to Home screen** (or **Install app**).
+- **Computer (Chrome or Edge):** click the install icon at the right end of the address bar, or ⋮ menu → **Cast, save and share** → **Install page as app**.
+
+It opens in its own window with the Swing Scout icon and always shows the latest nightly scan.
+
+**PC version:** double-click **Create Desktop Shortcut.bat** once. It puts a "Swing Scout" shortcut with the app icon on your desktop. (Browsers don't allow installing a page opened from a file on your PC, so the shortcut does that job.)
+
 ---
 
 # PC version setup (Schwab data)
@@ -50,7 +65,7 @@ The rest of this guide covers the PC version. It runs on your Windows PC, gets p
 
 | What | Where it lives | Who can read it |
 |---|---|---|
-| Schwab App Key, App Secret, callback URL | Windows Credential Manager, under "MT Setup Scanner" | Only your Windows login |
+| Schwab App Key, App Secret, callback URL | Windows Credential Manager, under "MT Setup Scanner" (the original name, kept so your saved keys keep working) | Only your Windows login |
 | Schwab login token (refreshes itself, lasts 7 days) | `%LOCALAPPDATA%\MTSetupScanner\schwab_token.json` | Only your Windows login |
 | Scan results | `data\` in this folder | Anyone using this folder (no secrets in it) |
 

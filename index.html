@@ -1,53 +1,101 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="denarii-forged">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B0E14">
-<title>MT Setup Scanner</title>
+<meta name="theme-color" content="#0B0B0C">
+<title>Swing Scout</title>
+<meta name="description" content="Nightly swing trading watchlist: setups from Qullamaggie, Minervini, O'Neil, Kell, Stockbee and Darvas.">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Swing Scout">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+/* Apply the saved theme before the page paints, so it never flashes the wrong colors */
+(function(){ let t = null; try{ t = localStorage.getItem("mt-theme"); }catch(e){}
+  if(t === "auto") t = matchMedia("(prefers-color-scheme: light)").matches ? "harbor-light" : "denarii-forged";
+  document.documentElement.dataset.theme = t === "harbor-light" ? "harbor-light" : "denarii-forged"; })();
+/* Install support (web version only; browsers don't allow it for a file opened from the PC) */
+if(/^https?:$/.test(location.protocol)){
+  const l = document.createElement("link"); l.rel = "manifest"; l.href = "manifest.webmanifest"; document.head.appendChild(l);
+  if("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
 <style>
-:root, html[data-theme="dark"]{
-  /* Surfaces (3-step elevation) */
-  --bg-canvas:#0B0E14; --bg-surface:#11161F; --bg-elevated:#171E2B; --bg-hover:#1E2738;
-  /* Borders & hairlines */
-  --border-subtle:#1E2633; --border-strong:#2D384B;
-  /* Typography */
-  --text-primary:#F1F5F9; --text-secondary:#94A3B8; --text-muted:#64748B;
-  /* Semantic accents */
-  --accent-primary:#38BDF8;
-  --bull-bright:#10B981; --bull-muted:#059669; --bull-tint:rgba(16,185,129,.12);
-  --warn-amber:#F59E0B; --warn-tint:rgba(245,158,11,.10);
-  --bear-red:#EF4444; --bear-tint:rgba(239,68,68,.12);
-  --shadow:0 18px 40px rgba(0,0,0,.55);
-  /* Older names used across the app, mapped onto the palette */
+/* ===== Themes: shared MountyTech palette (same names and values as Denarii's theme-token-spec.md) ===== */
+:root, html[data-theme="denarii-forged"]{
+  color-scheme:dark;
+  /* Surfaces */
+  --bg-canvas:#0B0B0C; --bg-surface:#121212; --bg-elevated:#171719; --bg-hover:#232326; --bg-field:#171719;
+  /* Borders */
+  --border-subtle:#2E2A26; --border-strong:#565454;
+  /* Text */
+  --text-primary:#F5F5F5; --text-secondary:#A1A1AA; --text-muted:#787880;
+  /* Accent (Forged orange) */
+  --accent-primary:#E67E22; --accent-soft:rgba(230,126,34,.12); --accent-line:rgba(230,126,34,.45); --accent-text:#F0A35E;
+  /* Semantic */
+  --bull-bright:#22C55E; --bull-muted:#16A34A; --bull-tint:rgba(34,197,94,.12); --bull-text:#76D89A;
+  --warn-amber:#FFD27A; --warn-tint:rgba(255,210,122,.10); --warn-line:rgba(255,210,122,.35); --warn-text:#FAE2B1;
+  --bear-red:#EF4444; --bear-tint:rgba(239,68,68,.12); --bear-line:rgba(239,68,68,.4); --bear-text:#F18B8B;
+  --up:#22C55E; --dn:#EF4444; --blue:#6b9bff; --purple:#b38cff; --sky:#5cc8ff; --teal:#2dd4bf;
+  /* Chrome */
+  --topbar-bg:rgba(18,18,18,.86); --bottom-bg:rgba(18,18,18,.97); --overlay:rgba(0,0,0,.5);
+  --shadow:0 18px 40px rgba(0,0,0,.6);
+  --logo-accent:#E8893A;
+  /* Sidebar (spec: warm gray text, gold section labels, orange glow when active) */
+  --side-bg:linear-gradient(180deg,#121212 0%,#0F0F10 100%); --side-text:#B7AEA6; --side-text-active:#FFF5E9;
+  --side-muted:rgba(255,210,122,.42); --side-hover:rgba(255,106,0,.08);
+  --side-active:linear-gradient(135deg,rgba(255,106,0,.18),rgba(255,210,122,.06)); --side-indicator:#E67E22; --side-border:#2E2A26;
+}
+html[data-theme="harbor-light"]{
+  color-scheme:light;
+  --bg-canvas:#E8ECF1; --bg-surface:#EFF2F6; --bg-elevated:#FFFFFF; --bg-hover:#D9DFE8; --bg-field:#FFFFFF;
+  --border-subtle:#CDD5DF; --border-strong:#B5C1CC;
+  /* text darkened for AA, as in Denarii's Harbor Light */
+  --text-primary:#2C3E50; --text-secondary:#4A5B6B; --text-muted:#6B7D8E;
+  --accent-primary:#4A8B9F; --accent-soft:rgba(74,139,159,.14); --accent-line:rgba(74,139,159,.55); --accent-text:#2D5A69;
+  --bull-bright:#3B9E7C; --bull-muted:#2F7D62; --bull-tint:rgba(59,158,124,.14); --bull-text:#2F7D62;
+  --warn-amber:#D4976A; --warn-tint:rgba(212,151,106,.16); --warn-line:rgba(212,151,106,.5); --warn-text:#7A5230;
+  --bear-red:#C9605A; --bear-tint:rgba(201,96,90,.13); --bear-line:rgba(201,96,90,.45); --bear-text:#A3423C;
+  --up:#2F7D62; --dn:#B04A44; --blue:#2F5FD0; --purple:#7B4FD0; --sky:#1A78A8; --teal:#2F7F86;
+  --topbar-bg:#EFF2F6; --bottom-bg:#EFF2F6; --overlay:rgba(44,62,80,.45);
+  --shadow:0 18px 40px rgba(44,62,80,.25);
+  --logo-accent:#A9561C;
+  /* Sidebar (spec: steel blue with dark slate text, never white) */
+  --side-bg:linear-gradient(180deg,#8FA6B5 0%,#97AEBB 100%); --side-text:#2C3E50; --side-text-active:#1E3344;
+  --side-muted:#4A6275; --side-hover:rgba(255,255,255,.14); --side-active:rgba(30,51,68,.22); --side-indicator:#1E3344; --side-border:#8FA6B5;
+}
+:root{
+  /* Older names used across the app, mapped onto the theme */
   --bg:var(--bg-canvas); --bg2:var(--bg-surface); --panel:var(--bg-elevated); --row:var(--bg-elevated); --line:var(--border-subtle);
   --text:var(--text-primary); --muted:var(--text-secondary);
-  --green:var(--bull-bright); --red:var(--bear-red); --yellow:var(--warn-amber); --sb:#4fd1a5; --blue:#6b9bff; --sky:#5cc8ff;
-  --purple:#b38cff; --white:var(--text-primary); --gray:var(--text-muted);
-  --accent:var(--accent-primary);
+  --green:var(--up); --red:var(--dn); --yellow:var(--warn-amber); --sb:#4fd1a5;
+  --white:var(--text-primary); --gray:var(--text-muted); --accent:var(--accent-primary);
 }
-/* Light theme: add its variables here later as html[data-theme="light"]{ ... } */
-body.shortctx{--accent:var(--bear-red); --accent-primary:var(--bear-red)}
+body.shortctx{--accent:var(--bear-red); --accent-primary:var(--bear-red); --accent-soft:var(--bear-tint); --accent-line:var(--bear-line); --accent-text:var(--bear-text)}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font:14px/1.4 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 @media(min-width:900px){ body{padding-bottom:30px} }
 a{color:var(--accent-primary);text-decoration:none}
 button{font:inherit}
-select,input{background:var(--bg-elevated);color:var(--text-primary);border:1px solid var(--border-subtle);border-radius:7px;padding:6px 9px;font:inherit;font-size:13px}
+select,input{background:var(--bg-field);color:var(--text-primary);border:1px solid var(--border-subtle);border-radius:7px;padding:6px 9px;font:inherit;font-size:13px}
 select:hover,input:hover{border-color:var(--border-strong)} select:focus,input:focus{outline:none;border-color:var(--accent-primary)}
 .num,.tnum,.meta,.bigsc,.n,.cnt,.bd,.pill,.bdbig,td{font-variant-numeric:tabular-nums}
 .sub{color:var(--text-secondary);font-size:12px}
 .wrap{max-width:1280px;margin:0 auto;padding:0 14px}
 .grow{flex:1}
-.up{color:var(--bull-bright)} .dn{color:var(--bear-red)}
+.up{color:var(--up)} .dn{color:var(--dn)}
 
 /* ---------- App bar ---------- */
-.appbar{position:sticky;top:0;z-index:30;background:rgba(11,14,20,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--border-subtle);padding-top:env(safe-area-inset-top)}
+.appbar{position:sticky;top:0;z-index:30;background:var(--topbar-bg);backdrop-filter:blur(8px);border-bottom:1px solid var(--border-subtle);padding-top:env(safe-area-inset-top)}
 .appbar .wrap{display:flex;align-items:center;gap:10px;height:56px;max-width:none}
 .logo{display:flex;align-items:center;gap:10px;min-width:0}
-.logo .mark{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#10B981,#047857);color:#04140d;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:.5px;flex:none}
-.logo .t{font-weight:800;font-size:15px;white-space:nowrap;letter-spacing:.2px} .logo .t span{color:var(--bull-bright)}
+.logo .mark{width:34px;height:34px;border-radius:8px;flex:none;display:block}
+.logo .t{font-weight:800;font-size:15px;white-space:nowrap;letter-spacing:.2px} .logo .t span{color:var(--logo-accent)}
 .logo .s{font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logo>div{min-width:0}
 .tabs{display:none;gap:2px;margin-left:14px;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:9px;padding:3px}
@@ -57,25 +105,25 @@ select:hover,input:hover{border-color:var(--border-strong)} select:focus,input:f
 @media(min-width:900px){ .tabs{display:flex} .bottomnav{display:none !important} }
 .iconbtn{display:inline-flex;align-items:center;gap:6px;background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--text-primary);border-radius:7px;padding:6px 10px;cursor:pointer;white-space:nowrap;font-size:13px}
 .iconbtn:hover{border-color:var(--border-strong);background:var(--bg-hover)}
-.iconbtn.on{border-color:var(--accent-primary);color:var(--accent-primary)}
+.iconbtn.on{border-color:var(--accent-primary);color:var(--accent-text)}
 .iconbtn svg{width:16px;height:16px;flex:none}
 @media(max-width:899px){ .iconbtn .lbl{display:none} .appbar #date{max-width:118px} }
 @media(max-width:520px){ .logo .s{display:none} }
-.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:rgba(17,22,31,.97);border-top:1px solid var(--border-subtle);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--bottom-bg);border-top:1px solid var(--border-subtle);padding-bottom:env(safe-area-inset-bottom)}
 .bottomnav button{flex:1;background:none;border:0;color:var(--text-muted);padding:8px 0 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;cursor:pointer}
 .bottomnav button svg{width:22px;height:22px}
 .bottomnav button.on{color:var(--accent-primary)}
 
 /* ---------- Regime bar + banners ---------- */
-.regime{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:12.5px;border-bottom:1px solid var(--border-subtle);background:var(--warn-tint);color:#FCD34D}
+.regime{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:12.5px;border-bottom:1px solid var(--border-subtle);background:var(--warn-tint);color:var(--warn-text)}
 .regime:empty{display:none}
 .regime b{letter-spacing:.6px;font-size:11px;text-transform:uppercase;flex:none}
 .regime span{min-width:0}
 @media(min-width:900px){ .regime span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} }
-.regime.bad{background:var(--bear-tint);color:#FCA5A5} .regime.good{background:var(--bull-tint);color:#6EE7B7}
+.regime.bad{background:var(--bear-tint);color:var(--bear-text)} .regime.good{background:var(--bull-tint);color:var(--bull-text)}
 .regime svg{width:15px;height:15px;flex:none}
-.banner{background:var(--warn-tint);border:1px solid rgba(245,158,11,.35);color:#FCD34D;padding:7px 10px;border-radius:7px;margin:10px 0 0;font-size:12.5px}
-.err{background:var(--bear-tint);border-color:rgba(239,68,68,.4);color:#FCA5A5}
+.banner{background:var(--warn-tint);border:1px solid var(--warn-line);color:var(--warn-text);padding:7px 10px;border-radius:7px;margin:10px 0 0;font-size:12.5px}
+.err{background:var(--bear-tint);border-color:var(--bear-line);color:var(--bear-text)}
 
 .page{padding-top:14px}
 .view{display:none} .view.on{display:block}
@@ -102,7 +150,7 @@ select:hover,input:hover{border-color:var(--border-strong)} select:focus,input:f
 .bd[data-code],.bd[data-gkey]{cursor:pointer}
 .bd[data-code]:hover,.bd[data-gkey]:hover{background:var(--ct)}
 .bd.more{color:var(--text-secondary);border-color:var(--border-strong);cursor:pointer}
-.newtag{font:800 8.5px/1 ui-monospace,Menlo,Consolas,monospace;background:rgba(56,189,248,.15);color:var(--accent-primary);border:1px solid rgba(56,189,248,.5);border-radius:4px;padding:2px 4px;margin-left:6px;vertical-align:2px;letter-spacing:.5px}
+.newtag{font:800 8.5px/1 ui-monospace,Menlo,Consolas,monospace;background:var(--accent-soft);color:var(--accent-text);border:1px solid var(--accent-line);border-radius:4px;padding:2px 4px;margin-left:6px;vertical-align:2px;letter-spacing:.5px}
 .er{font-weight:700} .er.e1{color:var(--bear-red)} .er.e2{color:var(--warn-amber)} .er.e3{color:var(--text-muted)}
 .st-1{color:var(--text-muted)} .st-2{color:var(--bull-bright)} .st-2C{color:var(--purple)} .st-3{color:var(--blue)} .st-4{color:var(--bear-red)}
 
@@ -140,7 +188,7 @@ body.compact .tline{margin-top:3px}
 .setup{margin-top:6px;font-size:11.5px;color:var(--text-secondary)} .setup .t{font-weight:700}
 .links{display:flex;gap:12px;margin-top:8px;font-size:12px}
 .rsbox{margin-top:8px;padding-top:6px;border-top:1px dashed var(--border-subtle)}
-.c-DDS{color:#2dd4bf}
+.c-DDS{color:var(--teal)}
 
 /* ---------- Popup (badge overflow list) ---------- */
 .pop{position:absolute;z-index:45;width:min(340px,92vw);background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow)}
@@ -156,19 +204,19 @@ body.compact .tline{margin-top:3px}
 
 /* ---------- Scans layout ---------- */
 .scanlayout{display:grid;grid-template-columns:228px minmax(0,1fr);gap:14px;max-width:1920px;margin:0 auto;padding:0 14px}
-.side{position:sticky;top:70px;align-self:start;max-height:calc(100vh - 86px);overflow:auto;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:10px;padding:6px 6px 0;display:flex;flex-direction:column}
-.side h4{font-size:10.5px;letter-spacing:1px;color:var(--text-muted);margin:10px 10px 4px;text-transform:uppercase}
-.side .tr{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;color:var(--text-secondary);padding:7px 10px;border-radius:6px;cursor:pointer;text-align:left;font-weight:600;font-size:13px}
-.side .tr:hover{background:var(--bg-hover);color:var(--text-primary)}
+.side{position:sticky;top:70px;align-self:start;max-height:calc(100vh - 86px);overflow:auto;background:var(--side-bg);border:1px solid var(--side-border);border-radius:10px;padding:6px 6px 0;display:flex;flex-direction:column}
+.side h4{font-size:10.5px;letter-spacing:1px;color:var(--side-muted);margin:10px 10px 4px;text-transform:uppercase}
+.side .tr{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;color:var(--side-text);padding:7px 10px;border-radius:6px;cursor:pointer;text-align:left;font-weight:600;font-size:13px}
+.side .tr:hover{background:var(--side-hover);color:var(--side-text-active)}
 .side .tr .dot{width:8px;height:8px;border-radius:50%;flex:none}
-.side .tr .n,.side .sc2 .n{margin-left:auto;color:var(--text-muted);font-weight:500;font-size:12px}
-.side .tr.on{background:var(--bg-elevated);color:var(--text-primary);box-shadow:inset 2px 0 0 var(--accent-primary)}
+.side .tr .n,.side .sc2 .n{margin-left:auto;color:var(--side-muted);font-weight:500;font-size:12px}
+.side .tr.on{background:var(--side-active);color:var(--side-text-active);box-shadow:inset 2px 0 0 var(--side-indicator)}
 .side .subs{display:none;margin:2px 0 6px 18px}
 .side .tr.on + .subs{display:block}
-.side .sc2{display:flex;width:100%;background:none;border:0;color:var(--text-muted);padding:5px 10px;border-radius:5px;cursor:pointer;font-size:12.5px;text-align:left}
-.side .sc2:hover{color:var(--text-primary)}
-.side .sc2.on{color:var(--text-primary);background:var(--bg-elevated)}
-.srcfoot{margin-top:auto;border-top:1px solid var(--border-subtle);padding:9px 10px;font-size:11.5px;color:var(--text-muted);display:flex;align-items:center;gap:7px;position:sticky;bottom:0;background:var(--bg-surface)}
+.side .sc2{display:flex;width:100%;background:none;border:0;color:var(--side-text);opacity:.85;padding:5px 10px;border-radius:5px;cursor:pointer;font-size:12.5px;text-align:left}
+.side .sc2:hover{color:var(--side-text-active);opacity:1}
+.side .sc2.on{color:var(--side-text-active);background:var(--side-hover);opacity:1}
+.srcfoot{margin-top:auto;border-top:1px solid var(--border-subtle);padding:9px 10px;font-size:11.5px;color:var(--side-text);display:flex;align-items:center;gap:7px;position:sticky;bottom:0;background:transparent;border-top-color:var(--side-hover)}
 .srcfoot .led{width:7px;height:7px;border-radius:50%;background:var(--bull-bright);flex:none}
 .srcfoot .led.warn{background:var(--warn-amber)} .srcfoot .led.bad{background:var(--bear-red)}
 .scanmain{min-width:0}
@@ -179,8 +227,8 @@ body.compact .tline{margin-top:3px}
 .chip{flex:none;border:1px solid var(--border-subtle);background:var(--bg-surface);color:var(--text-secondary);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer;user-select:none;white-space:nowrap}
 .chip:hover{border-color:var(--border-strong);color:var(--text-primary)}
 .chip b{color:var(--text-primary);margin-left:4px}
-.chip.on{color:var(--accent-primary);background:rgba(56,189,248,.10);border-color:var(--accent-primary)}
-body.shortctx .chip.on{background:var(--bear-tint)}
+.chip.on{color:var(--accent-text);background:var(--accent-soft);border-color:var(--accent-primary)}
+
 .seg{display:inline-flex;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:7px;padding:2px}
 .seg button{background:none;border:0;color:var(--text-muted);padding:4px 10px;border-radius:5px;cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px}
 .seg button.on{background:var(--bg-hover);color:var(--text-primary)}
@@ -280,13 +328,13 @@ body.shortctx .chip.on{background:var(--bear-tint)}
 .psec{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin:10px 0 4px}
 .pl{margin:0;padding-left:18px;font-size:12.5px;line-height:1.55;color:var(--text-secondary)} .pl li{margin-bottom:3px}
 .pnow{font-size:12.5px;line-height:1.5;color:var(--text-secondary)}
-.pnow.live{background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.3);border-radius:6px;padding:7px 9px;color:var(--text-primary)}
-.scrim{position:fixed;inset:57px 0 0 0;background:rgba(0,0,0,.45);z-index:55;display:none}
+.pnow.live{background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:6px;padding:7px 9px;color:var(--text-primary)}
+.scrim{position:fixed;inset:57px 0 0 0;background:var(--overlay);z-index:55;display:none}
 .scrim.on{display:block}
 @media(min-width:1280px){ .scrim{background:transparent} }
 
 /* ---------- Settings modal ---------- */
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:70;display:none;align-items:flex-start;justify-content:center;padding:50px 12px;overflow:auto}
+.modal{position:fixed;inset:0;background:var(--overlay);z-index:70;display:none;align-items:flex-start;justify-content:center;padding:50px 12px;overflow:auto}
 .modal.on{display:flex}
 .modal .box{background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:12px;max-width:560px;width:100%;padding:16px 18px;box-shadow:var(--shadow)}
 .set{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:11px 0;border-top:1px solid var(--border-subtle)}
@@ -339,11 +387,11 @@ body.shortctx .chip.on{background:var(--bear-tint)}
 .gind .sec{color:var(--text-muted);font-size:11px}
 .pills{display:flex;gap:4px;margin-left:auto;align-items:center}
 .pill{font:600 10.5px/1 ui-monospace,Menlo,Consolas,monospace;padding:4px 6px;border-radius:4px;background:var(--bg-elevated);color:var(--text-secondary)}
-.pill b{color:var(--text-primary)} .pill.hot{background:var(--bull-tint);color:#6EE7B7} .pill.hot b{color:#A7F3D0}
+.pill b{color:var(--text-primary)} .pill.hot{background:var(--bull-tint);color:var(--bull-text)} .pill.hot b{color:var(--bull-text)}
 .tchips{display:flex;flex-wrap:wrap;gap:6px}
 .tchip{display:flex;align-items:center;gap:6px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:5px;padding:5px 8px;font-size:12px;font-weight:700;color:var(--text-primary)}
 .tchip small{font-weight:500;font-size:10.5px}
-.tchip.inscan{border-color:rgba(16,185,129,.45)}
+.tchip.inscan{border-color:var(--bull-bright)}
 .tchip.inscan::after{content:"★";color:var(--warn-amber);font-size:10px}
 
 /* ---------- Market tables ---------- */
@@ -364,7 +412,7 @@ body.shortctx .chip.on{background:var(--bear-tint)}
 #snaphost .colbody,#snaphost .cols.grid .colbody{max-height:none !important;overflow:visible !important}
 #snaphost .detail{display:none !important}
 .snapfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;color:var(--text-muted);font-size:12px}
-.snapfoot .logo .mark{width:24px;height:24px;font-size:10px;border-radius:6px}
+.snapfoot .logo .mark{width:24px;height:24px;border-radius:6px}
 .snapfoot .logo .t{font-size:13px}
 </style>
 </head>
@@ -373,8 +421,8 @@ body.shortctx .chip.on{background:var(--bear-tint)}
 <header class="appbar">
   <div class="wrap">
     <div class="logo">
-      <div class="mark">MT</div>
-      <div><div class="t">MT <span>Setup</span> Scanner</div><div class="s" id="asof">Loading…</div></div>
+      <img class="mark" src="icons/icon-192.png" alt="">
+      <div><div class="t">Swing <span>Scout</span></div><div class="s" id="asof">Loading…</div></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab" data-v="watchlist">Watchlist</button>
@@ -533,6 +581,23 @@ body.shortctx .chip.on{background:var(--bear-tint)}
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 /* ---------- Badge families (one color per trader) + definitions ---------- */
+/* ---------- Colors drawn in code, per theme (CSS colors live in the theme blocks at the top) ---------- */
+const PALETTES = {
+  "denarii-forged": {
+    fam:{short:"#ff5c5c", kq:"#f2b84b", mm:"#e9e46b", on:"#6b9bff", kell:"#ff8f4d", rs:"#b38cff", sb:"#4fd1a5", db:"#45d36b", mom:"#5cc8ff"},
+    neutral:"#E5E7EB", muted:"#A1A1AA", up:"#22C55E", dn:"#EF4444", amber:"#F59E0B", teal:"#14B8A6", gold:"#f5c542",
+    lime:"#a3e635", purple:"#c792ea", blue:"#7db3ff", line:"#2E2A26",
+    sectors:["#5aa9ff","#4fd1c5","#f5c542","#ff7a59","#c792ea","#3ddc84","#ff5c8a","#9aa5ff","#e0a96d","#7fd3ff","#b5e853"]},
+  "harbor-light": {
+    fam:{short:"#B83A3A", kq:"#966400", mm:"#7A6F00", on:"#2F5FD0", kell:"#BB5216", rs:"#7448C9", sb:"#0F7C66", db:"#1E7A3A", mom:"#16719F"},
+    neutral:"#2C3E50", muted:"#6B7D8E", up:"#2F7D62", dn:"#B04A44", amber:"#9A6125", teal:"#2F7F86", gold:"#8F6A00",
+    lime:"#557F17", purple:"#7448C9", blue:"#2F5FD0", line:"#CDD5DF",
+    sectors:["#2F6FB8","#1F8A82","#9A7A10","#C0562F","#8A4FB8","#2E8A4A","#B8406A","#5A66C8","#9A6A3A","#2C86A8","#6A8A1A"]},
+};
+const LOGO_DATA = "data:image/png;base64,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";   /* embedded so saved images work from a file on the PC */
+const themeKey = () => document.documentElement.dataset.theme === "harbor-light" ? "harbor-light" : "denarii-forged";
+const pal = () => PALETTES[themeKey()];
+
 const FAMILIES = [
   {id:"short", name:"Short signals", color:"#ff5c5c", codes:["PSHORT","KWARN"]},
   {id:"kq",    name:"Qullamaggie",   color:"#f2b84b", codes:["KQ","EP"]},
@@ -544,13 +609,15 @@ const FAMILIES = [
   {id:"db",    name:"Darvas",        color:"#45d36b", codes:["DB"]},
   {id:"mom",   name:"Momentum",      color:"#5cc8ff", codes:["TML","52W","HV"]},
 ];
+FAMILIES.forEach(f => Object.defineProperty(f, "color", {get: () => pal().fam[f.id]}));
+FAMILIES.forEach(f => Object.defineProperty(f, "color", {get: () => pal().fam[f.id]}));
 const FAM_OF = {}; FAMILIES.forEach(f => f.codes.forEach(c => FAM_OF[c] = f));
-const colorOf = code => (FAM_OF[code] || {color:"#94A3B8"}).color;
+const colorOf = code => FAM_OF[code] ? FAM_OF[code].color : pal().muted;
 const hexA = (hex, a) => { const h = hex.replace("#",""), n = parseInt(h.length === 3 ? h.split("").map(x => x+x).join("") : h, 16);
   return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
 const cvars = c => `--c:${c};--cb:${hexA(c,.5)};--ct:${hexA(c,.16)};--cf:${hexA(c,.3)}`;
 const BADGE_ORDER = FAMILIES.flatMap(f => f.codes);
-const SCAN_COLORS = new Proxy({}, {get: (_, code) => code === "WL" ? "#e6edf3" : code === "RSUP" ? colorOf("RSNH") : colorOf(code)});
+const SCAN_COLORS = new Proxy({}, {get: (_, code) => code === "WL" ? pal().neutral : code === "RSUP" ? colorOf("RSNH") : colorOf(code)});
 const OUTLINE_FILL = "Filled = triggered today. Outlined = setting up or holding. Dashed = unconfirmed.";
 /* Category chips (scan filter + playbook filter) */
 const CATS = [
@@ -784,21 +851,22 @@ function badgeChip(code, b, ticker){
   return `<span class="bd${fill}${unv}" style="${cvars(colorOf(code))}" data-code="${code}" data-t="${esc(ticker||"")}" title="${esc(info.name)}: click for details">${badgeLabel(code, b)}</span>`;
 }
 const TRADERS = [
-  {id:"all", name:"All scans", list:true, color:"#e6edf3", codes:null, blurb:"Every scan side by side. Pick a trader on the left to focus."},
-  {id:"wl", name:"Top Watchlist", list:true, color:"#e6edf3", codes:["WL"], blurb:"The 25 highest Setup scores across every long setup (shorts left out)."},
-  {id:"rs", name:"Relative Strength", list:true, color:"#7db3ff", codes:["RSNH","RSUP","DDS","97C"], blurb:"Leaders and future leaders: RS line at new highs (best when it leads price), RS rank climbing fast, stocks that held up on the market's down days, and the 97 Club."},
-  {id:"short", name:"Short ideas", list:true, color:"#ff6b6b", codes:["PSHORT","KWARN"], blurb:"Parabolic runs that are cracking, plus Kell warning signs (Exhaustion, Extended, Wedge Drop). Check the Market tab, borrow availability and your risk before shorting."},
-  {id:"kq", name:"Qullamaggie", color:"#f5c542", codes:["KQ","EP","PSHORT"], blurb:"Kristjan Kullamägi: breakouts from tight flags after big moves, Episodic Pivots on big news or earnings gaps, and Parabolic Shorts."},
-  {id:"mm", name:"Minervini", color:"#f5c542", codes:["MM","VCP","PP"], blurb:"Mark Minervini: the Trend Template filter, Volatility Contraction Patterns and Power Plays."},
-  {id:"on", name:"O'Neil / IBD", color:"#4c7dff", codes:["ON","CWH","FB","PEG"], blurb:"William O'Neil: CAN SLIM stock filter, Cup with Handle and Flat Base patterns, and Power Earnings Gaps. Market direction (Follow-Through Days) is on the Market tab."},
-  {id:"kell", name:"Oliver Kell", color:"#ff9f43", codes:["KFOCUS","KELL","KRE","KWARN","SNORT"], blurb:"Oliver Kell's Cycle of Price Action. Focus 12 is the short list to actually watch. All Kell lists are $50+ stocks trading $50M+ a day; buy setups also need RS 85+."},
-  {id:"sb", name:"Stockbee", color:"#5fd3a5", codes:["SB4","SBW","SB9"], blurb:"Pradeep Bonde's momentum burst scans."},
-  {id:"db", name:"Darvas", color:"#3ddc84", codes:["DB"], blurb:"Nicolas Darvas box breakouts near 52-week highs (outlined = sitting just under the box top)."},
-  {id:"mom", name:"Momentum lists", color:"#6cc7ff", codes:["TML","52W","HV"], blurb:"General leadership lists: liquid growth, new highs and record volume."},
+  {id:"all", name:"All scans", list:true, codes:null, blurb:"Every scan side by side. Pick a trader on the left to focus."},
+  {id:"wl", name:"Top Watchlist", list:true, codes:["WL"], blurb:"The 25 highest Setup scores across every long setup (shorts left out)."},
+  {id:"rs", name:"Relative Strength", list:true, codes:["RSNH","RSUP","DDS","97C"], blurb:"Leaders and future leaders: RS line at new highs (best when it leads price), RS rank climbing fast, stocks that held up on the market's down days, and the 97 Club."},
+  {id:"short", name:"Short ideas", list:true, codes:["PSHORT","KWARN"], blurb:"Parabolic runs that are cracking, plus Kell warning signs (Exhaustion, Extended, Wedge Drop). Check the Market tab, borrow availability and your risk before shorting."},
+  {id:"kq", name:"Qullamaggie", codes:["KQ","EP","PSHORT"], blurb:"Kristjan Kullamägi: breakouts from tight flags after big moves, Episodic Pivots on big news or earnings gaps, and Parabolic Shorts."},
+  {id:"mm", name:"Minervini", codes:["MM","VCP","PP"], blurb:"Mark Minervini: the Trend Template filter, Volatility Contraction Patterns and Power Plays."},
+  {id:"on", name:"O'Neil / IBD", codes:["ON","CWH","FB","PEG"], blurb:"William O'Neil: CAN SLIM stock filter, Cup with Handle and Flat Base patterns, and Power Earnings Gaps. Market direction (Follow-Through Days) is on the Market tab."},
+  {id:"kell", name:"Oliver Kell", codes:["KFOCUS","KELL","KRE","KWARN","SNORT"], blurb:"Oliver Kell's Cycle of Price Action. Focus 12 is the short list to actually watch. All Kell lists are $50+ stocks trading $50M+ a day; buy setups also need RS 85+."},
+  {id:"sb", name:"Stockbee", codes:["SB4","SBW","SB9"], blurb:"Pradeep Bonde's momentum burst scans."},
+  {id:"db", name:"Darvas", codes:["DB"], blurb:"Nicolas Darvas box breakouts near 52-week highs (outlined = sitting just under the box top)."},
+  {id:"mom", name:"Momentum lists", codes:["TML","52W","HV"], blurb:"General leadership lists: liquid growth, new highs and record volume."},
 ];
 const SHORT_CODES = ["PSHORT","KWARN"];
 TRADERS.forEach(t => { const f = FAMILIES.find(x => x.id === t.id); if(f) t.color = f.color; });
-const SECTOR_COLORS = ["#5aa9ff","#4fd1c5","#f5c542","#ff7a59","#c792ea","#3ddc84","#ff5c8a","#9aa5ff","#e0a96d","#7fd3ff","#b5e853"];
+TRADERS.forEach(t => Object.defineProperty(t, "color", {get: () => ({all:1, wl:1}[t.id] ? pal().neutral : pal().fam[t.id] || pal().muted)}));
+const SECTOR_COLORS = new Proxy([], {get: (_, k) => k === "length" ? pal().sectors.length : pal().sectors[k]});
 const touch = window.matchMedia("(hover:none)").matches;
 const state = { data:null, status:null, view:"watchlist", trader:"all", scan:null, sort:"score", q:"", layout:"grid", mode:"board",
   f:{}, tsort:null, open:new Set(), order:[] };
@@ -812,8 +880,8 @@ const MORE_KEYS = ["pmin","pmax","mcmin","mcmax","sector","industry","theme","gr
 const fmt = (n,d=2) => { if(n==null) return "–"; const t = Number(n).toFixed(d); return /^-0(\.0+)?$/.test(t) ? t.slice(1) : t; };
 const sign = n => n==null ? "–" : (n>0?"+":"") + fmt(n, Math.abs(n)>=100?0:1) + "%";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const scoreColor = s => s>=80 ? "#3ddc84" : s>=65 ? "#a3e635" : s>=50 ? "#f5c542" : "#ff5c5c";
-const rsColor = r => r>=90 ? "#3ddc84" : r>=80 ? "#a3e635" : r>=70 ? "#f5c542" : r>=50 ? "#8b9aab" : "#ff5c5c";
+const scoreColor = s => { const p = pal(); return s>=80 ? p.up : s>=65 ? p.lime : s>=50 ? p.gold : p.dn; };
+const rsColor = r => { const p = pal(); return r>=90 ? p.up : r>=80 ? p.lime : r>=70 ? p.gold : r>=50 ? p.muted : p.dn; };
 const stCls = st => !st ? "st-1" : st==="2C" ? "st-2C" : "st-" + st[0];
 const tvSymbol = t => t.replace(/-/g, ".");
 const mcapTxt = m => m==null ? "" : m >= 1000 ? "$"+(m/1000).toFixed(2)+"T" : "$"+fmt(m,1)+"B";
@@ -891,8 +959,8 @@ function spark(s){
   const x = i => pad + i*(W-2*pad)/(pts.length-1), y = p => H-pad-(p-lo)/(hi-lo)*(H-2*pad);
   const d = pts.map((p,i) => (i?"L":"M") + x(i).toFixed(1) + " " + y(p).toFixed(1)).join(" ");
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-    <line x1="0" x2="${W}" y1="${y(s.pivot)}" y2="${y(s.pivot)}" stroke="#f5c542" stroke-dasharray="6 5" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
-    <path d="${d}" fill="none" stroke="${pts.at(-1)>=pts[0]?"#3ddc84":"#ff5c5c"}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    <line x1="0" x2="${W}" y1="${y(s.pivot)}" y2="${y(s.pivot)}" stroke="${pal().gold}" stroke-dasharray="6 5" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+    <path d="${d}" fill="none" stroke="${pts.at(-1)>=pts[0]?pal().up:pal().dn}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
     <div class="sub">Last 60 closes · dashed = pivot $${fmt(s.pivot)}</div>`;
 }
 
@@ -902,15 +970,15 @@ function rsSpark(s){
   const W = 600, H = 60, pad = 4, lo = Math.min(...pts), hi = Math.max(...pts) || 1;
   const x = i => pad + i*(W-2*pad)/(pts.length-1), y = p => H-pad-(p-lo)/((hi-lo)||1)*(H-2*pad);
   const d = pts.map((p,i) => (i?"L":"M") + x(i).toFixed(1) + " " + y(p).toFixed(1)).join(" ");
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:60px"><path d="${d}" fill="none" stroke="#c792ea" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:60px"><path d="${d}" fill="none" stroke="${pal().purple}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function rsBlock(s){
   const L = [];
   const d20 = s.rs20 != null ? s.rs - s.rs20 : null, d5 = s.rs5 != null ? s.rs - s.rs5 : null;
-  if(d20 != null) L.push(`<div class="setup"><span class="t" style="color:#7db3ff">RS rank ${s.rs}</span> · ${d5>=0?"+":""}${d5} in 1 week, ${d20>=0?"+":""}${d20} in 4 weeks (was ${s.rs20})</div>`);
-  if(s.rsLineVsHigh != null) L.push(`<div class="setup"><span class="t" style="color:#c792ea">RS line vs SPY</span> · ${s.rsLineVsHigh >= -0.1 ? "at a 52-week high" : `${Math.abs(s.rsLineVsHigh)}% below its 52-week high`}${s.badges.RSNH && s.badges.RSNH.lead ? `, leading price (still ${Math.abs(s.badges.RSNH.priceFromHigh)}% below its high)` : ""}</div>`);
+  if(d20 != null) L.push(`<div class="setup"><span class="t" style="color:${pal().blue}">RS rank ${s.rs}</span> · ${d5>=0?"+":""}${d5} in 1 week, ${d20>=0?"+":""}${d20} in 4 weeks (was ${s.rs20})</div>`);
+  if(s.rsLineVsHigh != null) L.push(`<div class="setup"><span class="t" style="color:${pal().purple}">RS line vs SPY</span> · ${s.rsLineVsHigh >= -0.1 ? "at a 52-week high" : `${Math.abs(s.rsLineVsHigh)}% below its 52-week high`}${s.badges.RSNH && s.badges.RSNH.lead ? `, leading price (still ${Math.abs(s.badges.RSNH.priceFromHigh)}% below its high)` : ""}</div>`);
   if(s.downDays) L.push(`<div class="setup"><span class="t c-DDS">Market down days</span> · ${s.downDays.days} in the last 25 sessions (SPY ${s.downDays.spySum}%): stock ${s.downDays.stockSum>=0?"+":""}${s.downDays.stockSum}%, up on ${s.downDays.upDays} of them (captured ${s.downDays.capture}% of the drop)</div>`);
-  if(s.shortFloat != null || s.shortRatio != null) L.push(`<div class="setup"><span class="t" style="color:#ff6b6b">Short interest</span> · ${s.shortFloat != null ? s.shortFloat + "% of float" : "–"} · ${s.shortRatio != null ? s.shortRatio + " days to cover" : "–"}${s.shortFloat >= 20 ? " (crowded, squeeze risk)" : ""}</div>`);
+  if(s.shortFloat != null || s.shortRatio != null) L.push(`<div class="setup"><span class="t" style="color:${pal().fam.short}">Short interest</span> · ${s.shortFloat != null ? s.shortFloat + "% of float" : "–"} · ${s.shortRatio != null ? s.shortRatio + " days to cover" : "–"}${s.shortFloat >= 20 ? " (crowded, squeeze risk)" : ""}</div>`);
   return L.length || s.rsLine ? `<div class="rsbox">${rsSpark(s)}${s.rsLine ? `<div class="sub">RS line (price ÷ SPY), last 60 days</div>` : ""}${L.join("")}</div>` : "";
 }
 function detailParts(s){
@@ -955,7 +1023,7 @@ function details(s){
   return BADGE_ORDER.filter(k => P[k]).map(k => `<div class="setup"><span class="t" style="color:${colorOf(k)}">${P[k].title}</span> · ${P[k].body}</div>`).join("");
 }
 
-const scoreCol = n => n>=90 ? "#10B981" : n>=80 ? "#14B8A6" : n>=70 ? "#F59E0B" : n>=50 ? "#94A3B8" : "#EF4444";
+const scoreCol = n => { const p = pal(); return n>=90 ? p.up : n>=80 ? p.teal : n>=70 ? p.amber : n>=50 ? p.muted : p.dn; };
 const erTag = s => s.erDays == null ? "" : `<span class="er ${s.erDays<=3?"e1":s.erDays<=7?"e2":"e3"}" title="Earnings in ${s.erDays} days">ER ${s.erDays}d</span>`;
 const isShortCtx = () => state.trader === "short" || SHORT_CODES.includes(state.scan) || state.f.cat === "short";
 function scoreHTML(s, skip){
@@ -1060,20 +1128,20 @@ function entryList(){
                : [[code, {state:"hit"}]];
     keys.forEach(([key, b]) => out.push({key, code, b, f, info: BADGE_INFO[key], what: BADGE_WHAT[key]}));
   }));
-  Object.entries(EXTRA_INFO).forEach(([key, info]) => out.push({key, code:null, info, what: info.what, f:{id:"num", name:"Numbers & tags", color:"#94A3B8"}}));
+  Object.entries(EXTRA_INFO).forEach(([key, info]) => out.push({key, code:null, info, what: info.what, f:{id:"num", name:"Numbers & tags", get color(){ return pal().muted; }}}));
   return out;
 }
 function entryChip(e){
-  if(!e.code) return `<span class="bd" style="${cvars("#94A3B8")}">${{"X:SCORE":"SCORE","X:RS":"RS","X:STAGE":"STG","X:ER":"ER-n","X:SI":"SI","X:NEW":"NEW","X:COLS":"COLS"}[e.key]}</span>`;
+  if(!e.code) return `<span class="bd" style="${cvars(pal().muted)}">${{"X:SCORE":"SCORE","X:RS":"RS","X:STAGE":"STG","X:ER":"ER-n","X:SI":"SI","X:NEW":"NEW","X:COLS":"COLS"}[e.key]}</span>`;
   return `<span class="bd" style="${cvars(e.f.color)}">${badgeLabel(e.code, e.b)}</span>`;
 }
 function renderDrawerTools(){
   $("#dcats").innerHTML = CATS.map(c => `<span class="chip ${drawer.cat===c.id?"on":""}" data-dcat="${c.id}">${esc(c.name)}</span>`).join("") +
     `<span class="chip ${drawer.cat==="num"?"on":""}" data-dcat="num">Numbers &amp; tags</span>` +
     `<select id="dtrader" aria-label="Trader" style="flex:none;padding:3px 7px;font-size:12px"><option value="">All traders</option>${FAMILIES.map(f => `<option value="${f.id}" ${drawer.trader===f.id?"selected":""}>${esc(f.name)}</option>`).join("")}</select>`;
-  $("#dstates").innerHTML = `<span><span class="bd fill" style="${cvars("#10B981")}">FILLED</span>Triggered today</span>
-    <span><span class="bd" style="${cvars("#10B981")}">OUTLINED</span>Setting up / near trigger</span>
-    <span><span class="bd unv" style="${cvars("#10B981")}">DASHED</span>Unconfirmed / pending</span>
+  $("#dstates").innerHTML = `<span><span class="bd fill" style="${cvars(pal().up)}">FILLED</span>Triggered today</span>
+    <span><span class="bd" style="${cvars(pal().up)}">OUTLINED</span>Setting up / near trigger</span>
+    <span><span class="bd unv" style="${cvars(pal().up)}">DASHED</span>Unconfirmed / pending</span>
     <span class="sub" style="flex-basis:100%">Badge color = trader. Red badges are short-side signals.</span>`;
 }
 function renderDrawer(focusKey, ticker){
@@ -1116,11 +1184,25 @@ function closeDrawer(){ $$(".drawer").forEach(d => d.classList.remove("on")); $(
 function openSettings(){ closeDrawer(); closePop(); renderSettings(); $("#settings").classList.add("on"); $("#scrim").classList.add("on"); $("#setBtn").classList.add("on"); }
 
 /* ---------- Settings ---------- */
-const settings = { theme:"dark", badges:"above", density:"comfortable", start:"last", tick:"details" };
-function loadSettings(){ try{ Object.assign(settings, JSON.parse(store.get("settings") || "{}")); }catch{} applySettings(); }
+const settings = { badges:"above", density:"comfortable", start:"last", tick:"details" };
+/* Theme: one choice shared by every MountyTech app on the same site ("mt-theme" in browser storage).
+   denarii-forged = dark, harbor-light = light, auto = follow the device. */
+const THEMES = [["denarii-forged","Denarii Forged (dark)"],["harbor-light","Harbor Light (light)"],["auto","Match my device"]];
+function themeChoice(){ const t = store.get("theme"); return THEMES.some(x => x[0] === t) ? t : "denarii-forged"; }
+const darkMQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+function resolveTheme(t){ return t === "auto" ? (darkMQ && !darkMQ.matches ? "harbor-light" : "denarii-forged") : t; }
+function applyTheme(){
+  const t = resolveTheme(themeChoice());
+  document.documentElement.dataset.theme = t;
+  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = t === "harbor-light" ? "#E8ECF1" : "#0B0B0C";
+}
+/* another MountyTech app or tab on this site switched themes: follow it */
+addEventListener("storage", e => { if(e.key === "mt-theme"){ applyTheme(); if(state.data){ renderAll(); fitBadges(); } } });
+if(darkMQ) darkMQ.addEventListener("change", () => { if(themeChoice() === "auto"){ applyTheme(); if(state.data) renderAll(); } });
+function loadSettings(){ try{ const o = JSON.parse(store.get("settings") || "{}"); delete o.theme; Object.assign(settings, o); }catch{} applySettings(); }
 function saveSettings(){ store.set("settings", JSON.stringify(settings)); applySettings(); if(state.data) renderAll(); }
 function applySettings(){
-  document.documentElement.dataset.theme = settings.theme;
+  applyTheme();
   document.body.classList.toggle("bbelow", settings.badges === "below");
   document.body.classList.toggle("compact", settings.density === "compact");
 }
@@ -1133,7 +1215,7 @@ function renderSettings(){
     ? `Schwab API (PC version) · last scan ${esc(new Date(st.lastRun).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}))}${st.tokenDaysLeft!=null?` · login good for ${fmt(st.tokenDaysLeft,1)} more days`:""}`
     : `Yahoo Finance (web version, nightly on GitHub) · last scan ${esc(new Date(st.lastRun).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}))}`;
   $("#setBody").innerHTML =
-    row("Theme", "Light theme is on the way.", sel("theme", settings.theme, [["dark","Dark (slate navy)"],["light","Light (coming soon)",true]])) +
+    row("Theme", "Shared with your other MountyTech apps on this site.", sel("theme", themeChoice(), THEMES)) +
     row("Badge position", "Where the badge row sits on each stock card.", sel("badges", settings.badges, [["above","Above the ticker"],["below","Below the stats"]])) +
     row("Row density", "Compact fits more stocks on screen.", sel("density", settings.density, [["comfortable","Comfortable"],["compact","Compact"]])) +
     row("Clicking a ticker", "What happens when you click a ticker symbol.", sel("tick", settings.tick, [["details","Show details"],["tv","Open TradingView"],["webull","Open Webull"]])) +
@@ -1299,7 +1381,7 @@ function renderScans(){
     $("#tablewrap").innerHTML = "";
     $("#cols").innerHTML = cols.map(c => {
       const rows = colRows(c);
-      return `<section class="col" id="col-${esc(c.code)}" data-c="${esc(c.code)}" style="--cc:${SCAN_COLORS[c.code] || "#2D384B"}">
+      return `<section class="col" id="col-${esc(c.code)}" data-c="${esc(c.code)}" style="--cc:${SCAN_COLORS[c.code] || pal().line}">
         <div class="colhead" draggable="${cols.length > 1 && !touch}" title="${cols.length > 1 && !touch ? "Drag to move this column" : ""}"><span class="grip noexp" ${cols.length > 1 ? "" : "hidden"}>⋮⋮</span><span class="nm" title="${esc(c.name)}">${esc(c.name)}</span><span class="cnt">(${rows.length})</span>
           <div class="cp noexp"><button data-copy="tv" title="Save as a TradingView watchlist file (also copies it)">TV</button><button data-copy="x" title="Copy tickers for X">X</button><button data-snap title="Save image">IMG</button></div>
         </div>
@@ -1461,7 +1543,7 @@ function renderSectors(){
         <td class="nm" style="border-left-color:transparent">${esc(p.name)}</td>
         <td><span class="pulsepill ${pulseClass(p.status)}">${esc(p.status)}</span></td>
         <td class="hide-sm sub">${pulseNote(p)}</td>
-        <td class="num"><span class="bdbig" style="color:${p.distDays>=6?"#ff5c5c":p.distDays>=4?"#f5c542":"#3ddc84"}">${p.distDays}</span></td>
+        <td class="num"><span class="bdbig" style="color:${p.distDays>=6?pal().dn:p.distDays>=4?pal().gold:pal().up}">${p.distDays}</span></td>
         <td class="sym">${esc(p.sym)}</td></tr>`).join("")
     : `<tr><td class="sub">Market Pulse appears after the next scan.</td></tr>`;
   const q = pulse.find(p => p.sym === "QQQ") || pulse[0];
@@ -1507,12 +1589,12 @@ const fileSafe = t => t.replace(/[^A-Za-z0-9 _-]+/g, " ").replace(/\s+/g, " ").t
 async function exportTV(sections, title){
   const text = tvListText(sections), n = text.split(",").filter(x => !x.startsWith("###")).length;
   if(!n){ toast("Nothing to export"); return; }
-  downloadText(text, `MT ${fileSafe(title)} ${state.data.asOf}.txt`);
+  downloadText(text, `Swing Scout ${fileSafe(title)} ${state.data.asOf}.txt`);
   try{ await navigator.clipboard.writeText(text); }catch{}
   toast(`Saved ${n} tickers as a TradingView list (also copied)`);
 }
 async function copyTickers(rows, kind, title){
-  if(kind === "tv") return exportTV([{name: title || "MT Scanner", rows}], title || "list");
+  if(kind === "tv") return exportTV([{name: title || "Swing Scout", rows}], title || "list");
   const text = rows.map(s => "$" + tvSymbol(s.ticker)).join(" ");
   try{ await navigator.clipboard.writeText(text); toast(`Copied ${rows.length} tickers`); }catch{ prompt("Copy:", text); }
 }
@@ -1535,13 +1617,13 @@ async function snap(el, name, width){
     const clone = el.cloneNode(true);
     clone.querySelectorAll("details").forEach(d => d.open = true);
     host.appendChild(clone);
-    host.insertAdjacentHTML("beforeend", `<div class="snapfoot"><div class="logo"><div class="mark">MT</div><div class="t">MT <span>Setup</span> Scanner</div></div><div>Data as of ${esc(state.data.asOf)} close · Not financial advice</div></div>`);
+    host.insertAdjacentHTML("beforeend", `<div class="snapfoot"><div class="logo"><img class="mark" src="${LOGO_DATA}" alt=""><div class="t">Swing <span>Scout</span></div></div><div>Data as of ${esc(state.data.asOf)} close · Not financial advice</div></div>`);
     document.body.appendChild(host);
-    const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg-canvas").trim() || "#0B0E14";
+    const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg-canvas").trim() || "#0B0B0C";
     const canvas = await h2c(host, {backgroundColor:bg, scale:2, useCORS:true, logging:false});
     host.remove();
     const a = document.createElement("a");
-    a.download = `mt-${name}-${state.data.asOf}.png`;
+    a.download = `swing-scout-${name}-${state.data.asOf}.png`;
     a.href = canvas.toDataURL("image/png"); a.click();
     toast("Image saved");
   }catch(e){ document.getElementById("snaphost")?.remove(); toast(e.message); }
@@ -1616,7 +1698,9 @@ $("#setClose").onclick = closeDrawer;
 $("#settings").onclick = e => {
   if(e.target.id === "resetF"){ state.f = {...F_DEFAULT}; resetOrder(); renderFilterPanel(); state.q = ""; $("#search").value = ""; saveFilters(); syncFilterInputs(); setMode("board"); applyLayout(touch || innerWidth < 900 ? "row" : "grid"); toast("Filters and layout reset"); }
 };
-$("#settings").onchange = e => { const k = e.target.dataset.set; if(k){ settings[k] = e.target.value; saveSettings(); } };
+$("#settings").onchange = e => { const k = e.target.dataset.set; if(!k) return;
+  if(k === "theme"){ store.set("theme", e.target.value); applyTheme(); if(state.data){ renderAll(); fitBadges(); } return; }
+  settings[k] = e.target.value; saveSettings(); };
 
 
 /* ---------- More filters panel ---------- */
@@ -1668,7 +1752,7 @@ $("#fpanel").onclick = e => { if(e.target.id === "fClear"){ MORE_KEYS.forEach(k 
 function renderArrange(){
   const cols = columns();
   $("#arrBody").innerHTML = `<p class="sub" style="margin:0 0 10px">Use the arrows to move a scan. The order is saved and used everywhere that scan appears.${touch ? "" : " On a computer you can also drag a column by its header."}</p>` +
-    cols.map((c, i) => `<div class="arr" style="--cc:${SCAN_COLORS[c.code] || "#2D384B"}"><span class="n">${i+1}</span><span class="nm">${esc(c.name)}</span>
+    cols.map((c, i) => `<div class="arr" style="--cc:${SCAN_COLORS[c.code] || pal().line}"><span class="n">${i+1}</span><span class="nm">${esc(c.name)}</span>
       <button data-mv="${esc(c.code)}" data-d="-1" ${i===0?"disabled":""} title="Move left / up">▲</button><button data-mv="${esc(c.code)}" data-d="1" ${i===cols.length-1?"disabled":""} title="Move right / down">▼</button></div>`).join("") +
     `<div style="margin-top:12px"><button class="iconbtn" id="arrReset">Reset to default order</button></div>`;
 }
