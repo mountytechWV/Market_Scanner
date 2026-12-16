@@ -373,7 +373,7 @@ def _reset_yahoo_token() -> None:
         print(f"  couldn't reset the Yahoo token: {e}", file=sys.stderr)
 
 
-INFO_WAITS = [60, 180, 300, 300]   # seconds to pause before each retry when Yahoo blocks company lookups
+INFO_WAITS = [60, 180, 300, 300, 300, 420, 420, 420]   # seconds to pause before each retry when Yahoo blocks company lookups
 
 
 def has_info(i: dict | None) -> bool:
@@ -382,7 +382,7 @@ def has_info(i: dict | None) -> bool:
 
 def fetch_info(tickers: list[str]) -> dict[str, dict]:
     """Company lookups, with pauses and retries when Yahoo blocks them. The pauses are shared by the whole
-    run (about 14 minutes at most)."""
+    run (about 40 minutes at most)."""
     out = _fetch_info_once(tickers)
     while True:
         missing = [t for t in tickers if not has_info(out.get(t))]
