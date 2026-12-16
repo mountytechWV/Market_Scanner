@@ -2,15 +2,14 @@ name: Daily Swing Scout scan
 
 on:
   schedule:
-    # Target: about 6:00 PM ET on weekdays. The scan then waits for Yahoo's daily bars (checking every
-    # 20 minutes, up to 8:00 PM ET) before scanning, so it never scans on yesterday's prices.
-    # GitHub only schedules in UTC and ET shifts an hour for daylight saving, so there are two runs.
-    # The "Check time" step below lets exactly one of them scan:
-    #   summer (EDT): 22:07 UTC = 6:07 PM ET scans; 23:07 UTC sees today is done and skips.
-    #   winter (EST): 22:07 UTC = 5:07 PM ET is too early and skips; 23:07 UTC = 6:07 PM ET scans.
-    # GitHub can start scheduled runs late (sometimes 15-60 minutes).
-    - cron: "7 22 * * 1-5"
-    - cron: "7 23 * * 1-5"
+    # GitHub can start scheduled runs many hours late (the 12/15 runs started around 5 AM ET the next day),
+    # so there are lots of chances instead of one. Whichever run starts first scans the latest finished
+    # trading day; the rest see it's done and stop within seconds. Each scanning run also re-checks Yahoo
+    # every 20 minutes for up to 2 hours if prices aren't in yet. Runs before 5:55 PM ET look at the day before.
+    # Times are UTC: 22:00 is 6 PM in summer (EDT), 5 PM in winter (EST).
+    - cron: "7,37 22,23 * * 1-5"      # evening
+    - cron: "7,37 0-3 * * 2-6"        # late evening
+    - cron: "7 4-14 * * 2-6"          # overnight and early morning
   workflow_dispatch: {}
 
 permissions:
@@ -23,24 +22,17 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 200     # up to 2 hours of waiting for fresh data, plus the scan
+    timeout-minutes: 200     # up to 2 hours of waiting for prices, plus the scan
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main              # the newest files, even if this run waited in line
 
-      - name: Check time
+      - name: Check if a scan is needed
         id: gate
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; exit 0; fi
-          now=$(TZ=America/New_York date +%H%M); today=$(TZ=America/New_York date +%F)
-          last=$(jq -r .asOf data/latest.json 2>/dev/null || echo none)
-          tried=$(jq -r '.freshness.day // "none"' data/status.json 2>/dev/null || echo none)
-          if [ "$((10#$now))" -lt 1755 ]; then
-            echo "Too early ($now ET). The later run will scan."; echo "go=0" >> "$GITHUB_OUTPUT"
-          elif [ "$last" = "$today" ] || [ "$tried" = "$today" ]; then
-            echo "Already scanned (or checked) $today."; echo "go=0" >> "$GITHUB_OUTPUT"
-          else
-            echo "go=1" >> "$GITHUB_OUTPUT"
-          fi
+          python3 scanner/session.py >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v5
         if: steps.gate.outputs.go == '1'
@@ -55,20 +47,22 @@ jobs:
 
       - name: Run scan
         if: steps.gate.outputs.go == '1'
-        # Scheduled runs wait for fresh bars until 8 PM ET; manual runs scan right away
+        # Scheduled runs wait up to 2 hours for prices; manual runs check once and scan right away
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            python scanner/scan.py --wait-until 20:00
+            python scanner/scan.py --nightly --wait-min 120
           else
-            python scanner/scan.py
+            python scanner/scan.py --nightly
           fi
 
       - name: Commit results
-        if: steps.gate.outputs.go == '1'
+        if: ${{ !cancelled() && steps.gate.outputs.go == '1' }}   # also after a failed scan, so the page says so
         run: |
           git config user.name "swing-scout-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
           git diff --cached --quiet && echo "No changes" && exit 0
           git commit -m "Scan $(jq -r .asOf data/latest.json)"
-          git push
+          # If files were uploaded to the repo during the scan, pick those up first
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          exit 1
