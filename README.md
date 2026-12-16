@@ -40,7 +40,7 @@ There are two versions:
 
 ### A typical evening
 
-The scan runs around 5:15 PM ET on weekdays, after the close (the web version can land a little later, since GitHub sometimes starts scheduled runs late). Check the market, skim the Watchlist and your favorite trader's columns, then open the best names in TradingView. Set alerts at the pivots for the next day.
+The PC version scans around 5:15 PM ET on weekdays. The web version tries from about 6 PM ET and keeps trying overnight until that day's close is scanned, because GitHub can start scheduled runs hours late. Check the market, skim the Watchlist and your favorite trader's columns, then open the best names in TradingView. Set alerts at the pivots for the next day.
 
 
 ## Install it like an app

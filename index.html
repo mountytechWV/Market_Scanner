@@ -110,7 +110,8 @@ select:hover,input:hover{border-color:var(--border-strong)} select:focus,input:f
 .iconbtn.on{border-color:var(--accent-primary);color:var(--accent-text)}
 .iconbtn svg{width:16px;height:16px;flex:none}
 @media(max-width:899px){ .iconbtn .lbl{display:none} .appbar #date{max-width:118px} }
-@media(max-width:520px){ .logo .s{display:none} }
+.logo .s .ran{color:var(--text);font-weight:600} .ranbar{display:none;padding:4px 14px;font-size:11px;font-weight:600;color:var(--text);border-bottom:1px solid var(--border-subtle)}
+@media(max-width:1279px){ .ranbar:not(:empty){display:block} .logo .s .ran,.logo .s .sep{display:none} } @media(max-width:520px){ .logo .s{display:none} }
 .bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--bottom-bg);border-top:1px solid var(--border-subtle);padding-bottom:env(safe-area-inset-bottom)}
 .bottomnav button{flex:1;background:none;border:0;color:var(--text-muted);padding:8px 0 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;cursor:pointer}
 .bottomnav button svg{width:22px;height:22px}
@@ -439,6 +440,7 @@ body.compact .tline{margin-top:3px}
     <a class="iconbtn" href="https://mountytechwv.github.io/apps/" target="_blank" rel="noopener" title="All MountyTech apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lbl">Apps</span></a>
   </div>
 </header>
+<div class="ranbar" id="ranbar"></div>
 <div class="regime" id="regime"></div>
 <div class="wrap" id="msg"></div>
 
@@ -1019,7 +1021,10 @@ async function load(date){
   const banners = await statusBanners();
   const fr0 = state.status && state.status.freshness;
   const frTxt = fr0 && fr0.pct != null && fr0.scanDay === d.asOf ? ` · ${fr0.pct}% fresh at ${fr0.checkedAt} ET${fr0.waitedMin ? ` (waited ${fr0.waitedMin} min)` : ""}` : "";
-  $("#asof").textContent = `${d.asOf} close · ${d.count} stocks from ${d.scanned} liquid names${spy}${frTxt}`;
+  const ranAt = new Date(d.generated || NaN);   // when this scan finished, always shown in Eastern time
+  const ranTxt = isNaN(ranAt) ? "" : `Scan completed ${ranAt.toLocaleString("en-US", {timeZone:"America/New_York", weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})} ET`;
+  $("#asof").innerHTML = (ranTxt ? `<b class="ran">${esc(ranTxt)}</b>` : "") + (ranTxt ? `<span class="sep"> · </span>` : "") + esc(`${d.asOf} close · ${d.count} stocks from ${d.scanned} liquid names${spy}${frTxt}`);
+  $("#ranbar").textContent = ranTxt;
   $("#msg").innerHTML = banners + (d.demo ? `<div class="banner">Demo data: made-up tickers so you can preview the app. Real results appear after your first scan.</div>` : "");
   renderAll();
 }

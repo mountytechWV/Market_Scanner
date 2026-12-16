@@ -2432,15 +2432,30 @@ def bar_freshness(bars: dict[str, pd.DataFrame], day: dt.date) -> tuple[int, lis
     return pct, stale
 
 
-def wait_for_fresh(bars_fn, until: str | None, cfg=CFG) -> dict:
-    """Check a sample of liquid stocks for today's bar. With `until` (HH:MM ET), keep re-checking every
-    fresh_retry_min minutes until fresh_min_pct of them have it or the deadline passes."""
-    today = _now_et().date()
+def trim_after(bars_fn, day: dt.date):
+    """Wrap a download function so bars newer than `day` are dropped. A run that starts late (overnight or
+    during the next session) then scans `day`'s close, not a half-finished bar."""
+    def fn(syms, start):
+        out = {}
+        for t, df in bars_fn(syms, start).items():
+            df = df[[d <= day for d in pd.DatetimeIndex(df.index).date]]
+            if len(df):
+                out[t] = df
+        return out
+    return fn
+
+
+def wait_for_fresh(bars_fn, until: str | None, cfg=CFG, day: dt.date | None = None, wait_min: int = 0) -> dict:
+    """Check a sample of liquid stocks for `day`'s bar (default today). With `until` (HH:MM ET) or `wait_min`,
+    keep re-checking every fresh_retry_min minutes until fresh_min_pct of them have it or time runs out."""
+    today = day or _now_et().date()
     start = (today - dt.timedelta(days=10)).isoformat()
     deadline = None
     if until:
         hh, mm = (int(x) for x in until.split(":"))
         deadline = _now_et().replace(hour=hh, minute=mm, second=0, microsecond=0)
+    elif wait_min:
+        deadline = _now_et() + dt.timedelta(minutes=wait_min)
     step = cfg["fresh_retry_min"]
     max_checks = 1 if deadline is None else max(1, int((deadline - _now_et()).total_seconds() // (step * 60)) + 1)
     checks = 0
@@ -2454,10 +2469,10 @@ def wait_for_fresh(bars_fn, until: str | None, cfg=CFG) -> dict:
         if pct >= cfg["fresh_min_pct"] or deadline is None:
             break
         if checks >= max_checks or now + dt.timedelta(minutes=step) > deadline:
-            print(f"deadline {until} ET reached", flush=True)
+            print(f"deadline {deadline:%H:%M} ET reached", flush=True)
             break
         time.sleep(cfg["fresh_retry_min"] * 60)
-    return {"day": today.isoformat(), "probePct": pct, "checks": checks, "checkedAt": f"{_now_et():%H:%M}",
+    return {"day": today.isoformat(), "probePct": pct, "checks": checks, "checkedAt": f"{_now_et():%H:%M}", "checkedOn": _now_et().date().isoformat(),
             "waitedMin": (checks - 1) * cfg["fresh_retry_min"]}
 
 
@@ -2470,6 +2485,10 @@ def main() -> None:
     ap.add_argument("--log", action="store_true", help="append output to logs/scan.log")
     ap.add_argument("--wait-until", default=None, metavar="HH:MM",
                     help="wait (re-checking every 20 min) until today's bars are in, up to this time ET")
+    ap.add_argument("--nightly", action="store_true",
+                    help="GitHub runs: scan the latest finished trading day, whatever time the run starts")
+    ap.add_argument("--wait-min", type=int, default=0, metavar="N",
+                    help="with --nightly, keep re-checking for that day's bars for up to N minutes")
     args = ap.parse_args()
     if args.log:
         (ROOT / "logs").mkdir(exist_ok=True)
@@ -2512,7 +2531,18 @@ def run_scan(args):
         tickers = schwab_prefilter(client, tickers, limiter=limiter)
         print(f"{len(tickers)} symbols pass the Schwab quote prefilter")
         bars_fn = lambda syms, st: schwab_bars(client, syms, st, limiter=limiter)
-    fresh = wait_for_fresh(bars_fn, args.wait_until)
+    target = None
+    if args.nightly:
+        from session import MANUAL_AT, READY_AT, target_session
+        target = target_session(ready=READY_AT if args.wait_min else MANUAL_AT)
+        print(f"target trading day: {target}")
+        bars_fn = trim_after(bars_fn, target)
+    fresh = wait_for_fresh(bars_fn, args.wait_until, day=target, wait_min=args.wait_min)
+    if target and fresh["probePct"] < 50:
+        fresh["skipped"] = (f"Only {fresh['probePct']}% of the sample had {target} prices after {fresh['checks']} "
+                            f"check{'s' if fresh['checks'] != 1 else ''}. Kept the last scan; the next run will try again.")
+        print(fresh["skipped"])
+        return days_left, fresh
     if args.wait_until and fresh["probePct"] == 0:   # manual / weekend runs scan whatever the latest day is
         fresh["skipped"] = f"No {fresh['day']} bars after {fresh['checks']} checks (market holiday, or the data provider is late). Kept the last scan."
         print(fresh["skipped"])
@@ -2523,6 +2553,8 @@ def run_scan(args):
     last = pd.Series([pd.Timestamp(df.index[-1]).date() for df in bars.values() if len(df)])
     counts = last.value_counts()
     scan_day = max(d for d, k in counts.items() if k >= 0.5 * len(last))
+    if target and scan_day != target:
+        raise RuntimeError(f"Most of the download stops at {scan_day}, not {target}. Kept the last scan; the next run will try again.")
     pct, stale = bar_freshness(bars, scan_day)
     for t in stale:
         if t not in etfs:
