@@ -1,1 +1,1 @@
-window.MT_DATA=window.MT_DATA||{};window.MT_DATA["status"]={"lastRun":"2026-12-15T02:27:26+00:00","ok":true,"message":"Scan completed","provider":"yahoo","tokenDaysLeft":null};
+window.MT_DATA=window.MT_DATA||{};window.MT_DATA["status"]={"lastRun":"2026-12-16T16:40:32+00:00","ok":true,"message":"Scan completed","provider":"yahoo","tokenDaysLeft":null,"freshness":{"day":"2026-12-15","probePct":100,"checks":1,"checkedAt":"11:24","checkedOn":"2026-12-16","waitedMin":0,"scanDay":"2026-12-15","pct":100,"dropped":3}};

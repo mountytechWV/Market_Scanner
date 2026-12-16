@@ -1,1 +1,1 @@
-window.MT_DATA=window.MT_DATA||{};window.MT_DATA["index"]={"dates":["2026-12-14","2026-12-11"]};
+window.MT_DATA=window.MT_DATA||{};window.MT_DATA["index"]={"dates":["2026-12-15","2026-12-14","2026-12-11"]};
