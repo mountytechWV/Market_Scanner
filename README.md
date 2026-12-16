@@ -101,7 +101,7 @@ Install Python 3.10 or newer from python.org. During install, tick **"Add python
 | File | What it does |
 |---|---|
 | `Open Scanner.bat` | Opens the results page |
-| `Run Scan Now.bat` | Runs a scan right away |
+| `Run Scan Now.bat` | Runs a scan right away. Before 4:15 PM ET it scans the last finished trading day, so unfinished prices are never saved as a full day |
 | `Relogin Schwab.bat` | Logs in to Schwab again. **Needed once a week.** Schwab ends API logins after 7 days |
 | `Remove Keys.bat` | Deletes your stored keys and login from this PC |
 

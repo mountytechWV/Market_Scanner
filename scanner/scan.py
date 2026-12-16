@@ -361,7 +361,45 @@ def download_bars(tickers: list[str], start: str, chunk: int = 200) -> dict[str,
     return out
 
 
+def _reset_yahoo_token() -> None:
+    """When Yahoo answers "Too Many Requests", yfinance keeps that text as its access token and every later
+    lookup fails with "Invalid Crumb". Forget it so the next call asks for a new one."""
+    try:
+        from yfinance.data import YfData
+        y = YfData()
+        y._crumb = y._cookie = None
+        y._session.cookies.clear()
+    except Exception as e:
+        print(f"  couldn't reset the Yahoo token: {e}", file=sys.stderr)
+
+
+INFO_WAITS = [60, 180, 300, 300]   # seconds to pause before each retry when Yahoo blocks company lookups
+
+
+def has_info(i: dict | None) -> bool:
+    return bool(i and (i.get("marketCap") or i.get("sector")))
+
+
 def fetch_info(tickers: list[str]) -> dict[str, dict]:
+    """Company lookups, with pauses and retries when Yahoo blocks them. The pauses are shared by the whole
+    run (about 14 minutes at most)."""
+    out = _fetch_info_once(tickers)
+    while True:
+        missing = [t for t in tickers if not has_info(out.get(t))]
+        if len(missing) <= max(5, 0.10 * len(tickers)) or not INFO_WAITS:
+            break
+        pause = INFO_WAITS.pop(0)
+        print(f"  Yahoo gave no company data for {len(missing)} of {len(tickers)}; retrying in {pause}s", flush=True)
+        time.sleep(pause)
+        _reset_yahoo_token()
+        if not any(has_info(i) for i in _fetch_info_once(missing[:3], workers=1).values()):
+            continue                # still blocked: pause again before asking for the rest
+        out.update({t: i for t, i in _fetch_info_once(missing, workers=4).items() if has_info(i)})
+    print(f"  company data for {sum(has_info(i) for i in out.values())} of {len(tickers)}", flush=True)
+    return out
+
+
+def _fetch_info_once(tickers: list[str], workers: int = 8) -> dict[str, dict]:
     """Profile + fundamentals + next earnings date, one Yahoo call per ticker."""
     import yfinance as yf
 
@@ -383,7 +421,7 @@ def fetch_info(tickers: list[str]) -> dict[str, dict]:
                 time.sleep(2)
         return t, {}
 
-    with ThreadPoolExecutor(8) as ex:
+    with ThreadPoolExecutor(workers) as ex:
         return dict(ex.map(one, tickers))
 
 
@@ -2009,7 +2047,8 @@ def cap_per_scan(stocks: list[dict], cfg=CFG) -> list[dict]:
 # --------------------------------------------------------------------------
 # Company profile cache (sector / industry / shares) for the whole universe
 # --------------------------------------------------------------------------
-PROFILE_KEYS = ("sector", "industry", "name", "shares")
+# Growth and earnings dates are only a backup for nights when Yahoo blocks the lookups
+PROFILE_KEYS = ("sector", "industry", "name", "shares", "epsGrowth", "salesGrowth", "roe", "earningsTs")
 
 
 def load_profiles() -> dict:
@@ -2486,9 +2525,11 @@ def main() -> None:
     ap.add_argument("--wait-until", default=None, metavar="HH:MM",
                     help="wait (re-checking every 20 min) until today's bars are in, up to this time ET")
     ap.add_argument("--nightly", action="store_true",
-                    help="GitHub runs: scan the latest finished trading day, whatever time the run starts")
+                    help="kept for older commands: scanning the latest finished trading day is now the default")
+    ap.add_argument("--live", action="store_true",
+                    help="scan today's unfinished prices while the market is open (saved as today's scan)")
     ap.add_argument("--wait-min", type=int, default=0, metavar="N",
-                    help="with --nightly, keep re-checking for that day's bars for up to N minutes")
+                    help="keep re-checking for that day's bars for up to N minutes")
     args = ap.parse_args()
     if args.log:
         (ROOT / "logs").mkdir(exist_ok=True)
@@ -2532,7 +2573,7 @@ def run_scan(args):
         print(f"{len(tickers)} symbols pass the Schwab quote prefilter")
         bars_fn = lambda syms, st: schwab_bars(client, syms, st, limiter=limiter)
     target = None
-    if args.nightly:
+    if not args.live:   # never save a half-finished day as a full one, on GitHub or on the PC
         from session import MANUAL_AT, READY_AT, target_session
         target = target_session(ready=READY_AT if args.wait_min else MANUAL_AT)
         print(f"target trading day: {target}")
@@ -2540,7 +2581,8 @@ def run_scan(args):
     fresh = wait_for_fresh(bars_fn, args.wait_until, day=target, wait_min=args.wait_min)
     if target and fresh["probePct"] < 50:
         fresh["skipped"] = (f"Only {fresh['probePct']}% of the sample had {target} prices after {fresh['checks']} "
-                            f"check{'s' if fresh['checks'] != 1 else ''}. Kept the last scan; the next run will try again.")
+                            f"check{'s' if fresh['checks'] != 1 else ''}. Kept the last scan. "
+                            + ("The next run will try again." if args.wait_min else "Try again in a little while."))
         print(fresh["skipped"])
         return days_left, fresh
     if args.wait_until and fresh["probePct"] == 0:   # manual / weekend runs scan whatever the latest day is
@@ -2554,7 +2596,7 @@ def run_scan(args):
     counts = last.value_counts()
     scan_day = max(d for d, k in counts.items() if k >= 0.5 * len(last))
     if target and scan_day != target:
-        raise RuntimeError(f"Most of the download stops at {scan_day}, not {target}. Kept the last scan; the next run will try again.")
+        raise RuntimeError(f"Most of the download stops at {scan_day}, not {target}. Kept the last scan. Try again in a little while.")
     pct, stale = bar_freshness(bars, scan_day)
     for t in stale:
         if t not in etfs:
@@ -2570,7 +2612,9 @@ def run_scan(args):
         raise RuntimeError("No stocks passed the filters. Check the data download in logs/scan.log.")
     print(f"{scanned} liquid stocks, {len(cands)} candidates as of {as_of}; fetching profiles...")
     profiles = load_profiles()
-    info = fetch_info([s["ticker"] for s in cands if not s["etf"]])
+    want = [s["ticker"] for s in cands if not s["etf"]]
+    info = fetch_info(want)
+    fresh["infoPct"] = round(100 * sum(has_info(info.get(t)) for t in want) / len(want)) if want else 100
     merge_profiles(profiles, info, dt.date.today().isoformat())
     extra = refresh_profiles(profiles, [u["ticker"] for u in uni], fetch_info)
     save_profiles(profiles)
