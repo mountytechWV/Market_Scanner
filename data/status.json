@@ -1,1 +1,1 @@
-{"lastRun":"2026-12-16T16:40:32+00:00","ok":true,"message":"Scan completed","provider":"yahoo","tokenDaysLeft":null,"freshness":{"day":"2026-12-15","probePct":100,"checks":1,"checkedAt":"11:24","checkedOn":"2026-12-16","waitedMin":0,"scanDay":"2026-12-15","pct":100,"dropped":3}}
+{"lastRun":"2026-12-16T17:45:14+00:00","ok":true,"message":"Scan completed","provider":"yahoo","tokenDaysLeft":null,"freshness":{"day":"2026-12-15","probePct":100,"checks":1,"checkedAt":"12:14","checkedOn":"2026-12-16","waitedMin":0,"scanDay":"2026-12-15","pct":100,"dropped":3,"infoPct":100}}
