@@ -64,6 +64,11 @@ CFG = {
     # PRICE FLOORS (Jeff, 2026-12-15): $10 minimum for every scan; a trader's own higher minimum is kept,
     # but no floor goes above $20 (pullbacks push good leaders under $50).
     "min_price": 10.0,
+    # ---- Too quiet to trade: every scan, ETFs included (Jeff, 2026-12-17). Mostly agreed buyouts, pinned at the offer ----
+    "quiet_adr": 1.0,             # JEFF: normal ADR (average daily high - low, as % of the close) under 1% is left out
+    "quiet_days": 5,              # JEFF: measured over the last 5 days...
+    "quiet_backup": (10, 20),     # ...with 10 and 20 days as a backup
+    "quiet_wake": 0.03,           # OURS: kept on a day it moves 3%+ (ADR doesn't count gaps); backup skipped for 5 days after one
     "min_dollar_vol": 10e6,       # 20-day average dollar volume
     "min_mcap": 1e9,              # market cap floor (applied after the profile lookup)
     "min_bars": 130,
@@ -93,7 +98,6 @@ CFG = {
     # ---- Minervini (spec: specs/minervini.md v1.0). His own 50/150/200-day SMAs (Jeff, 2026-12-15). ----
     # Universe: $12+ (his floor), 100k+ shares a day, no $ volume or market cap floor (Jeff, 2026-12-15)
     "mv_min_shares": 100_000,     # SOURCED he trades 50k-300k share names; 100k chosen by Jeff
-    "min_adr_pinned": 1.0,        # OURS drop deal-pinned stocks (20- or 10-day ADR under 1%) from Minervini/O'Neil scans
     "mm_above_low": 0.25,         # SOURCED 2017 book (2013 said 30%)
     "mm_from_high": 0.25, "mm_min_rs": 70, "mm_rs_tag": 90,
     "mm_bo_vol": 1.0,             # SOURCED breakout volume above the 50-day average...
@@ -122,7 +126,6 @@ CFG = {
     "w_min_crosses": 2,           # APPROX ...and closes cross the 150-day at least twice ("whip back and forth")
     "w_recent": 5,                # OURS breakout/breakdown within the last 5 sessions
     "w_setup_gap": 0.03,          # OURS outlined: within 3% of the breakout/breakdown level
-    "w_min_adr": 1.0,             # OURS drop deal-pinned stocks and closed-end funds (ADR under 1%)
     "w_group_min": 3,             # OURS a group needs 3+ stocks with a stage to be judged (else its sector is used)
     "w_group_healthy": 50,        # OURS group health = % of its stocks in Stage 1 or 2. Longs need 50+, shorts under 50
 
@@ -1521,11 +1524,11 @@ def _w_volume(v, i):
     return None
 
 
-def detect_weinstein(o, h, l, c, v, spy, adr, cfg=CFG):
+def detect_weinstein(o, h, l, c, v, spy, cfg=CFG):
     """Stan Weinstein (specs/weinstein.md): Stage 2A breakout (W2B, long) and Stage 4 breakdown (W4B, short).
     Group health is applied later, in weinstein_groups(), once industries are known."""
     n = len(c)
-    if n < 230 or adr < cfg["w_min_adr"]:
+    if n < 230:
         return {}
     s150, s200 = sma(c, 150), sma(c, 200)
     if not (np.isfinite(s150[-6]) and np.isfinite(s200[-1])):
@@ -1645,6 +1648,25 @@ def weinstein_groups(stocks: list[dict], uni: list[dict], profiles: dict, cfg=CF
     return [s for s in stocks if s["badges"]]
 
 
+def normal_adr(h, l, c, n: int) -> float:
+    """Normal ADR %: the average daily range (high - low) over n days, as a percent of the last close."""
+    return float((h[-n:] - l[-n:]).mean() / c[-1]) * 100
+
+
+def quiet_adr(h, l, c, cfg=CFG) -> dict | None:
+    """Too quiet to trade (agreed buyouts sit just under the offer; some ETFs barely move). Returns the ADR that
+    failed and its window, or None. Gaps don't show up in ADR, so a sleepy stock that jumps today is kept."""
+    move = np.abs(c[-cfg["quiet_days"]:] / c[-cfg["quiet_days"] - 1:-1] - 1)
+    if move[-1] >= cfg["quiet_wake"]:
+        return None
+    windows = [cfg["quiet_days"]] + (list(cfg["quiet_backup"]) if move.max() < cfg["quiet_wake"] else [])
+    for n in windows:
+        a = normal_adr(h, l, c, n)
+        if a < cfg["quiet_adr"]:
+            return {"adr": round(a, 2), "days": n}
+    return None
+
+
 def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG, bench: pd.DataFrame | None = None,
                    qqq: pd.DataFrame | None = None):
     """bench = SPY bars, used for the RS line and down-day strength; qqq = QQQ bars (Kell's weak-index exception).
@@ -1683,7 +1705,6 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
             "date": df.index[-1], "dates": df.index, "dv20": dv20, "core": core, "qm": qm, "sb": sb, "mv": mv, "etf": is_etf,
             "avgShares": float(v[-20:].mean()), "wk": None,
             "adr": float((h[-20:] / l[-20:]).mean() - 1) * 100,
-            "adr10": float((h[-10:] / l[-10:]).mean() - 1) * 100,
             "r1d": ret(c, 1), "r1w": ret(c, 5), "r1": ret(c, 21), "r3": ret(c, 63), "r6": ret(c, 126),
             "rsRaw": _raw_rs(c), "raw5": _raw_rs(c, 5), "raw20": _raw_rs(c, 20),
             "atrRatio": atr(h, l, c, 5) / max(atr(h, l, c, 20), 1e-9),
@@ -1755,15 +1776,13 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
 
         g1 = c[-1] / c[-2] - 1
         gw = c[-1] / c[-6] - 1
-        # Deal-pinned stocks (agreed takeovers barely move): out of the Minervini and O'Neil lists
-        pinned = min(r["adr"], r["adr10"]) < cfg["min_adr_pinned"]
         spy = r["spy"]
         rl10 = None
         if spy is not None and np.isfinite(spy[-1]) and spy[-1] > 0 and len(c) >= 80:
             rl10 = sma(c / spy, 10)
 
         # ---- Minervini (his universe: 100k+ shares, no cap floor; specs/minervini.md) ----
-        if r["mv"] and not pinned:
+        if r["mv"]:
             mm = None
             if len(c) >= 222 and not np.isnan(s200[-22]):
                 if (c[-1] > s150[-1] and c[-1] > s200[-1] and s150[-1] > s200[-1]
@@ -1810,7 +1829,7 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
                 b.update(kb)
 
             # ---- O'Neil bases (specs/oneil.md): RS 80+ and within 15% of the 52-week high ----
-            if not pinned and rs >= cfg["on_min_rs"] and c[-1] >= hi52 * (1 - cfg["on_from_high"]):
+            if rs >= cfg["on_min_rs"] and c[-1] >= hi52 * (1 - cfg["on_from_high"]):
                 for code, fn, kw in (("CWH", detect_cwh, {"spy": spy}), ("FB", detect_fb, {})):
                     res = fn(o, h, l, c, v, cfg, **kw) or held_breakout(
                         fn, o, h, l, c, v, cfg, max_ext=cfg["oneil_max_ext"], ext_tag=cfg["oneil_ext"],
@@ -1818,7 +1837,7 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
                     if res:
                         b[code] = res
             # ---- Weinstein ----
-            b.update(detect_weinstein(o, h, l, c, v, r["spy"], r["adr"], cfg))
+            b.update(detect_weinstein(o, h, l, c, v, r["spy"], cfg))
             peg = detect_peg(o, h, l, c, v, cfg)
             if peg:
                 peg["date"] = str(pd.Timestamp(r["dates"][peg.pop("idx")]).date())
@@ -1863,7 +1882,7 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
                     if nd >= cfg["dds_min_days"] and cap <= cfg["dds_max_capture"] and c[-1] > s50[-1] and rs >= cfg["rsup_min_rs"]:
                         b["DDS"] = {"state": "hit", **dds}
 
-            on_cand = (not pinned and c[-1] >= hi52 * (1 - cfg["on_from_high"]) and rs >= cfg["on_min_rs"]
+            on_cand = (c[-1] >= hi52 * (1 - cfg["on_from_high"]) and rs >= cfg["on_min_rs"]
                        and c[-1] > s50[-1])
             tml_cand = r["dv20"] >= cfg["tml_dollar_vol"] and rs >= cfg["tml_min_rs"] and c[-1] > s50[-1]
         if not b and not on_cand and not tml_cand:
@@ -1897,7 +1916,7 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
             "ext50": round((c[-1] / s50[-1] - 1) * 100, 1) if np.isfinite(s50[-1]) else None,
             "shortFloat": None, "shortRatio": None, "newIn": [], "isNew": False,
             "sector": None, "industry": None, "sectorEtf": None, "marketCap": None, "erDays": None,
-            "badges": b, "_on": on_cand, "_tml": tml_cand,
+            "badges": b, "_on": on_cand, "_tml": tml_cand, "_quiet": quiet_adr(h, l, c, cfg),
             "_rsDown": bool(rl10 is not None and np.isfinite(rl10[-66]) and rl10[-1] < rl10[-66]),
             "spark": [round(float(x), 2) for x in c[-60:]],
         })
@@ -2016,7 +2035,9 @@ def kell_focus(stocks: list[dict], groups: dict, cfg=CFG) -> None:
                                  "prox": int(round(prox)), "trigger": k.get("trigger"), "erSoon": er_soon}
 
 
-def cap_per_scan(stocks: list[dict], cfg=CFG) -> list[dict]:
+def cap_per_scan(stocks: list[dict], cfg=CFG, removed: list | None = None) -> list[dict]:
+    """Price floors, the too-quiet rule, then the top per_scan_max of each scan. `removed` (if given) is filled with
+    the too-quiet stocks that would have made a list, so the page can show what was left out."""
     for s in stocks:
         for code, floor in cfg["min_price_by_scan"].items():
             if code in ON_CODES and EXCHANGES.get(s["ticker"], "NASDAQ") != "NASDAQ":
@@ -2024,7 +2045,6 @@ def cap_per_scan(stocks: list[dict], cfg=CFG) -> list[dict]:
             if s["close"] < floor:
                 s["badges"].pop(code, None)
     stocks = [s for s in stocks if s["badges"]]
-    chosen = set()
     sort_key = {   # Stockbee sorts his breakout lists by close minus open (biggest first), the study list by gain
         "SB4": lambda s: (-s["co"], -s["score"]), "SB9": lambda s: (-s["co"], -s["score"]),
         "SBW": lambda s: (-s["badges"]["SBW"]["weekChg"], -s["score"]),
@@ -2032,12 +2052,23 @@ def cap_per_scan(stocks: list[dict], cfg=CFG) -> list[dict]:
         "CWH": lambda s: (not s["badges"]["CWH"].get("canslim"), -s["rs"], -s["score"]),
         "FB": lambda s: (not s["badges"]["FB"].get("canslim"), -s["rs"], -s["score"]),
     }
-    for code, _ in SCANS:
-        members = sorted((s for s in stocks if code in s["badges"]),
-                         key=sort_key.get(code, lambda s: (-s["score"], -s["rs"])))
-        chosen.update(s["ticker"] for s in members[: cfg["per_scan_max"]])
-    out = [s for s in stocks if s["ticker"] in chosen]
+
+    def pick(pool):
+        chosen = set()
+        for code, _ in SCANS:
+            members = sorted((s for s in pool if code in s["badges"]),
+                             key=sort_key.get(code, lambda s: (-s["score"], -s["rs"])))
+            chosen.update(s["ticker"] for s in members[: cfg["per_scan_max"]])
+        return [s for s in pool if s["ticker"] in chosen]
+
+    if removed is not None:
+        removed += [{"t": s["ticker"], "name": s["name"], "adr": s["_quiet"]["adr"], "days": s["_quiet"]["days"],
+                     "score": s["score"], "codes": list(s["badges"]),
+                     **({"exch": EXCHANGES[s["ticker"]]} if s["ticker"] in EXCHANGES else {})}
+                    for s in sorted(pick(stocks), key=lambda s: (-s["score"], -s["rs"])) if s.get("_quiet")]
+    out = pick([s for s in stocks if not s.get("_quiet")])
     for s in out:
+        s.pop("_quiet", None)
         s.pop("_on", None)
         s.pop("_tml", None)
         s.pop("_rsDown", None)
@@ -2267,7 +2298,7 @@ def mark_changes(stocks: list[dict], as_of: str) -> dict:
 
 
 def write_output(stocks, universe_n, scanned_n, as_of, etf_chg, demo=False, cfg=CFG,
-                 groups=None, etfs=None) -> Path:
+                 groups=None, etfs=None, removed=None) -> Path:
     for s in stocks:
         if s["ticker"] in EXCHANGES:
             s["exch"] = EXCHANGES[s["ticker"]]
@@ -2279,6 +2310,7 @@ def write_output(stocks, universe_n, scanned_n, as_of, etf_chg, demo=False, cfg=
         "asOf": as_of, "demo": demo, "universe": universe_n, "scanned": scanned_n,
         "count": len(stocks), "sectorEtfs": etf_chg, "prevDate": changes["prevDate"], "dropped": changes["dropped"],
         "groups": groups or {"coverage": 0, "sectors": []}, "etfs": etfs or {"indexes": [], "sectors": []},
+        "tooQuiet": removed or [],
         "scans": [{"code": c, "name": n, "count": counts[c]} for c, n in SCANS],
         "config": cfg, "stocks": stocks,
     }
@@ -2434,7 +2466,9 @@ def run_demo() -> None:
         info[s["ticker"]] = {"marketCap": float(rng.uniform(1.2e9, 3e11)), "epsGrowth": float(rng.uniform(-0.2, 0.9)),
                              "salesGrowth": float(rng.uniform(-0.05, 0.6)), "earningsTs": [ts],
                              "roe": float(rng.uniform(-0.1, 0.4))}
-    stocks = cap_per_scan(weinstein_groups(apply_info(cands, info, as_of, etf_chg, profiles=profiles), uni, profiles))
+    removed: list[dict] = []
+    stocks = cap_per_scan(weinstein_groups(apply_info(cands, info, as_of, etf_chg, profiles=profiles), uni, profiles),
+                          removed=removed)
     apply_market_flags(stocks, etf_bars)
     groups = compute_groups(uni, profiles, {s["ticker"] for s in stocks})
     kell_focus(stocks, groups)
@@ -2453,7 +2487,7 @@ def run_demo() -> None:
             for ind in th["industries"]:
                 for ld in ind["leaders"]:
                     ld["t"] = rename(ld["t"])
-    path = write_output(stocks, len(bars), scanned, as_of, etf_chg, demo=True, groups=groups, etfs=etfs)
+    path = write_output(stocks, len(bars), scanned, as_of, etf_chg, demo=True, groups=groups, etfs=etfs, removed=removed)
     print(f"demo: {len(stocks)} stocks -> {path}")
     print({c: sum(c in s["badges"] for s in stocks) for c, _ in SCANS})
 
@@ -2619,16 +2653,19 @@ def run_scan(args):
     extra = refresh_profiles(profiles, [u["ticker"] for u in uni], fetch_info)
     save_profiles(profiles)
     print(f"profiles: {len(profiles)} cached, {extra} refreshed this run")
-    stocks = cap_per_scan(weinstein_groups(apply_info(cands, info, as_of, etf_chg, profiles=profiles), uni, profiles))
+    removed: list[dict] = []
+    stocks = cap_per_scan(weinstein_groups(apply_info(cands, info, as_of, etf_chg, profiles=profiles), uni, profiles),
+                          removed=removed)
     apply_market_flags(stocks, etf_bars)
     print(f"{len(stocks)} stocks after market-cap filter ({time.time() - t0:.0f}s)")
+    print(f"too quiet, left out: {len(removed)}" + (f" ({' '.join(x['t'] for x in removed)})" if removed else ""))
     verify_earnings(stocks)
     extend_hv(stocks, (dt.date.today() - dt.timedelta(days=int(365.25 * 5) + 20)).isoformat(), bars_fn)
     groups = compute_groups(uni, profiles, {s["ticker"] for s in stocks})
     kell_focus(stocks, groups)
     etf_tab = etf_table({k: v for k, v in etf_bars.items() if v is not None}, uni)
     print(f"groups: {len(groups['sectors'])} sectors ranked, {groups['coverage']}% of stocks have profiles")
-    path = write_output(stocks, len(tickers), scanned, as_of, etf_chg, groups=groups, etfs=etf_tab)
+    path = write_output(stocks, len(tickers), scanned, as_of, etf_chg, groups=groups, etfs=etf_tab, removed=removed)
     print(f"wrote {path} in {time.time() - t0:.0f}s")
     return days_left, fresh
 

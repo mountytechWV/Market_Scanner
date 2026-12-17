@@ -261,6 +261,15 @@ body.compact .tline{margin-top:3px}
 .empty{color:var(--text-muted);text-align:center;padding:20px 0;font-size:12px}
 .dropped{font-size:11px;color:var(--text-muted);padding:6px 8px 8px;border-top:1px dashed var(--border-subtle);margin-top:2px}
 .dropped b{color:var(--text-secondary);font-weight:600}
+.quiet{margin-top:12px;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:8px;font-size:12.5px;color:var(--text-secondary)}
+.quiet summary{cursor:pointer;padding:10px 12px;font-weight:600}
+.quiet p{margin:0;padding:0 12px 8px;color:var(--text-muted);line-height:1.5}
+.quiet .ql{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:0 18px;padding:0 12px 10px}
+.quiet .ql a{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-top:1px dashed var(--border-subtle);color:var(--text-secondary);text-decoration:none;min-width:0}
+.quiet .ql a:hover b{text-decoration:underline}
+.quiet .ql b{color:var(--text-primary);flex:0 0 52px}
+.quiet .ql span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quiet .ql i{font-style:normal;white-space:nowrap}
 
 /* More filters panel */
 .fpanel{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:8px;padding:12px 14px;margin-bottom:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}
@@ -462,6 +471,7 @@ body.compact .tline{margin-top:3px}
       <div class="allocbox"><h3>Allocation · Sector → Industry</h3><div class="alloc" id="wlAlloc"></div></div>
       <div class="rows" id="wlRows"></div>
     </div>
+    <div id="wlQuiet"></div>
   </section>
 
   <!-- SCANS -->
@@ -506,6 +516,7 @@ body.compact .tline{margin-top:3px}
         </div>
         <div class="cols" id="cols"></div>
         <div class="tablewrap" id="tablewrap" hidden></div>
+        <div id="scQuiet"></div>
       </div>
     </div>
   </section>
@@ -657,7 +668,7 @@ const BADGE_INFO = {
         "Peak at least 20% above the 10 EMA (the badge also shows it in ADRs)."],
         states:"Outlined = still running (watch it). Filled red = the first red day after the run (closed below its open and below yesterday), the crack Qullamaggie shorts."},
   MM:  {name:"Minervini Trend Template", short:"Stock is in a confirmed Stage 2 uptrend", how:[
-        "His universe: $12+ (he rarely buys under $12), 100k+ shares a day, no dollar volume or market cap floor. Deal-pinned stocks (ADR under 1%) are left out.",
+        "His universe: $12+ (he rarely buys under $12), 100k+ shares a day, no dollar volume or market cap floor. Stocks too quiet to trade (ADR under 1%) are left out, as on every scan.",
         "Price above the 50, 150 and 200-day simple moving averages, stacked 50 > 150 > 200.",
         "200-day rising for at least 1 month. The badge shows how many months (1-5); 5 months is his main list.",
         "At least 25% above the 52-week low (his 2017 number) and within 25% of the 52-week high.",
@@ -816,7 +827,7 @@ const BADGE_INFO = {
         "Price above both the 150-day and 200-day averages, and the 150-day no longer declining.",
         "Mansfield relative strength (RS line vs. its 52-week average) above zero, or below zero but improving over 20 days.",
         "Group: at least half of its industry's stocks in Stage 1 or 2 (he doesn't buy in weak groups). Uses the sector when the industry is too small.",
-        "No market cap floor; $10+ and $10M+ a day; ADR shown, not filtered; stocks under 1% ADR (deal-pinned, closed-end funds) left out."],
+        "No market cap floor; $10+ and $10M+ a day; ADR shown, not filtered; stocks too quiet to trade (ADR under 1%) are left out, as on every scan."],
         states:"Outlined = within 3% under the base top. Filled = broke out today. Outlined after a breakout = broke out in the last 5 days and is holding near the breakout level. GAP = gapped on the breakout, a strong plus to him."},
   W4B: {name:"Stage 4 breakdown", short:"Weinstein: breaking support of a Stage 3 top, below his long-term averages (short)", how:[
         "Stage 3 top: the same sideways-range test as the Stage 1 base, around a flat 30-week (150-day) average: \"the bigger the top, the bigger the drop.\"",
@@ -878,6 +889,7 @@ const NUMBER_INFO = [
   ["ER", "Earnings in this many calendar days."],
   ["SI · DTC", "Short interest as % of float, and days to cover (shown on short-side lists)."],
   ["NEW", "New to this scan since the previous scan. Each column lists what dropped off at the bottom."],
+  ["Removed: too quiet", "Stocks and ETFs whose normal ADR (average daily high minus low, % of the close) is under 1% over the last 5 days, with 10 and 20 days as a backup. They're left out of every scan, the Top Watchlist and Kell Focus. Most are agreed buyouts, stuck just under the offer price. A stock that moved 3%+ that day is kept."],
 ];
 const EXTRA_INFO = {
   "X:SCORE":{name:"Setup score", short:"1–99: how good the long setup looks right now", what:"A quick ranking of every stock in the scans, built for long setups. Higher means a stronger stock that's tight and close to its buy point.", how:[
@@ -1378,6 +1390,18 @@ function renderWatchlist(){
   $("#wlRows").innerHTML = rows.map(s => rowHTML(s)).join("") || `<div class="empty">No stocks</div>`;
 }
 
+/* Stocks the scan left out because they barely move (older scan dates don't have this list) */
+function renderQuiet(){
+  const q = state.data.tooQuiet || [];
+  const html = !q.length ? "" : `<summary>Removed: too quiet (${q.length})</summary>
+    <p>These made a scan but moved less than 1% a day on average, so they were left out of every list. Most are agreed buyouts. Tap one to check its chart.</p>
+    <div class="ql">${q.map(x => `<a href="${esc(chartUrl(x.t))}" target="_blank" rel="noopener" title="${esc(x.name || "")} · would have been in: ${esc(x.codes.map(c => scanMeta(c).name).join(", "))}"><b>${esc(x.t)}</b><span>${esc(x.name || "")}</span><i>${fmt(x.adr, 2)}% · ${x.days}d</i></a>`).join("")}</div>`;
+  ["#wlQuiet", "#scQuiet"].forEach(id => {
+    const box = $(id), open = !!(box.firstElementChild && box.firstElementChild.open);
+    box.innerHTML = html && `<details class="quiet"${open ? " open" : ""}>${html}</details>`;
+  });
+}
+
 /* ---------- Scans ---------- */
 function scanMeta(code){
   if(code === "WL") return {code, name:"Top Watchlist"};
@@ -1684,7 +1708,7 @@ function renderSectors(){
   $("#secTable").innerHTML = e.sectors.length ? head("Sector") + etfRows(e.sectors) : `<tr><td class="sub">Sector data appears after the next scan.</td></tr>`;
 }
 
-function renderAll(){ if(!state.data) return; buildGroupMaps(); if(!$("#fpanel").hidden) renderFilterPanel(); renderWatchlist(); renderScans(); renderGroups(); renderSectors(); renderRegime(); requestAnimationFrame(() => fitBadges()); }
+function renderAll(){ if(!state.data) return; buildGroupMaps(); if(!$("#fpanel").hidden) renderFilterPanel(); renderWatchlist(); renderScans(); renderQuiet(); renderGroups(); renderSectors(); renderRegime(); requestAnimationFrame(() => fitBadges()); }
 
 /* ---------- Tabs ---------- */
 function showView(v){
