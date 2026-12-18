@@ -113,7 +113,7 @@ select:hover,input:hover{border-color:var(--border-strong)} select:focus,input:f
 .iconbtn svg{width:16px;height:16px;flex:none}
 @media(max-width:899px){ .iconbtn .lbl{display:none} .appbar #date{max-width:118px} }
 .logo .s .ran{color:var(--text);font-weight:600} .ranbar{display:none;padding:4px 14px;font-size:11px;font-weight:600;color:var(--text);border-bottom:1px solid var(--border-subtle)}
-@media(max-width:1279px){ .ranbar:not(:empty){display:block} .logo .s .ran,.logo .s .sep{display:none} } @media(max-width:520px){ .logo .s{display:none} } @media(max-width:440px){ .logo .t{display:none} }
+@media(max-width:1279px){ .ranbar:not(:empty){display:block} .logo .s .ran,.logo .s .sep{display:none} } @media(max-width:520px){ .logo .s{display:none} }
 .bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--bottom-bg);border-top:1px solid var(--border-subtle);padding-bottom:env(safe-area-inset-bottom)}
 .bottomnav button{flex:1;background:none;border:0;color:var(--text-muted);padding:8px 0 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;cursor:pointer}
 .bottomnav button svg{width:22px;height:22px}
@@ -404,12 +404,14 @@ body.compact .tline{margin-top:3px}
 .plat button:last-child{border-right:0}
 .plat button.on{background:var(--accent-primary);color:var(--bg-canvas)}
 ol.steps{list-style:none;counter-reset:s;margin:0;padding:0}
-ul.browsers{margin:0;padding:0 0 0 18px}
-ul.browsers>li{margin:0 0 12px;color:var(--text-primary)}
-ul.browsers>li::marker{color:var(--accent-primary)}
-ul.browsers>li>b{display:block;margin-bottom:6px}
-ul.browsers ol.steps li{padding-bottom:6px}
-ul.browsers .sub{display:block;font-size:12px}
+ol.browsers{list-style:none;counter-reset:br;margin:0;padding:0}
+ol.browsers>li{counter-increment:br;position:relative;padding:0 0 12px 28px;color:var(--text-primary)}
+ol.browsers>li::before{content:counter(br);position:absolute;left:0;top:1px;width:19px;height:19px;border-radius:50%;border:1px solid var(--accent-line);color:var(--accent-text);font-weight:700;font-size:11px;display:grid;place-items:center}
+ol.browsers>li>b{display:block;margin-bottom:4px;font-size:13.5px}
+ul.bsteps{margin:0;padding-left:16px;color:var(--text-secondary)}
+ul.bsteps li{margin-bottom:3px}
+ul.bsteps li::marker{color:var(--text-muted)}
+ol.browsers .sub{display:block;font-size:12px;margin-top:4px}
 ol.steps li{counter-increment:s;position:relative;padding:0 0 10px 34px;color:var(--text-secondary)}
 ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:5px;background:var(--accent-primary);color:var(--bg-canvas);font-weight:700;font-size:12px;display:grid;place-items:center}
 .okmsg{color:var(--up);font-weight:600}
@@ -526,9 +528,7 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
     <span class="grow"></span>
     <select id="date" aria-label="Scan date"></select>
     <button class="iconbtn" id="badgeBtn" title="Badge guide: what every badge means" aria-label="Badges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/></svg><span class="lbl">Badges</span></button>
-    <button class="iconbtn" id="bookBtn" title="Help: how to use it, badges, calculations, traders (press ?)" aria-label="Help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5"/><path d="M12 17.5h.01"/></svg><span class="lbl">Help</span></button>
-    <button class="iconbtn" id="setBtn" title="Settings (press ,)" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">Settings</span></button>
-    <a class="iconbtn" href="https://mountytechwv.github.io/apps/" target="_blank" rel="noopener" title="All MountyTech apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lbl">Apps</span></a>
+    <button class="iconbtn" id="setBtn" title="Settings, Help, Install and About (press , or ?)" aria-label="Settings and help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">Settings</span></button>
   </div>
 </header>
 <div class="ranbar" id="ranbar"></div>
@@ -706,7 +706,7 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
             <dt>Pick badges</dt><dd>Choose one or more badges to keep only the stocks that have <b>all</b> of them, for example MM plus RSNH.</dd>
             <dt>Filters</dt><dd>Minimum RS, minimum dollar volume, Weinstein stage, hide stocks with earnings in under 5 days, and a ticker search. <b>More filters</b> adds price, market cap, ADR, sector, theme, industry, group strength, the 20 EMA and 50-day, distance from the high, 1-month change, relative volume, how many scans, short interest, RS rising and new today.</dd>
             <dt>Arrange</dt><dd>Move the tables into the order you like with the arrows (on a computer you can also drag a table by its header). One order is used everywhere.</dd>
-            <dt>Badges button</dt><dd>The <b>Badges</b> button in the header opens the badge guide straight away. It's the same guide as Help &rarr; Badges.</dd>
+            <dt>Badges and Settings buttons</dt><dd>The <b>Badges</b> button in the header opens the badge guide straight away (the same guide as Help &rarr; Badges). The <b>Settings</b> gear opens this panel: Settings, Help, Install and About. The link to all MountyTech apps is at the top of About.</dd>
             <dt>Each table</dt><dd>Lists up to 60 stocks. Its badge sits in front of the name; click it for what the scan looks for. At the bottom it lists what dropped off since the previous scan.</dd>
           </dl>
         </div>
@@ -841,51 +841,51 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
             <button data-p="android">Android</button>
             <button data-p="desktop">PC / Mac</button>
           </div>
-          <ul class="browsers" data-p="ios">
-            <li><b>Safari</b><ol class="steps">
+          <ol class="browsers" data-p="ios">
+            <li><b>Safari</b><ul class="bsteps">
               <li>Tap the <b>Share</b> button (a square with an arrow). On newer iPhones it's inside the <b>&middot;&middot;&middot;</b> menu next to the address bar.</li>
               <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
-              <li>Tap <b>Add</b>. Swing Scout now opens full screen from its icon.</li></ol></li>
-            <li><b>Chrome</b><ol class="steps">
+              <li>Tap <b>Add</b>. Swing Scout now opens full screen from its icon.</li></ul></li>
+            <li><b>Chrome</b><ul class="bsteps">
               <li>Tap the <b>Share</b> button in the address bar.</li>
               <li>Tap <b>Add to Home Screen</b> (tap <b>More</b> if you don't see it).</li>
-              <li>Tap <b>Add</b>.</li></ol></li>
-            <li><b>Firefox</b><ol class="steps">
+              <li>Tap <b>Add</b>.</li></ul></li>
+            <li><b>Firefox</b><ul class="bsteps">
               <li>Tap the menu <b>&#9776;</b> (three lines).</li>
               <li>Tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
-              <li>Tap <b>Add</b>.</li></ol></li>
-          </ul>
-          <ul class="browsers" data-p="android" hidden>
-            <li><b>Chrome</b><ol class="steps">
+              <li>Tap <b>Add</b>.</li></ul></li>
+          </ol>
+          <ol class="browsers" data-p="android" hidden>
+            <li><b>Chrome</b><ul class="bsteps">
               <li>Tap the menu <b>&#8942;</b> at the top right.</li>
               <li>Tap <b>Add to Home screen</b>, then choose <b>Install</b> (some phones show <b>Install app</b> right in the menu).</li>
-              <li>Tap <b>Install</b> again to confirm.</li></ol></li>
-            <li><b>Firefox</b><ol class="steps">
+              <li>Tap <b>Install</b> again to confirm.</li></ul></li>
+            <li><b>Firefox</b><ul class="bsteps">
               <li>Tap the menu <b>&#8942;</b>.</li>
               <li>Tap <b>Add app to Home screen</b> (newer versions may say <b>Install</b>).</li>
-              <li>Tap <b>Add automatically</b>, or drag the icon where you want it.</li></ol></li>
-            <li><b>Samsung Internet</b><ol class="steps">
+              <li>Tap <b>Add automatically</b>, or drag the icon where you want it.</li></ul></li>
+            <li><b>Samsung Internet</b><ul class="bsteps">
               <li>Tap the menu <b>&#9776;</b> at the bottom right.</li>
               <li>Tap <b>Add page to</b>, then <b>Home screen</b>.</li>
-              <li>Tap <b>Add</b>.</li></ol></li>
-          </ul>
-          <ul class="browsers" data-p="desktop" hidden>
-            <li><b>Chrome</b><ol class="steps">
+              <li>Tap <b>Add</b>.</li></ul></li>
+          </ol>
+          <ol class="browsers" data-p="desktop" hidden>
+            <li><b>Chrome</b><ul class="bsteps">
               <li>Click the install icon at the right end of the address bar.</li>
               <li>Click <b>Install</b>.</li>
-              <li>No icon? Open the menu <b>&#8942;</b> &rarr; <b>Cast, save and share</b> &rarr; <b>Install page as app</b>.</li></ol></li>
-            <li><b>Edge</b><ol class="steps">
+              <li>No icon? Open the menu <b>&#8942;</b> &rarr; <b>Cast, save and share</b> &rarr; <b>Install page as app</b>.</li></ul></li>
+            <li><b>Edge</b><ul class="bsteps">
               <li>Click the install icon at the right end of the address bar, or open the menu <b>&middot;&middot;&middot;</b> &rarr; <b>Apps</b>.</li>
-              <li>Click <b>Install this site as an app</b>, then <b>Install</b>.</li></ol></li>
-            <li><b>Firefox (Windows)</b><ol class="steps">
+              <li>Click <b>Install this site as an app</b>, then <b>Install</b>.</li></ul></li>
+            <li><b>Firefox (Windows)</b><ul class="bsteps">
               <li>Click the <b>web apps</b> icon in the address bar.</li>
               <li>Click <b>Add to taskbar</b>.</li>
-              <li>If Windows asks to pin it to the taskbar, click <b>Yes</b>. It's also added to the Start menu.</li></ol>
+              <li>If Windows asks to pin it to the taskbar, click <b>Yes</b>. It's also added to the Start menu.</li></ul>
               <span class="sub">Needs Firefox 143 or newer. Firefox on Mac and Linux can't install web apps yet: use Chrome, Edge or Safari, or bookmark the page.</span></li>
-            <li><b>Safari (Mac)</b><ol class="steps">
+            <li><b>Safari (Mac)</b><ul class="bsteps">
               <li>Click <b>File</b> &rarr; <b>Add to Dock</b>.</li>
-              <li>Click <b>Add</b>.</li></ol></li>
-          </ul>
+              <li>Click <b>Add</b>.</li></ul></li>
+          </ol>
           <div class="callout" data-p="desktop">To keep it handy, right-click its taskbar icon (Windows) or Dock icon (Mac) and choose <b>Pin to taskbar</b> / <b>Keep in Dock</b>.</div>
           <div class="callout" data-p="ios">On iPhone and iPad the home-screen app keeps its own settings, My Scans and column order, separate from Safari.</div>
         </div>
@@ -895,6 +895,9 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
 
     <!-- ABOUT (data parts filled by renderAbout) -->
     <div data-pane="about" hidden>
+      <div class="psect" style="padding-top:12px">
+        <a class="applink" href="https://mountytechwv.github.io/apps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span><b>All MountyTech apps</b><br><span class="sub">Leverage Scout, the Economic Calendar and more</span></span></a>
+      </div>
       <div class="psect">
         <h4>About</h4>
         <div class="about-name">Swing Scout</div>
@@ -913,9 +916,6 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
       <div class="psect">
         <h4>Privacy</h4>
         <p>No accounts and nothing collected. Your settings, filters, My Scans and column order are kept only in this browser on this device.</p>
-      </div>
-      <div class="psect">
-        <a class="applink" href="https://mountytechwv.github.io/apps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span><b>All MountyTech apps</b><br><span class="sub">Leverage Scout, the Economic Calendar and more</span></span></a>
       </div>
     </div>
 
@@ -1670,8 +1670,8 @@ function showTab(tab){
   if(tab === "help") showHelp(panel.hsec, true);
   if(tab === "install") fillInstall();
   if(tab === "about") renderAbout();
-  $("#setBtn").classList.toggle("on", tab === "settings");
-  if(tab !== "help"){ $("#bookBtn").classList.remove("on"); $("#badgeBtn").classList.remove("on"); }
+  const bg = tab === "help" && panel.hsec === "badges";
+  $("#setBtn").classList.toggle("on", !bg); $("#badgeBtn").classList.toggle("on", bg);
 }
 function showHelp(sec, keepScroll){
   panel.hsec = sec;
@@ -1680,7 +1680,7 @@ function showHelp(sec, keepScroll){
   if(sec === "badges"){ renderDrawerTools(); renderDrawer(); }
   if(sec === "traders") renderHelpTraders();
   $("#badgeBtn").classList.toggle("on", panel.tab === "help" && sec === "badges");
-  $("#bookBtn").classList.toggle("on", panel.tab === "help" && sec !== "badges");
+  $("#setBtn").classList.toggle("on", !(panel.tab === "help" && sec === "badges"));
   if(!keepScroll) $("#pbody").scrollTop = 0;
 }
 function openPanel(tab, sec){
@@ -1704,7 +1704,7 @@ function openDrawer(key, ticker){
     if(el) setTimeout(() => el.scrollIntoView({block:"start"}), 60);
   }
 }
-function closeDrawer(){ $$(".drawer").forEach(d => d.classList.remove("on")); $("#scrim").classList.remove("on"); $("#bookBtn").classList.remove("on"); $("#badgeBtn").classList.remove("on"); $("#setBtn").classList.remove("on"); const a = $("#arrBtn"); if(a) a.classList.remove("on"); }
+function closeDrawer(){ $$(".drawer").forEach(d => d.classList.remove("on")); $("#scrim").classList.remove("on"); $("#badgeBtn").classList.remove("on"); $("#setBtn").classList.remove("on"); const a = $("#arrBtn"); if(a) a.classList.remove("on"); }
 function openSettings(){ openPanel("settings"); }
 
 /* Help > Traders: each trader's approach, universe, averages and scans. The scan lines come from the badge
@@ -2388,7 +2388,7 @@ $("#prev").onclick = () => stepCols(-1); $("#next").onclick = () => stepCols(1);
 document.addEventListener("keydown", e => {
   if(e.key === "Escape"){ closeDrawer(); closePop(); }
   if(!e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
-    if(e.key === "?"){ e.preventDefault(); panelOpen("help") ? closeDrawer() : openPanel("help"); return; }
+    if(e.key === "?"){ e.preventDefault(); panelOpen("help") && panel.hsec !== "badges" ? closeDrawer() : openPanel("help", panel.hsec === "badges" ? "use" : null); return; }
     if(e.key === ","){ e.preventDefault(); panelOpen("settings") ? closeDrawer() : openPanel("settings"); return; }
   }
   if(state.view === "scans" && state.mode === "board" && state.layout === "row" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
@@ -2400,7 +2400,6 @@ $("#gExpand").onclick = () => { const all = $$("#groups details"); const open = 
 $("#gSnap").onclick = () => snap($("#groups"), "groups", 900);
 $("#sSnap").onclick = () => snap($("#sectorsWrap"), "sectors", 780);
 /* drawer */
-$("#bookBtn").onclick = () => panelOpen("help") && panel.hsec !== "badges" ? closeDrawer() : openPanel("help", panel.hsec === "badges" ? "use" : null);
 $("#badgeBtn").onclick = () => panelOpen("help") && panel.hsec === "badges" ? closeDrawer() : openDrawer();
 $("#pClose").onclick = closeDrawer; $("#scrim").onclick = closeDrawer;
 $("#panel .ptabs").onclick = e => { const b = e.target.closest("[data-tab]"); if(b){ showTab(b.dataset.tab); $("#pbody").scrollTop = 0; } };
@@ -2413,7 +2412,7 @@ $("#dq").oninput = e => { drawer.q = e.target.value.trim(); renderDrawer(); };
 $("#dcats").onclick = e => { const c = e.target.closest("[data-dcat]"); if(!c) return; drawer.cat = c.dataset.dcat; renderDrawerTools(); renderDrawer(); };
 $("#dcats").onchange = e => { if(e.target.id === "dtrader"){ drawer.trader = e.target.value; renderDrawer(); } };
 /* settings */
-$("#setBtn").onclick = () => panelOpen("settings") ? closeDrawer() : openPanel("settings");
+$("#setBtn").onclick = () => panelOpen() && !(panel.tab === "help" && panel.hsec === "badges") ? closeDrawer() : openPanel("settings");
 $("#setBody").onclick = e => {
   if(e.target.dataset.goto){ showTab(e.target.dataset.goto); $("#pbody").scrollTop = 0; return; }
   if(e.target.id === "resetF"){ state.f = {...F_DEFAULT}; resetOrder(); renderFilterPanel(); state.q = ""; $("#search").value = ""; saveFilters(); syncFilterInputs(); setMode("board"); applyLayout(touch || innerWidth < 900 ? "row" : "grid"); toast("Filters and layout reset"); }
