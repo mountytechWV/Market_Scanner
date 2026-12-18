@@ -250,6 +250,7 @@ body.compact .tline{margin-top:3px}
 @media (hover:hover) and (pointer:fine){ .cols.row .colbody{max-height:calc(100vh - 300px);overflow-y:auto} }
 .colhead{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 11px;border-bottom:1px solid var(--border-subtle)}
 .colhead .nm{font-size:11.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.colhead .hb{flex:none;cursor:pointer}
 .colhead .cnt{font-size:11.5px;color:var(--text-muted);font-weight:600}
 .colhead .cp{margin-left:auto;display:flex;gap:3px;flex:none}
 .colhead .cp button{background:none;color:var(--text-muted);border:1px solid var(--border-subtle);border-radius:5px;font:700 10px/1 ui-monospace,Menlo,monospace;padding:4px 6px;cursor:pointer}
@@ -621,7 +622,7 @@ const FAMILIES = [
   {id:"mm",    name:"Minervini",     color:"#e9e46b", codes:["MM","VCP","PP"]},
   {id:"on",    name:"O'Neil / IBD",  color:"#6b9bff", codes:["ON","CWH","FB"]},
   {id:"kell",  name:"Oliver Kell",   color:"#ff8f4d", codes:["KFOCUS","KELL","KRE","SNORT"]},
-  {id:"rs",    name:"Relative strength", color:"#b38cff", codes:["RSNH","DDS","97C"]},
+  {id:"rs",    name:"Relative strength", color:"#b38cff", codes:["RSNH","RSUP","DDS","97C"]},
   {id:"sb",    name:"Stockbee",      color:"#4fd1a5", codes:["SB4","SBA","SB9","SBW"]},
   {id:"wein",  name:"Stan Weinstein", color:"#45d36b", codes:["W2B"]},
   {id:"mom",   name:"Momentum",      color:"#5cc8ff", codes:["TML","52W","HV","PEG"]},
@@ -634,7 +635,7 @@ const hexA = (hex, a) => { const h = hex.replace("#",""), n = parseInt(h.length 
   return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
 const cvars = c => `--c:${c};--cb:${hexA(c,.5)};--ct:${hexA(c,.16)};--cf:${hexA(c,.3)}`;
 const BADGE_ORDER = FAMILIES.flatMap(f => f.codes);
-const SCAN_COLORS = new Proxy({}, {get: (_, code) => code === "WL" ? pal().neutral : code === "RSUP" ? colorOf("RSNH") : colorOf(code)});
+const SCAN_COLORS = new Proxy({}, {get: (_, code) => code === "WL" ? pal().neutral : colorOf(code)});
 const OUTLINE_FILL = "Filled = triggered today. Outlined = setting up or holding. Dashed = unconfirmed.";
 /* Category chips (scan filter + playbook filter) */
 const CATS = [
@@ -787,6 +788,11 @@ const BADGE_INFO = {
         "RS line = the stock's price ÷ SPY's price.",
         "The RS line is at its highest level of the past 52 weeks."],
         states:"Filled = the RS line is leading: price itself is still 3%+ below its own 52-week high (IBD's \"blue dot\" idea)."},
+  RSUP:{name:"Rising RS", short:"RS rank climbing fast", how:[
+        "RS rank = the stock's 0-99 ranking for price performance against every stock in the scan.",
+        "The RS rank is up 15+ points from 20 trading days (about 4 weeks) ago.",
+        "The RS rank is now 70 or higher."],
+        states:"Always outlined. The ▲ number next to RS on the stock shows how many points it climbed."},
   DDS: {name:"Strong on down days (HOLD)", short:"Held up when the market fell", how:[
         "Looks at the last 25 sessions, on days SPY fell 0.5% or more (needs at least 3 such days).",
         "Adds up the stock's moves on those days and compares with SPY's total drop.",
@@ -869,6 +875,7 @@ const BADGE_WHAT = {
   "KWARN:X200": "Kell's extreme-stretch warning: price is about 140% or more above its 200-day, a level where big runs have tended to top.",
   "KWARN:L20": "The stock lost its 10 and 20 EMA without being extended first. Worth watching, but a weaker signal than a true Wedge Drop.",
   RSNH: "The RS line compares a stock with the S&P 500 (SPY). A new high means it's beating the market more than at any point in the past year. When the RS line hits a new high before the price does, it's a classic sign of a future leader.",
+  RSUP: "Catches stocks whose relative strength is improving quickly, often a future leader before it shows up on the new-high lists. Best when the chart is also building a base or breaking out.",
   DDS: "Shows stocks that held up while the market was falling. Stocks that refuse to go down on the market's bad days are often the next leaders when the market turns up.",
   "97C": "The 97 Club: stocks in the top 3% of the whole market for both the past week and the past month. Short-term performance leaders.",
   SB4: "Pradeep Bonde's (Stockbee) momentum burst: a range-expansion day (4%+ or $0.90+) out of an orderly base in a stock with momentum. These often start a 3–5 day burst of 8–20%. Only the setups that pass his quality checks are listed.",
@@ -1045,10 +1052,19 @@ async function load(date){
 
 /* ---------- Shared row rendering ---------- */
 function badgeList(s, skip){
-  const codes = BADGE_ORDER.filter(k => s.badges[k] && !(k === skip && !["KELL","KWARN"].includes(k)));
+  const codes = BADGE_ORDER.filter(k => s.badges[k]);   /* each table shows its own badge too, listed first */
   const rank = k => (k === skip ? 0 : 2) + (s.badges[k].state === "breakout" ? 0 : 1);
   codes.sort((a, b) => rank(a) - rank(b) || BADGE_ORDER.indexOf(a) - BADGE_ORDER.indexOf(b));
   return codes.map(k => badgeChip(k, s.badges[k], s.ticker)).join("");
+}
+
+/* Table header badge: shows which badge puts a stock in this table. Outlined, since filled means a breakout on a stock. */
+const HEAD_LABEL = {KELL:"KELL", KWARN:"WARN", KFOCUS:"KF", HV:"HV", SB4:"SB4", W2B:"S2BO", PEG:"PEG"};
+const HEAD_INFO = {KELL:"KELL:WP", KWARN:"KWARN:EXT"};
+function headChip(code, name){
+  if(code === "WL" || !BADGE_INFO[HEAD_INFO[code] || code]) return "";   /* Top Watchlist and Rising RS have no badge of their own */
+  const label = HEAD_LABEL[code] || badgeLabel(code, {});
+  return `<span class="bd hb" style="${cvars(colorOf(code))}" data-info="${esc(HEAD_INFO[code] || code)}" title="Every stock here has the ${esc(label)} badge (${esc(name)}): click for details">${label}</span>`;
 }
 
 function spark(s){
@@ -1146,6 +1162,7 @@ function detailParts(s){
   if(b["52W"]) line("52W", "52-week high", `$${fmt(b["52W"].high)} set ${b["52W"].daysAgo?b["52W"].daysAgo+"d ago":"today"}`);
   if(b.HV) line("HV", `HV${b.HV.years||1}`, `${fmt(b.HV.volM,1)}M shares, most in ${b.HV.years||1} yr`);
   if(b.RSNH) line("RSNH", "RS line new high", b.RSNH.lead ? `RS line at a 52-week high while price is still ${Math.abs(b.RSNH.priceFromHigh)}% below its own high` : `RS line and price both at or near 52-week highs`);
+  if(b.RSUP) line("RSUP", "Rising RS", `RS rank ${b.RSUP.from} → ${b.RSUP.from + b.RSUP.gain} in 4 weeks (+${b.RSUP.gain})`);
   if(b.DDS) line("DDS", "Held up on down days", `${b.DDS.days} SPY down days in 25 sessions (SPY ${b.DDS.spySum}%): stock ${b.DDS.stockSum>=0?"+":""}${b.DDS.stockSum}%, up on ${b.DDS.upDays}, captured ${b.DDS.capture}% of the drop`);
   return P;
 }
@@ -1525,7 +1542,7 @@ function renderScans(){
     $("#cols").innerHTML = cols.map(c => {
       const rows = colRows(c);
       return `<section class="col" id="col-${esc(c.code)}" data-c="${esc(c.code)}" style="--cc:${SCAN_COLORS[c.code] || pal().line}">
-        <div class="colhead" draggable="${cols.length > 1 && !touch}" title="${cols.length > 1 && !touch ? "Drag to move this column" : ""}"><span class="grip noexp" ${cols.length > 1 ? "" : "hidden"}>⋮⋮</span><span class="nm" title="${esc(c.name)}">${esc(c.name)}</span><span class="cnt">(${rows.length})</span>
+        <div class="colhead" draggable="${cols.length > 1 && !touch}" title="${cols.length > 1 && !touch ? "Drag to move this column" : ""}"><span class="grip noexp" ${cols.length > 1 ? "" : "hidden"}>⋮⋮</span>${headChip(c.code, c.name)}<span class="nm" title="${esc(c.name)}">${esc(c.name)}</span><span class="cnt">(${rows.length})</span>
           <div class="cp noexp"><button data-copy="tv" title="Save as a TradingView watchlist file (also copies it)">TV</button><button data-copy="x" title="Copy tickers for X">X</button><button data-snap title="Save image">IMG</button></div>
         </div>
         <div class="colbody">${rows.length ? rows.map(s => rowHTML(s, c.code)).join("") : `<div class="empty">${c.rows.length ? "Everything here is hidden by your filters." : "Nothing passed this scan."}</div>`}
@@ -1875,7 +1892,7 @@ function renderFilterPanel(){
     <div class="fsec">Price &amp; size</div>
     ${lab("Price ($)", `<div class="pair"><input type="number" min="0" step="1" placeholder="Min" data-f="pmin" value="${esc(f.pmin)}"><span>to</span><input type="number" min="0" step="1" placeholder="Max" data-f="pmax" value="${esc(f.pmax)}"></div>`)}
     ${lab("Market cap", `<div class="pair">${sel("mcmin", [[0,"Any"],[2,"$2B+"],[10,"$10B+"],[50,"$50B+"],[200,"$200B+"]])}<span>to</span>${sel("mcmax", [[0,"Any"],[2,"$2B"],[10,"$10B"],[50,"$50B"],[200,"$200B"]])}</div>`)}
-    ${lab("ADR (volatility)", sel("adr", [[0,"Any"],[3,"3%+"],[4,"4%+"],[5,"5%+ (Qullamaggie minimum)"],[6,"6%+"],[8,"8%+"]]))}
+    ${lab("ADR % (Qullamaggie)", sel("adr", [[0,"Any"],[3,"3%+"],[4,"4%+"],[5,"5%+ (Qullamaggie minimum)"],[6,"6%+"],[8,"8%+"],[10,"10%+"]]))}
     <div class="fsec">Sector &amp; groups</div>
     ${lab("Sector", sel("sector", [["","All sectors"], ...sectors.map(x => [x,x])]))}
     ${lab("Theme", sel("theme", [["","All themes"], ...themes.map(x => [x,x])]))}
