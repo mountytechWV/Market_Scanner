@@ -226,6 +226,7 @@ body.compact .tline{margin-top:3px}
 .tblurb{color:var(--text-secondary);font-size:12.5px;margin:-4px 0 10px;max-width:980px}
 .subpills{display:none;gap:6px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}
 .subpills::-webkit-scrollbar{display:none}
+.subpills.mine{display:flex}   /* My Scans: the Edit button shows on every screen size */
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .chip{flex:none;border:1px solid var(--border-subtle);background:var(--bg-surface);color:var(--text-secondary);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer;user-select:none;white-space:nowrap}
 .chip:hover{border-color:var(--border-strong);color:var(--text-primary)}
@@ -281,6 +282,15 @@ body.compact .tline{margin-top:3px}
 .fpanel .checks{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
 .fpanel .fsec{grid-column:1 / -1;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--accent-primary);font-weight:700;margin-top:2px;border-top:1px solid var(--border-subtle);padding-top:10px}
 .fpanel .fsec:first-child{border-top:0;padding-top:0;margin-top:0}
+.fpanel .pk{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px}
+.fpanel .pk label{display:flex;align-items:center;gap:7px;border:1px solid var(--border-subtle);border-radius:6px;padding:5px 9px;font-size:12px;color:var(--text-secondary);cursor:pointer;user-select:none;text-transform:none;letter-spacing:0;font-weight:500}
+.fpanel .pk label:hover{border-color:var(--border-strong);color:var(--text-primary)}
+.fpanel .pk label.on{border-color:var(--accent-primary);background:var(--accent-soft);color:var(--text-primary)}
+.fpanel .pk input{margin:0;accent-color:var(--accent-primary)}
+.fpanel .pk .n{color:var(--text-muted);font-size:11px}
+.fpanel .pnote{grid-column:1 / -1;font-size:12px;color:var(--text-secondary)}
+.chip.pick b{color:var(--accent-text)}
+.myempty{border:1px dashed var(--border-strong);border-radius:8px;padding:22px;text-align:center;color:var(--text-secondary);font-size:13px}
 .fpanel .fend{grid-column:1 / -1;display:flex;gap:8px;align-items:center;border-top:1px solid var(--border-subtle);padding-top:10px}
 .fbadge{display:inline-block;min-width:17px;padding:1px 5px;border-radius:9px;background:var(--accent-primary);color:var(--bg-canvas);font-size:11px;text-align:center}
 /* Column drag + arrange */
@@ -512,8 +522,10 @@ body.compact .tline{margin-top:3px}
             <button class="iconbtn navbtn" id="next" title="Next scan">▶</button>
             <span class="sub" id="hint"></span>
           </div>
+          <div class="fpanel" id="mypanel" hidden></div>
           <div class="fpanel" id="fpanel" hidden></div>
           <div class="chips" id="cats"></div>
+          <div class="fpanel" id="bpanel" hidden></div>
         </div>
         <div class="cols" id="cols"></div>
         <div class="tablewrap" id="tablewrap" hidden></div>
@@ -957,16 +969,18 @@ const TRADERS = [
   {id:"wein", name:"Stan Weinstein", codes:["W2B","W4B"], blurb:"Stan Weinstein's Stage Analysis on his own 50/150/200-day averages, aligned to his spec: Stage 2A breakouts out of a Stage 1 base (longs) and Stage 4 breakdowns out of a Stage 3 top (shorts), only in groups that fit. No market cap floor."},
   {id:"mom", name:"Momentum lists", codes:["TML","52W","HV","PEG"], blurb:"General leadership lists: liquid growth, new highs, record volume and Power Earnings Gaps."},
 ];
+/* My Scans: the user's own list of scan tables, saved on this device (light browser storage, like the column order) */
+TRADERS.push({id:"my", name:"My Scans", mine:true, get codes(){ return state.my; }, blurb:"Your own list of scan tables. Use Edit My Scans to add or remove tables. Saved on this device and browser."});
 const SHORT_CODES = ["PSHORT","KWARN","W4B"];
 TRADERS.forEach(t => { const f = FAMILIES.find(x => x.id === t.id); if(f) t.color = f.color; });
-TRADERS.forEach(t => Object.defineProperty(t, "color", {get: () => ({all:1, wl:1}[t.id] ? pal().neutral : pal().fam[t.id] || pal().muted)}));
+TRADERS.forEach(t => Object.defineProperty(t, "color", {get: () => ({all:1, wl:1}[t.id] ? pal().neutral : t.id === "my" ? "var(--accent-primary)" : pal().fam[t.id] || pal().muted)}));
 const SECTOR_COLORS = new Proxy([], {get: (_, k) => k === "length" ? pal().sectors.length : pal().sectors[k]});
 const touch = window.matchMedia("(hover:none)").matches;
 const state = { data:null, status:null, view:"scans", trader:"all", scan:null, sort:"score", q:"", layout:"grid", mode:"board",
-  f:{}, tsort:null, open:new Set(), order:[] };
+  f:{}, tsort:null, open:new Set(), order:[], my:[], myOpen:false };
 const F_DEFAULT = {rs:0, vol:0, stage:"", er:false, cat:"all",
   pmin:"", pmax:"", mcmin:0, mcmax:0, sector:"", industry:"", theme:"", grp:0,
-  ma20:"", ma50:"", adr:0, hi:0, rvol:0, m1:"", rsup:false, newOnly:false, multi:0, si:0};
+  ma20:"", ma50:"", adr:0, hi:0, rvol:0, m1:"", rsup:false, newOnly:false, multi:0, si:0, badges:[]};
 state.f = {...F_DEFAULT};
 /* which filters live in the "More filters" panel (for the count on its button) */
 const MORE_KEYS = ["pmin","pmax","mcmin","mcmax","sector","industry","theme","grp","ma20","ma50","adr","hi","rvol","m1","rsup","newOnly","multi","si"];
@@ -1459,7 +1473,7 @@ function shiftCode(code, dir){
   moveCode(code, shown[j], dir > 0);
 }
 function resetOrder(){ state.order = []; store.set("order", "[]"); }
-function filtersOn(){ const f = state.f; return !!(f.rs || f.vol || f.stage || f.er || moreCount()); }
+function filtersOn(){ const f = state.f; return !!(f.rs || f.vol || f.stage || f.er || (f.badges || []).length || moreCount()); }
 let THEME_OF = {}, GRP_OF = {};
 function buildGroupMaps(){
   THEME_OF = {}; GRP_OF = {};
@@ -1471,6 +1485,7 @@ const maPass = (mode, ext) => { if(!mode || ext == null) return true;
   return mode === "above" ? ext > 0 : mode === "below" ? ext < 0 : Math.abs(ext) <= 3; };
 function passFilters(s){
   const f = state.f, st = (s.stage && s.stage.stage) || "";
+  if(f.badges && f.badges.length && !f.badges.every(k => s.badges[k])) return false;
   if(f.rs && s.rs < f.rs) return false;
   if(f.vol && (s.dollarVol ?? 0) < f.vol) return false;
   if(f.stage === "2" && st[0] !== "2") return false;
@@ -1515,18 +1530,51 @@ function renderSide(){
     const subs = codes.length > 1 && t.codes ? `<div class="subs">${codes.map(c => `<button class="sc2 ${state.scan===c?"on":""}" data-scan="${esc(c)}">${esc(scanMeta(c).name)}<span class="n">${scanRows(c).length}</span></button>`).join("")}</div>` : "";
     return `<button class="tr ${state.trader===t.id?"on":""}" data-tr="${t.id}"><span class="dot" style="background:${t.color}"></span>${esc(t.name)}<span class="n">${traderCount(t)}</span></button>${subs}`;
   };
-  $("#side").innerHTML = `<div><h4>Lists</h4>${TRADERS.filter(t=>t.list).map(item).join("")}<h4>By trader</h4>${TRADERS.filter(t=>!t.list).map(item).join("")}</div>${srcFoot()}`;
+  $("#side").innerHTML = `<div><h4>Lists</h4>${TRADERS.filter(t=>t.list).map(item).join("")}<h4>By trader</h4>${TRADERS.filter(t=>!t.list && !t.mine).map(item).join("")}<h4>Custom</h4>${TRADERS.filter(t=>t.mine).map(item).join("")}</div>${srcFoot()}`;
   const t = TRADERS.find(x => x.id === state.trader) || TRADERS[0], codes = traderCodes(t);
-  $("#subpills").innerHTML = codes.length > 1 && t.codes ? [`<span class="chip ${!state.scan?"on":""}" data-scan="">All ${esc(t.name)}</span>`, ...codes.map(c => `<span class="chip ${state.scan===c?"on":""}" data-scan="${esc(c)}">${esc(scanMeta(c).name)} <b>${scanRows(c).length}</b></span>`)].join("") : "";
+  const myEdit = t.mine ? `<span class="chip ${state.myOpen?"on":""}" data-myedit>✎ Edit My Scans</span>` : "";
+  $("#subpills").classList.toggle("mine", !!t.mine);
+  $("#subpills").innerHTML = myEdit + (codes.length > 1 && t.codes ? [`<span class="chip ${!state.scan?"on":""}" data-scan="">All ${esc(t.name)}</span>`, ...codes.map(c => `<span class="chip ${state.scan===c?"on":""}" data-scan="${esc(c)}">${esc(scanMeta(c).name)} <b>${scanRows(c).length}</b></span>`)].join("") : "");
 }
 function colRows(c){ return c.code === "KFOCUS" ? sortRows(c.rows).sort((a,b) => a.badges.KFOCUS.rank - b.badges.KFOCUS.rank) : sortRows(c.rows); }
+/* Badge picker: every badge with a scan on this date, grouped like the Badge key */
+const pickCodes = () => { const have = new Set((state.data ? state.data.scans : []).map(x => x.code)); return BADGE_ORDER.filter(k => have.has(k)); };
+function headLabel(code){ return HEAD_LABEL[code] || badgeLabel(code, {}); }
+function pickItem(code, on, attr){
+  return `<label class="${on?"on":""}"><input type="checkbox" ${attr}="${esc(code)}" ${on?"checked":""}><span class="bd" style="${cvars(colorOf(code))}">${headLabel(code)}</span>${esc(scanMeta(code).name)}<span class="n">${scanRows(code).length}</span></label>`;
+}
+function renderBadgePanel(){
+  const have = pickCodes(), on = new Set(state.f.badges);
+  $("#bpanel").innerHTML = `<div class="pnote">Show only stocks that have <b>every</b> badge you pick, in whatever tables are shown. Works together with the buttons above.</div>` +
+    FAMILIES.map(f => { const cs = f.codes.filter(c => have.includes(c)); return cs.length ? `<div class="fsec">${esc(f.name)}</div><div class="pk">${cs.map(c => pickItem(c, on.has(c), "data-bk")).join("")}</div>` : ""; }).join("") +
+    `<div class="fend"><button class="iconbtn" data-bclear>Clear picks</button><button class="iconbtn" data-bdone>Done</button><span class="sub">${on.size ? `${on.size} picked` : "Nothing picked: all stocks show"}</span></div>`;
+}
+/* My Scans editor: every scan once, grouped by trader, then the lists */
+const MY_GROUPS = ["kq","mm","on","kell","sb","wein","mom","rs","short","wl"];
+function renderMyPanel(){
+  const have = new Set(["WL", ...state.data.scans.map(x => x.code)]), seen = new Set(), on = new Set(state.my);
+  const groups = MY_GROUPS.map(id => { const t = TRADERS.find(x => x.id === id); const cs = (t.codes || []).filter(c => have.has(c) && !seen.has(c)); cs.forEach(c => seen.add(c)); return [t, cs]; })
+    .filter(([, cs]) => cs.length);
+  $("#mypanel").innerHTML = `<div class="pnote">Pick the scan tables for <b>My Scans</b>. They show right away. Saved on this device and browser.</div>` +
+    groups.map(([t, cs]) => `<div class="fsec">${esc(t.name)}</div><div class="pk">${cs.map(c => c === "WL" ? `<label class="${on.has(c)?"on":""}"><input type="checkbox" data-my="WL" ${on.has(c)?"checked":""}>Top Watchlist<span class="n">25</span></label>` : pickItem(c, on.has(c), "data-my")).join("")}</div>`).join("") +
+    `<div class="fend"><button class="iconbtn" data-myclear>Clear all</button><button class="iconbtn" data-mydone>Done</button><span class="sub">${on.size} table${on.size!==1?"s":""} picked</span></div>`;
+}
+function saveMy(){ store.set("myscans", JSON.stringify(state.my)); }
+
 function renderScans(){
   const t = TRADERS.find(x => x.id === state.trader) || TRADERS[0];
   document.body.classList.toggle("shortctx", state.view === "scans" && isShortCtx());
   renderSide();
   $("#scanTitle").textContent = state.scan ? scanMeta(state.scan).name : t.name;
   $("#scanBlurb").textContent = t.blurb;
-  $("#cats").innerHTML = CATS.map(c => `<span class="chip ${state.f.cat===c.id?"on":""}" data-cat="${c.id}">${esc(c.name)}</span>`).join("");
+  state.f.badges = (state.f.badges || []).filter(k => pickCodes().includes(k));
+  const nb = state.f.badges.length, bOpen = !$("#bpanel").hidden;
+  $("#cats").innerHTML = CATS.map(c => `<span class="chip ${state.f.cat===c.id?"on":""}" data-cat="${c.id}">${esc(c.name)}</span>`).join("") +
+    `<span class="chip pick ${nb || bOpen ? "on" : ""}" data-bpick title="Show only stocks that have every badge you pick">Pick badges${nb ? ` <b>${nb}</b>` : ""} ${bOpen ? "▴" : "▾"}</span>` +
+    (nb ? `<span class="chip" data-bclear title="Clear picked badges">✕ Clear picks</span>` : "");
+  if(bOpen) renderBadgePanel();
+  $("#mypanel").hidden = !(t.mine && state.myOpen);
+  if(!$("#mypanel").hidden) renderMyPanel();
   const cols = columns();
   const all = new Set(cols.flatMap(c => c.rows.map(r => r.ticker)));
   const shown = new Set(cols.flatMap(c => colRows(c).map(r => r.ticker)));
@@ -1536,7 +1584,11 @@ function renderScans(){
   $("#moreBtn").classList.toggle("on", !$("#fpanel").hidden || mc > 0);
   $("#arrBtn").hidden = state.mode === "table" || cols.length < 2;
   if($("#arrange").classList.contains("on")) renderArrange();
-  if(state.mode === "table"){ $("#cols").innerHTML = ""; renderTable(cols); }
+  if(t.mine && !cols.length){
+    $("#tablewrap").innerHTML = ""; $("#cols").innerHTML = "";
+    $(state.mode === "table" ? "#tablewrap" : "#cols").innerHTML = `<div class="myempty">${state.my.length ? "Your scans have no stocks on this date." : "Your list is empty. Click <b>✎ Edit My Scans</b> above to pick the scan tables you want here."}</div>`;
+  }
+  else if(state.mode === "table"){ $("#cols").innerHTML = ""; renderTable(cols); }
   else {
     $("#tablewrap").innerHTML = "";
     $("#cols").innerHTML = cols.map(c => {
@@ -1611,6 +1663,7 @@ function syncFilterInputs(){
 }
 function pickTrader(id, scan){
   state.trader = id; state.scan = scan || null; state.tsort = null;
+  if(id === "my" && !state.my.length) state.myOpen = true;   /* empty list: open the editor */
   store.set("trader", id); renderScans(); closePop(); requestAnimationFrame(() => fitBadges());
   window.scrollTo({top:0, behavior:"smooth"});
 }
@@ -1823,7 +1876,7 @@ $("#side").onclick = e => {
   const tr = e.target.closest("[data-tr]"); if(tr){ pickTrader(tr.dataset.tr, null); return; }
   const sc = e.target.closest("[data-scan]"); if(sc) pickTrader(state.trader, sc.dataset.scan || null);
 };
-$("#subpills").onclick = e => { const sc = e.target.closest("[data-scan]"); if(sc) pickTrader(state.trader, sc.dataset.scan || null); };
+$("#subpills").onclick = e => { if(e.target.closest("[data-myedit]")){ state.myOpen = !state.myOpen; renderScans(); fitBadges(); return; } const sc = e.target.closest("[data-scan]"); if(sc) pickTrader(state.trader, sc.dataset.scan || null); };
 $("#cols").onclick = e => {
   const col = e.target.closest(".col"); if(!col) return;
   const c = columns().find(x => x.code === col.dataset.c); if(!c) return; const rows = colRows(c);
@@ -1837,7 +1890,24 @@ $("#tablewrap").onclick = e => {
   const tr = e.target.closest("tr.r");
   if(tr){ const t = tr.dataset.t; state.open.has(t) ? state.open.delete(t) : state.open.add(t); renderScans(); }
 };
-$("#cats").onclick = e => { const c = e.target.closest("[data-cat]"); if(!c) return; state.f.cat = c.dataset.cat; saveFilters(); document.body.classList.toggle("shortctx", isShortCtx()); renderScans(); fitBadges(); };
+$("#bpanel").onclick = e => {
+  if(e.target.closest("[data-bdone]")){ $("#bpanel").hidden = true; renderScans(); fitBadges(); return; }
+  if(e.target.closest("[data-bclear]")){ state.f.badges = []; saveFilters(); renderScans(); fitBadges(); }
+};
+$("#bpanel").onchange = e => { const k = e.target.dataset.bk; if(!k) return;
+  state.f.badges = e.target.checked ? [...state.f.badges.filter(x => x !== k), k] : state.f.badges.filter(x => x !== k);
+  saveFilters(); renderScans(); fitBadges(); };
+$("#mypanel").onclick = e => {
+  if(e.target.closest("[data-mydone]")){ state.myOpen = false; renderScans(); fitBadges(); return; }
+  if(e.target.closest("[data-myclear]")){ state.my = []; saveMy(); renderScans(); fitBadges(); }
+};
+$("#mypanel").onchange = e => { const k = e.target.dataset.my; if(!k) return;
+  state.my = e.target.checked ? [...state.my.filter(x => x !== k), k] : state.my.filter(x => x !== k);
+  saveMy(); renderScans(); fitBadges(); };
+$("#cats").onclick = e => {
+  if(e.target.closest("[data-bpick]")){ $("#bpanel").hidden = !$("#bpanel").hidden; renderScans(); fitBadges(); return; }
+  if(e.target.closest("[data-bclear]")){ state.f.badges = []; saveFilters(); renderScans(); fitBadges(); return; }
+  const c = e.target.closest("[data-cat]"); if(!c) return; state.f.cat = c.dataset.cat; saveFilters(); document.body.classList.toggle("shortctx", isShortCtx()); renderScans(); fitBadges(); };
 $("#viewSeg").onclick = e => { const b = e.target.closest("[data-mode]"); if(b) setMode(b.dataset.mode); };
 const onFilter = () => { state.f.rs = +$("#fRs").value; state.f.vol = +$("#fVol").value; state.f.stage = $("#fStage").value; state.f.er = $("#fEr").checked;
   $("#fErWrap").classList.toggle("on", state.f.er); saveFilters(); renderScans(); fitBadges(); };
@@ -1953,6 +2023,7 @@ try{ Object.assign(state.f, JSON.parse(store.get("filters") || "{}")); }catch{}
 try{ state.order = JSON.parse(store.get("order") || "[]"); }catch{ state.order = []; }
 state.sort = store.get("sort") || "score"; $("#sort").value = state.sort;
 syncFilterInputs();
+try{ const m = JSON.parse(store.get("myscans") || "[]"); if(Array.isArray(m)) state.my = m.filter(x => typeof x === "string"); }catch{}
 state.trader = TRADERS.some(t => t.id === store.get("trader")) ? store.get("trader") : "all";
 applyLayout(store.get("layout") || (touch || innerWidth < 900 ? "row" : "grid"));
 state.mode = store.get("mode") === "table" ? "table" : "board";
