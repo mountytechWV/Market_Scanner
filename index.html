@@ -1171,14 +1171,16 @@ const BADGE_INFO = {
         "Group: at least half of its industry's stocks in Stage 1 or 2 (he doesn't buy in weak groups). Uses the sector when the industry is too small.",
         "No market cap floor; $10+ and $10M+ a day; ADR shown, not filtered; stocks too quiet to trade (ADR under 1%) are left out, as on every scan."],
         states:"Outlined = within 3% under the base top. Filled = broke out today. Outlined after a breakout = broke out in the last 5 days and is holding near the breakout level. GAP = gapped on the breakout, a strong plus to him."},
-  W4B: {name:"Stage 4 breakdown", short:"Weinstein: breaking support of a Stage 3 top, below his long-term averages (short)", how:[
+  W4B: {name:"Stage 4 breakdown & failing rally", short:"Weinstein shorts: breaking support of a Stage 3 top (S4BD), or a rally back to a falling average that fails (S4FR)", how:[
         "Stage 3 top: the same sideways-range test as the Stage 1 base, around a flat 30-week (150-day) average: \"the bigger the top, the bigger the drop.\"",
         "Breakdown: a close below the bottom of the range within the last 5 days. Volume is nice to have, not needed.",
         "Price below both the 150-day and 200-day averages. If the 150-day is still rising it still counts, tagged, since he expects one more rally to short into.",
         "Mansfield relative strength below zero or weakening. Late (4B) declines are left out: early Stage 4 is his ideal short.",
         "Group: fewer than half of its industry's stocks in Stage 1 or 2 (don't short a strong group).",
-        "Still within 3% of the broken support, so it isn't already stretched."],
-        states:"Outlined = sitting just above support. Filled = broke down today."},
+        "Still within 3% of the broken support, so it isn't already stretched.",
+        "Failing rally (S4FR), his second short entry: within 60 days after a support break, the stock rallies back up to its falling 50-day or 200-day from at least 5% below, without closing above it for 20 days. The rally's high gets within 1% of the average, then it closes back below it in the lower half of the day's range, within the last 3 days. Only the first test of the average in 10 days counts. His stop is close: a close back above that average.",
+        "The 60-day window, the 1% and 5% distances and the one-test-per-rally rule are Swing Scout's numbers; he describes the pattern without them."],
+        states:"S4BD: outlined = sitting just above support, filled = broke down today. S4FR: filled = the rally failed today, outlined = failed in the last 3 days and still below the average."},
   TML: {name:"Liquid growth", short:"Heavily traded, fast-growing leader", how:[
         "Average daily dollar volume (20 days) of $100M or more.",
         "Latest quarter sales growth 25%+ vs. a year ago.",
@@ -1219,7 +1221,7 @@ const BADGE_WHAT = {
   SBW: "Stockbee's study list: stocks up 20% or more in a week. He studies these every day to learn how big moves start. It's not a buy list.",
   SB9: "Stockbee's 9 million volume breakout: a stock breaking out for the first or second time on 9 million+ shares, a sign of heavy institutional interest.",
   W2B: "Stan Weinstein's Stage Analysis (Secrets for Profiting in Bull and Bear Markets): stocks move through four stages around the 30-week moving average. His favorite buy is the moment a stock leaves a long Stage 1 base and breaks into Stage 2 on a surge of volume with improving relative strength.",
-  W4B: "Weinstein's short sale: the mirror image of his buy. After a Stage 3 top, the stock breaks below support and the 30-week moving average rolls over into Stage 4, the declining stage, with weak relative strength.",
+  W4B: "Weinstein's short sale: the mirror image of his buy. After a Stage 3 top, the stock breaks below support and the 30-week moving average rolls over into Stage 4, the declining stage, with weak relative strength. His second short entry comes later: the stock rallies back up to a falling 50-day or 200-day and fails there (S4FR), which gives a close stop just above that average.",
   DB: "Nicolas Darvas's box method: he drew boxes around a stock's trading range near new highs and bought when it broke above the top of the box.",
   TML: "Liquid growth: heavily traded companies with fast sales growth and strong relative strength, the type of names big funds can build positions in.",
   "52W": "The stock made a new 52-week high in the past week. Stocks at new highs have no overhead supply from trapped buyers.",
@@ -1273,7 +1275,7 @@ function badgeLabel(code, b){
   if(code === "KWARN") return b.phase || "WARN";
   if(code === "KFOCUS") return b.rank ? "KF" + b.rank : "KF";
   if(code === "SB4" && b.type === "$") return "SB$";
-  return code === "W2B" && b.gap && b.state !== "setup" ? "S2BO GAP" : {KRE:"RE", DDS:"HOLD", PSHORT:"PS", CWH:"CwH", W2B:"S2BO", W4B:"S4BD"}[code] || (code === "HV" ? "HV" + (b.years || 1) : code === "PEG" && b.earnings === false ? "GAP" : code);
+  return code === "W2B" && b.gap && b.state !== "setup" ? "S2BO GAP" : {KRE:"RE", DDS:"HOLD", PSHORT:"PS", CWH:"CwH", W2B:"S2BO", W4B:b.type === "rally" ? "S4FR" : "S4BD"}[code] || (code === "HV" ? "HV" + (b.years || 1) : code === "PEG" && b.earnings === false ? "GAP" : code);
 }
 function badgeChip(code, b, ticker){
   const fill = b.state === "breakout" && !b.lowVol ? " fill" : "", unv = code === "PEG" && b.earnings !== true && b.earnings !== false ? " unv" : "";
@@ -1284,13 +1286,13 @@ const TRADERS = [
   {id:"all", name:"All scans", list:true, codes:null, blurb:"Every scan side by side. Pick a trader on the left to focus."},
   {id:"wl", name:"Top Watchlist", list:true, codes:["WL"], blurb:"The 25 highest Setup scores across every long setup (shorts left out)."},
   {id:"rs", name:"Relative Strength", list:true, codes:["RSNH","RSUP","DDS","97C"], blurb:"Leaders and future leaders: RS line at new highs (best when it leads price), RS rank climbing fast, stocks that held up on the market's down days, and the 97 Club."},
-  {id:"short", name:"Short ideas", list:true, codes:["PSHORT","KWARN","W4B"], blurb:"Parabolic runs that are cracking, Weinstein Stage 4 breakdowns, plus Kell warning signs (Exhaustion, Extended, Wedge Drop). Check the Market tab, borrow availability and your risk before shorting."},
+  {id:"short", name:"Short ideas", list:true, codes:["PSHORT","KWARN","W4B"], blurb:"Parabolic runs that are cracking, Weinstein Stage 4 breakdowns and failing rallies, plus Kell warning signs (Exhaustion, Extended, Wedge Drop). Check the Market tab, borrow availability and your risk before shorting."},
   {id:"kq", name:"Qullamaggie", codes:["KQ","EP","PSHORT"], blurb:"Kristjan Kullamägi, using his universe ($10M+ a day, no market cap floor) with your $10 floor: breakouts from tight flags after big moves (top 7% momentum, 5%+ ADR), Episodic Pivots on big news or earnings gaps, and Parabolic Shorts. The Market tab shows his Nasdaq 10/20 breakout filter."},
   {id:"mm", name:"Minervini", codes:["MM","VCP","PP"], blurb:"Mark Minervini, aligned to his spec on his own 50/150/200-day averages and his universe ($12+, 100k+ shares a day, no market cap floor): the Trend Template (filled = the 200-day has risen 5 months, his main list), Volatility Contraction Patterns and Power Plays. Breakouts need above-average volume and stay listed 3 sessions while they hold within 5% of the pivot."},
   {id:"on", name:"O'Neil / IBD", codes:["ON","CWH","FB"], blurb:"William O'Neil, aligned to his spec on his 10-week line (50-day): CAN SLIM stock filter plus Cup with Handle and Flat Base patterns in RS 80+ stocks within 15% of their high ($15 Nasdaq / $20 NYSE, $10M+ a day, $1B+). Bases that also pass CAN SLIM are tagged and listed first. Market direction (Follow-Through Days, distribution) is on the Market tab."},
   {id:"kell", name:"Oliver Kell", codes:["KFOCUS","KELL","KRE","KWARN","SNORT"], blurb:"Oliver Kell's Cycle of Price Action on his own 10/20 EMA and 50/200-day. Focus 12 is the short list to actually watch. Buy setups and warnings: $20+ (his \"very rarely under $20\"), $50M+ a day, 1M+ shares, above the 200-day and 20-week EMA; buy setups also need RS 85+. Bull Snort is his $20+ discovery scan. His QQQ checks are on the Market tab."},
   {id:"sb", name:"Stockbee", codes:["SB4","SBA","SB9","SBW"], blurb:"Pradeep Bonde's momentum burst scans on his universe ($10+, no market cap floor, ETFs included). Momentum burst and 9M lists show only setups that pass his quality checks; Anticipation is for next-morning breakouts; the 20% weekly list is his study list."},
-  {id:"wein", name:"Stan Weinstein", codes:["W2B","W4B"], blurb:"Stan Weinstein's Stage Analysis on his own 50/150/200-day averages, aligned to his spec: Stage 2A breakouts out of a Stage 1 base (longs) and Stage 4 breakdowns out of a Stage 3 top (shorts), only in groups that fit. No market cap floor."},
+  {id:"wein", name:"Stan Weinstein", codes:["W2B","W4B"], blurb:"Stan Weinstein's Stage Analysis on his own 50/150/200-day averages, aligned to his spec: Stage 2A breakouts out of a Stage 1 base (longs), and Stage 4 breakdowns out of a Stage 3 top plus failing rallies back to a falling average (shorts), only in groups that fit. No market cap floor."},
   {id:"mom", name:"Momentum lists", codes:["TML","52W","HV","PEG"], blurb:"General leadership lists: liquid growth, new highs, record volume and Power Earnings Gaps."},
 ];
 /* My Scans: the user's own list of scan tables, saved on this device (light browser storage, like the column order) */
@@ -1397,7 +1399,7 @@ function badgeList(s, skip){
 }
 
 /* Table header badge: shows which badge puts a stock in this table. Outlined, since filled means a breakout on a stock. */
-const HEAD_LABEL = {KELL:"KELL", KWARN:"WARN", KFOCUS:"KF", HV:"HV", SB4:"SB4", W2B:"S2BO", PEG:"PEG"};
+const HEAD_LABEL = {KELL:"KELL", KWARN:"WARN", KFOCUS:"KF", HV:"HV", SB4:"SB4", W2B:"S2BO", PEG:"PEG", W4B:"S4"};
 const HEAD_INFO = {KELL:"KELL:WP", KWARN:"KWARN:EXT"};
 function headChip(code, name){
   if(code === "WL" || !BADGE_INFO[HEAD_INFO[code] || code]) return "";   /* Top Watchlist and Rising RS have no badge of their own */
@@ -1485,7 +1487,10 @@ function detailParts(s){
   if(b.W2B){ const w = b.W2B, grp = w.groupPct!=null ? ` · group ${w.groupPct}% in Stage 1-2` : "";
     line("W2B", w.state==="setup" ? "Stage 1 base, near breakout" : "Stage 2A breakout",
       `${w.baseDays}-day base $${fmt(w.baseLow)}–$${fmt(w.pivot)} (${fmt(w.baseDepth,1)}% deep)${w.state==="setup" ? `, ${fmt(w.distPct)}% from the top` : `, broke out ${w.daysAgo ? w.daysAgo+"d ago" : "today"} (${esc(w.volTest)}, ${fmt(w.vol,1)}x the 50-day)${w.gap ? (w.gapUnfilled ? " on an unfilled gap" : " on a gap") : ""}`}${w.mrs!=null ? ` · Mansfield RS ${sign(w.mrs)}` : ""}${grp}`); }
-  if(b.W4B){ const w = b.W4B, grp = w.groupPct!=null ? ` · group ${w.groupPct}% in Stage 1-2` : "";
+  if(b.W4B && b.W4B.type === "rally"){ const w = b.W4B, grp = w.groupPct!=null ? ` · group ${w.groupPct}% in Stage 1-2` : "";
+    line("W4B", "Failing rally",
+      `rallied to the ${w.maFalling ? "falling " : ""}${esc(w.ma)} ($${fmt(w.maLevel)}), high $${fmt(w.rallyHigh)}, and closed back below it ${w.daysAgo ? w.daysAgo+"d ago" : "today"} · stop: a close above the ${esc(w.ma)} · broke support $${fmt(w.support)} ${w.brokeDaysAgo}d ago${w.mrs!=null ? ` · Mansfield RS ${sign(w.mrs)}` : ""}${grp}`); }
+  else if(b.W4B){ const w = b.W4B, grp = w.groupPct!=null ? ` · group ${w.groupPct}% in Stage 1-2` : "";
     line("W4B", w.state==="setup" ? "Stage 3 top, near breakdown" : "Stage 4 breakdown",
       `${w.baseDays}-day top, support $${fmt(w.support)}${w.state==="setup" ? `, ${fmt(w.distPct)}% above it` : `, broke down ${w.daysAgo ? w.daysAgo+"d ago" : "today"}${w.vol!=null ? ` on ${fmt(w.vol,1)}x volume` : ""}`}${w.maRising ? " · 150-day still rising (expect a rally to short into)" : ""}${w.mrs!=null ? ` · Mansfield RS ${sign(w.mrs)}` : ""}${grp}`); }
   if(b.DB) line("DB", b.DB.state==="setup"?"Darvas: in box":"Darvas breakout", `box $${fmt(b.DB.boxBottom)}–$${fmt(b.DB.boxTop)} (${fmt(b.DB.boxHeight,1)}% tall)${b.DB.state==="setup"?`, ${fmt(b.DB.distPct)}% from top`:`, broke out ${b.DB.daysAgo?b.DB.daysAgo+"d ago":"today"} on ${fmt(b.DB.breakoutVol)}x vol`}`);
@@ -1746,11 +1751,11 @@ const TRADER_HELP = [
    ours:"\"Orderly base\" and \"close near the high\" are turned into numbers.",
    cant:"His intraday anticipation entries and his market breadth readings."},
   {id:"wein", codes:["W2B","W4B"],
-   approach:"Stage Analysis: buy in Stage 2 as a stock breaks out of a Stage 1 base above its 30-week average, short in Stage 4 as it breaks down from a Stage 3 top, and only when the stock's group agrees. Every stock on the page shows its stage.",
+   approach:"Stage Analysis: buy in Stage 2 as a stock breaks out of a Stage 1 base above its 30-week average, short in Stage 4 as it breaks down from a Stage 3 top or when a rally back to a falling average fails, and only when the stock's group agrees. Every stock on the page shows its stage.",
    avgs:"150-day SMA (his 30-week average), plus the 50 and 200-day.",
    uni:"$10+, $10M+ a day, no market cap floor.",
    mkt:"The Market tab shows each index and sector ETF with its stage.",
-   ours:"How long and flat a base must be is turned into numbers. Group health (the share of a group's stocks in Stage 1 or 2: 50%+ for longs, under 50% for shorts) is Swing Scout's version of his group check.",
+   ours:"How long and flat a base must be, and what counts as a failing rally (distances, a 60-day window, one signal per rally), are turned into numbers. Group health (the share of a group's stocks in Stage 1 or 2: 50%+ for longs, under 50% for shorts) is Swing Scout's version of his group check.",
    cant:"The resistance and support zones he draws on weekly charts."},
   {id:"rs", codes:["RSNH","RSUP","DDS","97C"], lists:true,
    approach:"Leaders and future leaders. These aren't one trader's method: Minervini, O'Neil and Kell all watch for stocks whose RS line leads price and that hold up when the market falls.",

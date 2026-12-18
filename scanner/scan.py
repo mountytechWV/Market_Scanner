@@ -25,7 +25,8 @@ Scans (columns + badges)
   52W  New 52-week high within the last 5 sessions
   HV   Highest volume in 1, 3 or 5 years (HV1 / HV3 / HV5)
   W2B  Weinstein Stage 2 breakout out of a Stage 1 base, above the 30-week MA (spec: specs/weinstein.md, v1 draft)
-  W4B  Weinstein Stage 4 breakdown out of a Stage 3 top, below the 30-week MA (short)
+  W4B  Weinstein Stage 4 breakdown out of a Stage 3 top, below the 30-week MA (short); also his failing rally
+       short (type "rally", label S4FR): a rally back to the 50- or 200-day after the break that fails
 
 Extra tags: Weinstein stage (1, 2A, 2B, 2C, 3, 4), ER-n (earnings in n days),
 sector ETF with its daily change, RS rank (square) and Setup score (circle).
@@ -127,7 +128,14 @@ CFG = {
     "w_recent": 5,                # OURS breakout/breakdown within the last 5 sessions
     "w_setup_gap": 0.03,          # OURS outlined: within 3% of the breakout/breakdown level
     "w_group_min": 3,             # OURS a group needs 3+ stocks with a stage to be judged (else its sector is used)
-    "w_group_healthy": 50,        # OURS group health = % of its stocks in Stage 1 or 2. Longs need 50+, shorts under 50
+    "w_group_healthy": 50,
+    # Failing rally short (spec §3.5, APPROX): broke support within 60 days, then a rally back to the 50- or 200-day fails
+    "w_fr_lookback": 60,          # APPROX the support break happened in the last 60 days
+    "w_fr_near": 0.01,            # APPROX the rally's high came within 1% of the average (from below)
+    "w_fr_days": 3,               # APPROX the failure (close back below, lower half of the range) in the last 3 days
+    "w_fr_stretch": 0.05,         # OURS a real rally: some close in the 20 days before it was 5%+ below the average
+    "w_fr_under": 20,             # OURS no close above that average in the 20 days before (not chopping around it)
+    "w_fr_fresh": 10,             # OURS first test of the average in 10 days (one signal per rally)        # OURS group health = % of its stocks in Stage 1 or 2. Longs need 50+, shorts under 50
 
     # PEG
     "peg_lookback": 15, "peg_min_gap": 0.10, "peg_vol_mult": 3.0, "peg_min_close_pos": 0.5,
@@ -1609,6 +1617,45 @@ def detect_weinstein(o, h, l, c, v, spy, cfg=CFG):
                 out["W4B"] = {"state": "setup", "support": round(bo[1], 2), "baseTop": round(bo[0], 2), "baseDepth": bo[2],
                               "baseDays": bo[3], "distPct": round((c[-1] / bo[1] - 1) * 100, 2), "mrs": mrs_r,
                               "maRising": bool(ma_rising)}
+
+    # ---- Failing rally (short, spec §3.5): after a recent support break, a rally back up to the 50- or 200-day
+    # fails. His stop is close: a close back above that average. ----
+    if "W4B" not in out and c[-1] < s200[-1] and rs_short:
+        s50 = sma(c, 50)
+        fail = None
+        for k in range(1, cfg["w_fr_days"] + 1):          # most recent failure first
+            f = n - k
+            rng = h[f] - l[f]
+            if rng <= 0 or (c[f] - l[f]) / rng >= 0.5:      # must close in the lower half of the day
+                continue
+            for name, ma in (("50-day", s50), ("200-day", s200)):
+                if not (np.isfinite(ma[f]) and np.isfinite(ma[f - 25]) and h[f] >= ma[f] * (1 - cfg["w_fr_near"])
+                        and c[f] < ma[f] and c[-1] < ma[-1] and c[-1] <= c[f] * 1.02):
+                    continue
+                U, F = cfg["w_fr_under"], cfg["w_fr_fresh"]
+                if (ma[f] < ma[f - 5]                                        # a falling average ("declining 50-day")
+                        and (c[f - U:f] / ma[f - U:f]).min() <= 1 - cfg["w_fr_stretch"]   # rallied up from well below
+                        and not (c[f - U:f] > ma[f - U:f]).any()                 # stayed under it the whole time
+                        and not (h[f - F:f] >= ma[f - F:f] * (1 - cfg["w_fr_near"])).any()):   # first test in 10 days
+                    fail = (f, name, ma)
+                    break
+            if fail:
+                break
+        if fail:
+            f, name, ma = fail
+            brk = None
+            for i in range(n - cfg["w_fr_lookback"], n - cfg["w_fr_days"]):   # first support break in the window, before the rally
+                bo = base_at(i)
+                if bo and c[i] < bo[1] and (i < 1 or c[i - 1] >= bo[1]):
+                    brk = (i, bo)
+                    break
+            if brk:
+                i, bo = brk
+                out["W4B"] = {"state": "breakout" if f == n - 1 else "hit", "type": "rally", "ma": name,
+                              "maLevel": round(float(ma[-1]), 2), "maFalling": bool(ma[-1] < ma[-6]),
+                              "rallyHigh": round(float(h[f]), 2), "daysAgo": int(n - 1 - f),
+                              "support": round(bo[1], 2), "baseTop": round(bo[0], 2), "baseDays": bo[3],
+                              "baseDepth": bo[2], "brokeDaysAgo": int(n - 1 - i), "mrs": mrs_r}
     return out
 
 
