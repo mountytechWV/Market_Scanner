@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* Apply the saved theme before the page paints, so it never flashes the wrong colors */
-(function(){ let t = null; try{ t = localStorage.getItem("mt-theme"); }catch(e){}
+(function(){ let t = null; try{ t = localStorage.getItem("mt-ss-theme") || localStorage.getItem("mt-theme"); }catch(e){}
   if(t === "auto") t = matchMedia("(prefers-color-scheme: light)").matches ? "harbor-light" : "denarii-forged";
   document.documentElement.dataset.theme = t === "harbor-light" ? "harbor-light" : "denarii-forged"; })();
 /* Install support (web version only; browsers don't allow it for a file opened from the PC) */
@@ -45,6 +45,7 @@ if(/^https?:$/.test(location.protocol)){
   --topbar-bg:rgba(18,18,18,.86); --bottom-bg:rgba(18,18,18,.97); --overlay:rgba(0,0,0,.5);
   --shadow:0 18px 40px rgba(0,0,0,.6);
   --logo-accent:#E8893A;
+  --label:#D9AE5B;   /* gold section labels in panels (approved Forged touch) */
   /* Sidebar (spec: warm gray text, gold section labels, orange glow when active) */
   --side-bg:linear-gradient(180deg,#121212 0%,#0F0F10 100%); --side-text:#B7AEA6; --side-text-active:#FFF5E9;
   --side-muted:rgba(255,210,122,.42); --side-hover:rgba(255,106,0,.08);
@@ -64,6 +65,7 @@ html[data-theme="harbor-light"]{
   --topbar-bg:#D9DFE8; --bottom-bg:#D9DFE8; --overlay:rgba(44,62,80,.45);
   --shadow:0 2px 4px rgba(44,62,80,.22), 0 16px 36px rgba(44,62,80,.24);
   --logo-accent:#A9561C;
+  --label:#2D5A69;
   /* Sidebar (spec: steel blue with dark slate text, never white) */
   --side-bg:linear-gradient(180deg,#8FA6B5 0%,#97AEBB 100%); --side-text:#2C3E50; --side-text-active:#1E3344;
   --side-muted:#3F5668; --side-hover:rgba(255,255,255,.14); --side-active:rgba(30,51,68,.35); --side-indicator:#1E3344; --side-border:#8FA6B5;
@@ -368,6 +370,67 @@ body.compact .tline{margin-top:3px}
 .applink{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--border-subtle);border-radius:8px;background:var(--bg-elevated);color:var(--text-primary);margin-top:12px}
 .applink:hover{border-color:var(--accent-primary)}
 .applink svg{width:18px;height:18px;color:var(--accent-primary)}
+/* ---------- Settings & Help panel: one drawer, four tabs (same layout as Leverage Scout) ---------- */
+.panel .phd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 10px 16px;border-bottom:1px solid var(--border-subtle)}
+.panel .phd h3{margin:0;font-size:14px;letter-spacing:2px;text-transform:uppercase}
+.pclose{width:34px;height:34px;padding:0;font-size:20px;line-height:1;display:grid;place-items:center;border-radius:8px;border:1px solid var(--border-subtle);background:transparent;color:var(--text-secondary);cursor:pointer}
+.pclose:hover{border-color:var(--accent-primary);color:var(--accent-text)}
+.ptabs{display:flex;gap:2px;padding:6px 12px 0;border-bottom:1px solid var(--border-subtle)}
+.ptabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--text-muted);padding:8px 10px;font-weight:600;font-size:13px;cursor:pointer}
+.ptabs button:hover{color:var(--text-primary)}
+.ptabs button.on{color:var(--accent-text);border-bottom-color:var(--accent-primary)}
+.pbody{flex:1;overflow:auto;padding:0 16px 40px;font-size:13px;line-height:1.55}
+.psect{padding:14px 0;border-bottom:1px solid var(--border-subtle)}
+.psect:last-child{border-bottom:0}
+.psect h4{margin:0 0 8px;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--label)}
+.psect p{margin:0 0 9px;color:var(--text-secondary)}
+.psect p:last-child{margin-bottom:0}
+.psect b{color:var(--text-primary)}
+.psect ul{margin:4px 0 8px;padding-left:18px;color:var(--text-secondary)} .psect li{margin-bottom:4px}
+.psect dl{margin:0} .psect dt{font-weight:700;color:var(--text-primary);margin-top:10px} .psect dt:first-child{margin-top:0}
+.psect dd{margin:3px 0 0;color:var(--text-secondary)}
+.psect code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:4px;padding:0 4px;color:var(--text-primary)}
+.psect .set{border-top:0;padding:8px 0}
+.psect .set b{font-weight:600}
+.tog{appearance:none;-webkit-appearance:none;width:40px;height:22px;border-radius:999px;background:var(--bg-elevated);border:1px solid var(--border-strong);position:relative;cursor:pointer;margin:0}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--text-muted);transition:left .15s}
+.tog:checked{background:var(--accent-primary);border-color:var(--accent-primary)}
+.tog:checked::after{left:20px;background:var(--bg-canvas)}
+.callout{border-left:3px solid var(--accent-primary);background:var(--bg-elevated);padding:9px 12px;border-radius:0 8px 8px 0;color:var(--text-secondary);font-size:12.5px;margin-top:8px}
+.btn-strong{background:var(--accent-primary) !important;color:var(--bg-canvas) !important;border-color:var(--accent-primary) !important;font-weight:700}
+.plat{display:flex;border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;margin:10px 0 12px}
+.plat button{flex:1;border:0;border-radius:0;border-right:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-secondary);font-weight:600;font-size:12px;padding:8px 4px;cursor:pointer}
+.plat button:last-child{border-right:0}
+.plat button.on{background:var(--accent-primary);color:var(--bg-canvas)}
+ol.steps{list-style:none;counter-reset:s;margin:0;padding:0}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 10px 34px;color:var(--text-secondary)}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:5px;background:var(--accent-primary);color:var(--bg-canvas);font-weight:700;font-size:12px;display:grid;place-items:center}
+.okmsg{color:var(--up);font-weight:600}
+kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--bg-elevated);color:var(--text-primary)}
+.about-name{font-size:17px;font-weight:700;color:var(--text-primary)}
+.builtby{display:inline-flex;align-items:center;gap:6px;margin:6px 0 10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;font-size:12px;color:var(--accent-text);text-decoration:none}
+.builtby:hover{text-decoration:underline}
+/* Help: section switcher and the badge guide */
+.hnav{display:flex;gap:6px;padding:10px 0;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:2;background:var(--bg-surface);border-bottom:1px solid var(--border-subtle)}
+.hnav::-webkit-scrollbar{display:none}
+.hnav button{flex:none;border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-secondary);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer}
+.hnav button.on{border-color:var(--accent-primary);color:var(--accent-text);background:var(--accent-soft)}
+.hsec .dtools{padding:10px 0;margin:0;position:sticky;top:49px;z-index:1;background:var(--bg-surface);border-bottom:1px solid var(--border-subtle)}
+.blist{padding:2px 0 10px}
+.blist .dsec{margin-left:0;margin-right:0}
+.jump{background:none;border:0;padding:0;color:var(--accent-text);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.trd{padding:14px 0;border-bottom:1px solid var(--border-subtle)}
+.trd:last-child{border-bottom:0}
+.trd h4{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:13.5px;color:var(--text-primary)}
+.trd h4 .sw{width:10px;height:10px;border-radius:3px;flex:none}
+.trd p{margin:0 0 7px;color:var(--text-secondary)}
+.trd .lbl2{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--label);margin:9px 0 4px}
+.trd .scl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 9px;align-items:start}
+.trd .scl .bd{cursor:pointer;justify-self:start}
+.trd .scl span.t{color:var(--text-secondary);font-size:12.5px}
+.trd ul{margin:2px 0 4px;padding-left:18px;color:var(--text-secondary);font-size:12.5px}
+@media(max-width:600px){ .pbody{padding:0 12px 40px} .ptabs{padding:6px 6px 0} .ptabs button{padding:8px 8px} }
+.blist .ent{scroll-margin-top:205px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--text-primary);color:var(--bg-canvas);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:80}
 .toast.show{opacity:1}
 
@@ -455,8 +518,8 @@ body.compact .tline{margin-top:3px}
     </nav>
     <span class="grow"></span>
     <select id="date" aria-label="Scan date"></select>
-    <button class="iconbtn" id="bookBtn" title="Playbook & Badges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/></svg><span class="lbl">Playbook &amp; Badges</span></button>
-    <button class="iconbtn" id="setBtn" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">Settings</span></button>
+    <button class="iconbtn" id="bookBtn" title="Help: how to use it, badges, calculations, traders (press ?)" aria-label="Help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5"/><path d="M12 17.5h.01"/></svg><span class="lbl">Help</span></button>
+    <button class="iconbtn" id="setBtn" title="Settings (press ,)" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">Settings</span></button>
     <a class="iconbtn" href="https://mountytechwv.github.io/apps/" target="_blank" rel="noopener" title="All MountyTech apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lbl">Apps</span></a>
   </div>
 </header>
@@ -581,16 +644,241 @@ body.compact .tline{margin-top:3px}
   <button data-v="sectors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Market</button>
 </nav>
 
-<!-- Playbook & Badges drawer -->
+<!-- Settings & Help panel: one drawer with four tabs (same layout as Leverage Scout) -->
 <div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" aria-label="Playbook and badges">
-  <div class="dhead"><h3>Badge Legend &amp; Playbook</h3><span class="grow"></span><button class="iconbtn" id="drawerClose">Close</button></div>
-  <div class="dtools">
-    <input id="dq" placeholder="Search badges, e.g. VCP, earnings, 10 EMA" aria-label="Search badges">
-    <div class="chips" id="dcats"></div>
-    <div class="states" id="dstates"></div>
+<aside class="drawer panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="phd"><h3 id="pTitle">Settings</h3><button class="pclose" id="pClose" aria-label="Close">&times;</button></div>
+  <div class="ptabs" role="tablist">
+    <button data-tab="settings" role="tab">Settings</button>
+    <button data-tab="help" role="tab">Help</button>
+    <button data-tab="install" role="tab">Install</button>
+    <button data-tab="about" role="tab">About</button>
   </div>
-  <div class="dbody" id="dbody"></div>
+  <div class="pbody" id="pbody">
+
+    <!-- SETTINGS (filled by renderSettings) -->
+    <div data-pane="settings" id="setBody"></div>
+
+    <!-- HELP -->
+    <div data-pane="help" hidden>
+      <div class="hnav" id="hnav">
+        <button data-hgo="use">Using Swing Scout</button>
+        <button data-hgo="badges">Badges</button>
+        <button data-hgo="calc">Calculations</button>
+        <button data-hgo="traders">Traders</button>
+      </div>
+
+      <!-- Using Swing Scout -->
+      <div class="hsec" data-hsec="use">
+        <div class="psect">
+          <h4>What it does</h4>
+          <p>Every weekday night Swing Scout scans liquid US stocks for swing setups taught by six traders: <b>Qullamaggie, Mark Minervini, William O'Neil, Oliver Kell, Stockbee (Pradeep Bonde) and Stan Weinstein</b>, plus relative strength and momentum lists.</p>
+          <p>Each scan is a <b>table</b>. Each stock carries a <b>badge</b> for every scan it passes, so you can see at a glance where setups overlap. It's a watchlist builder: always check the chart before you trade.</p>
+        </div>
+        <div class="psect">
+          <h4>When it updates</h4>
+          <p>The web version scans after the close, Monday to Friday. It waits until fresh prices are in, and if the first try doesn't finish it keeps retrying through the evening and into the next morning.</p>
+          <p>The top of the page shows when the scan finished (Eastern time), which day's close it used and how many stocks made the lists. A yellow or red note appears if the last scan failed, was skipped, or ran with missing data. Use the <b>date box</b> in the header to look back at earlier scans.</p>
+        </div>
+        <div class="psect">
+          <h4>The four tabs</h4>
+          <dl>
+            <dt>Scans</dt><dd>The main page. Pick a trader or list on the left (on a phone, the strip across the top), and each of its scans shows as a table.</dd>
+            <dt>Watchlist</dt><dd>The 25 highest Setup scores across every long setup (shorts left out), with a sector and industry breakdown. Show 12, 25 or 40 and change the sort.</dd>
+            <dt>Groups</dt><dd>Leading stocks in leading groups: sectors, themes and industries ranked on 1-week and 1-month strength, with their RS 80+ Stage 2 leaders (or only the stocks in today's scans).</dd>
+            <dt>Market</dt><dd>Is it a market for buying breakouts? O'Neil's Market Pulse (rally attempts, follow-through days, distribution days), each trader's own read of the Nasdaq, and the indexes and sectors with their Weinstein stage. The <b>Market regime</b> bar under the header sums it up.</dd>
+          </dl>
+        </div>
+        <div class="psect">
+          <h4>On the Scans tab</h4>
+          <dl>
+            <dt>Left side: which scans</dt><dd>All scans, Top Watchlist, Relative Strength, Short ideas, each trader, Momentum lists, and <b>My Scans</b>, your own picked list of tables (use <b>Edit My Scans</b>).</dd>
+            <dt>Board or Table</dt><dd><b>Board</b> shows one card per scan. <b>Table</b> shows one row per stock with extra numbers to sort on. On the board, <b>Columns: grid</b> wraps the cards and <b>side by side</b> scrolls them sideways (use &#9664; &#9654; or the arrow keys).</dd>
+            <dt>Category chips</dt><dd><b>All badges, Momentum, Bases &amp; Patterns, RS &amp; Leadership, Short / Risk</b> choose which tables show.</dd>
+            <dt>Pick badges</dt><dd>Choose one or more badges to keep only the stocks that have <b>all</b> of them, for example MM plus RSNH.</dd>
+            <dt>Filters</dt><dd>Minimum RS, minimum dollar volume, Weinstein stage, hide stocks with earnings in under 5 days, and a ticker search. <b>More filters</b> adds price, market cap, ADR, sector, theme, industry, group strength, the 20 EMA and 50-day, distance from the high, 1-month change, relative volume, how many scans, short interest, RS rising and new today.</dd>
+            <dt>Arrange</dt><dd>Move the tables into the order you like with the arrows (on a computer you can also drag a table by its header). One order is used everywhere.</dd>
+            <dt>Each table</dt><dd>Lists up to 60 stocks. Its badge sits in front of the name; click it for what the scan looks for. At the bottom it lists what dropped off since the previous scan.</dd>
+          </dl>
+        </div>
+        <div class="psect">
+          <h4>Reading a stock</h4>
+          <ul>
+            <li><b>Badges</b> on top (or below, in Settings). Color = trader; red badges are short-side signals. <b>Filled</b> = triggered today, <b>outlined</b> = setting up, <b>dashed</b> = unconfirmed. Click any badge for what it means and why this stock has it.</li>
+            <li><b>Ticker</b>, its sector ETF and a <b>NEW</b> tag if it just joined the scan. What a ticker click does is set in Settings.</li>
+            <li><b>Price and change</b>, 1-week change, <b>ADR</b>, <b>RS rank</b> (&#9650;/&#9660; = change over 4 weeks), and <b>ER-n</b> when earnings are n days away.</li>
+            <li>The <b>Setup score</b> box on the right, and the <b>Weinstein stage</b> under it.</li>
+            <li>Tap the row to open its details: company and industry, a small chart, the pivot, returns, stage, volume, and the numbers behind each badge.</li>
+          </ul>
+        </div>
+        <div class="psect">
+          <h4>Saving and sharing lists</h4>
+          <dl>
+            <dt>TV</dt><dd>Saves the table as a TradingView watchlist file. In TradingView open the watchlist menu, choose <b>Import list</b> and pick the file. <b>TradingView list</b> in the toolbar saves every table shown, one section per scan.</dd>
+            <dt>X</dt><dd>Copies the tickers as $cashtags, ready to paste into a post.</dd>
+            <dt>IMG / Save image</dt><dd>Saves a picture of the table, the Watchlist, Groups or Market page.</dd>
+          </dl>
+        </div>
+        <div class="psect">
+          <h4>Removed: too quiet</h4>
+          <p>Stocks that barely move (normal ADR under 1%) are left out of every list. Most are agreed buyouts pinned near the offer price. The ones that would have made a list show in a <b>Removed: too quiet</b> box so you can check them.</p>
+        </div>
+        <div class="psect">
+          <h4>Keyboard</h4>
+          <p><kbd>?</kbd> Help &nbsp; <kbd>,</kbd> Settings &nbsp; <kbd>Esc</kbd> close &nbsp; <kbd>&larr;</kbd> <kbd>&rarr;</kbd> step through tables side by side</p>
+        </div>
+        <div class="psect">
+          <div class="callout">Swing Scout is an educational tool, not financial advice. The traders' methods are translated into nightly math as closely as possible, but a scan can't see everything they look at. Do your own research and manage your risk.</div>
+        </div>
+      </div>
+
+      <!-- Badges (the old Playbook & Badges drawer) -->
+      <div class="hsec" data-hsec="badges" hidden>
+        <div class="dtools">
+          <input id="dq" placeholder="Search badges, e.g. VCP, earnings, 10 EMA" aria-label="Search badges">
+          <div class="chips" id="dcats"></div>
+          <div class="states" id="dstates"></div>
+        </div>
+        <div class="blist" id="dbody"></div>
+      </div>
+
+      <!-- Calculations -->
+      <div class="hsec" data-hsec="calc" hidden>
+        <div class="psect">
+          <h4>About the numbers</h4>
+          <p>Everything is calculated from daily bars after the close. A trading month is counted as 21 days, 3 months as 63, a year as 252. Each trader's scans use that trader's own moving averages and his own universe, so the same stock can pass one trader's floors and not another's.</p>
+        </div>
+        <div class="psect">
+          <h4>Price and volume</h4>
+          <dl>
+            <dt>ADR % (average daily range)</dt><dd>Qullamaggie's version, used everywhere on the page: the 20-day average of <code>high &divide; low</code>, minus 1. It measures how much a stock moves in a normal day, and distances like "within 1.5 ADRs of the pivot" are counted in it.</dd>
+            <dt>Normal ADR</dt><dd>Used only for the too-quiet rule: the average of <code>high &minus; low</code> as a % of the last close. Under 1% over the last 5 days (with 10 and 20 days as backups) removes the stock, unless it moved 3% or more that day.</dd>
+            <dt>Dollar volume ($Vol)</dt><dd>20-day average of <code>close &times; volume</code>, in millions.</dd>
+            <dt>Relative volume (RVol)</dt><dd>Today's volume &divide; the average of the 50 days before it. Kell's scans compare with the prior 20 days instead, as he does.</dd>
+          </dl>
+        </div>
+        <div class="psect">
+          <h4>Strength</h4>
+          <dl>
+            <dt>RS rank (1&ndash;99)</dt><dd>In the style of IBD's RS Rating: 40% of the 3-month return plus 20% each of the 6, 9 and 12-month returns, ranked against the core universe ($10+, $10M+ a day, 130+ days of history, no ETFs). Stocks from looser universes are placed on the same scale. &#9650;/&#9660; shows a change of 5+ points over 4 weeks.</dd>
+            <dt>RS line</dt><dd>The stock's close &divide; SPY's close. When it hits a 252-day high the stock gets RSNH; if price is still 3%+ below its own high, it's tagged "leading".</dd>
+            <dt>Momentum rank (Qullamaggie)</dt><dd>The gain from the lowest low of the last 22, 67 and 126 days, each ranked among stocks in his universe with ADR 5%+. The best of the three counts. His flag scan needs 93+ (top 7%).</dd>
+            <dt>Trend Intensity (Stockbee)</dt><dd>TI65 = the 7-day average close &divide; the 65-day average close. 1.05 or more means a stock in a momentum phase.</dd>
+            <dt>Group score</dt><dd>Each industry's average 1-week and 1-month return, each ranked 1&ndash;99, then averaged. Industries need at least 2 liquid stocks.</dd>
+          </dl>
+        </div>
+        <div class="psect">
+          <h4>Scores</h4>
+          <dl>
+            <dt>Setup score (1&ndash;99)</dt><dd>A quick ranking for long setups:
+              <ul>
+                <li><b>45%</b> RS rank.</li>
+                <li><b>35%</b> closeness to the pivot: 100 at the pivot, 0 when 3 or more ADRs away. The pivot is the setup's own (flag high, VCP pivot, handle high, base high, gap-day high), or the 20-day high when there isn't one.</li>
+                <li><b>20%</b> tightness: the 5-day ATR compared with the 20-day ATR. A ratio of 0.25 or less scores 100, 1.25 or more scores 0.</li>
+              </ul>
+              On short lists it reads as "how strong the stock is", not how good the short is.</dd>
+            <dt>Kell Focus score</dt><dd>Ranks Kell buy setups that also have a Setup score of 60+: 30% RS rank, 20% industry group score, 15% tightness, 15% closeness to the trigger, 20% Setup score. Earnings within 5 days takes 30 points off. The top 12 make Focus 12.</dd>
+          </dl>
+        </div>
+        <div class="psect">
+          <h4>Moving averages by trader</h4>
+          <dl>
+            <dt>Qullamaggie</dt><dd>10 and 20-day EMA, 50-day SMA.</dd>
+            <dt>Oliver Kell</dt><dd>10 and 20-day EMA, 50 and 200-day SMA, and the 10 and 20-week EMA on weekly bars.</dd>
+            <dt>Mark Minervini</dt><dd>50, 150 and 200-day SMA.</dd>
+            <dt>William O'Neil</dt><dd>50-day SMA (his 10-week line).</dd>
+            <dt>Stan Weinstein</dt><dd>150-day SMA (his 30-week average), plus the 50 and 200-day.</dd>
+            <dt>Stockbee</dt><dd>No moving averages. He uses Trend Intensity (above) and price and volume.</dd>
+          </dl>
+        </div>
+        <div class="psect">
+          <h4>Weinstein stage (every stock)</h4>
+          <p>Measured against the 150-day (30-week) average. <b>Stage 2</b> = above a rising average (2A early, 2B mature, 2C 50%+ extended). <b>Stage 4</b> = below a falling one (4A early, 4B late). <b>Stage 1</b> = basing, <b>Stage 3</b> = topping.</p>
+        </div>
+        <div class="psect">
+          <h4>Who gets scanned</h4>
+          <p>Swing Scout's own rule: <b>$10 minimum price</b> for every scan. A trader's own higher floor is kept, but no floor goes above $20.</p>
+          <dl>
+            <dt>Core (RS lists, Momentum lists, and the base for Kell)</dt><dd>$10+, $10M+ a day, $1B+ market cap, 130+ days of history, no ETFs.</dd>
+            <dt>Qullamaggie</dt><dd>$10+, $10M+ a day, no market cap floor.</dd>
+            <dt>Minervini</dt><dd>$12+, 100,000+ shares a day (20-day average), no dollar volume or market cap floor.</dd>
+            <dt>O'Neil</dt><dd>$15+ for Nasdaq stocks, $20+ for NYSE, $10M+ a day, $1B+ market cap.</dd>
+            <dt>Power Earnings Gap</dt><dd>Core universe with a $15 price floor.</dd>
+            <dt>Oliver Kell</dt><dd>Buy setups and warnings: $20+, $50M+ a day, 1M+ shares a day. Bull Snort: $20+ and 500,000+ shares a day.</dd>
+            <dt>Stockbee</dt><dd>$10+, 100,000+ shares today or on each of the last 3 days. No market cap or dollar volume floor, and ETFs are included.</dd>
+            <dt>Stan Weinstein</dt><dd>$10+, $10M+ a day, no market cap floor.</dd>
+          </dl>
+          <p>Every table keeps its best 60 stocks.</p>
+        </div>
+      </div>
+
+      <!-- Traders (filled by renderHelpTraders) -->
+      <div class="hsec" data-hsec="traders" id="hTraders" hidden></div>
+    </div>
+
+    <!-- INSTALL -->
+    <div data-pane="install" hidden>
+      <div class="psect">
+        <h4>Install as an app</h4>
+        <p>Put Swing Scout on your home screen or taskbar so it opens in its own window like a regular app. It's the same site, so it always shows the latest scan.</p>
+        <p id="instStatus"></p>
+        <button id="instNow" class="iconbtn btn-strong" hidden>Install Swing Scout</button>
+        <div id="instWeb">
+          <div class="plat" id="plat" role="group" aria-label="Device">
+            <button data-p="ios">iPhone / iPad</button>
+            <button data-p="android">Android</button>
+            <button data-p="desktop">PC / Mac</button>
+          </div>
+          <ol class="steps" data-p="ios">
+            <li>Open this page in <b>Safari</b>.</li>
+            <li>Tap the <b>Share</b> button (square with an arrow), then <b>Add to Home Screen</b>.</li>
+            <li>Tap <b>Add</b>. Swing Scout now opens full screen from its icon.</li>
+          </ol>
+          <ol class="steps" data-p="android" hidden>
+            <li>Open this page in <b>Chrome</b>.</li>
+            <li>Tap the menu <b>&#8942;</b>, then <b>Install app</b> or <b>Add to Home screen</b>.</li>
+            <li>Tap <b>Install</b>. Samsung Internet: menu &rarr; <b>Add page to</b> &rarr; <b>Home screen</b>.</li>
+          </ol>
+          <ol class="steps" data-p="desktop" hidden>
+            <li><b>Chrome:</b> click the install icon at the right end of the address bar, then <b>Install</b>. No icon? Menu <b>&#8942;</b> &rarr; <b>Cast, save and share</b> &rarr; <b>Install page as app</b>.</li>
+            <li><b>Edge:</b> menu <b>&middot;&middot;&middot;</b> &rarr; <b>Apps</b> &rarr; <b>Install this site as an app</b>. <b>Safari (Mac):</b> <b>File</b> &rarr; <b>Add to Dock</b>.</li>
+            <li>To keep it handy, right-click its taskbar icon (Windows) or Dock icon (Mac) and choose <b>Pin</b> / <b>Keep in Dock</b>.</li>
+          </ol>
+          <div class="callout" data-p="ios">On iPhone and iPad the home-screen app keeps its own settings, My Scans and column order, separate from Safari.</div>
+        </div>
+        <div id="instFile" hidden>
+          <div class="callout">You're using the PC version, opened from a file on your computer. Browsers can't install a page opened from a file. To open it quickly, make a desktop shortcut to it, or install the web version from <a href="https://mountytechwv.github.io/Swing-Scout/" target="_blank" rel="noopener">mountytechwv.github.io/Swing-Scout</a>.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABOUT (data parts filled by renderAbout) -->
+    <div data-pane="about" hidden>
+      <div class="psect">
+        <h4>About</h4>
+        <div class="about-name">Swing Scout</div>
+        <a class="builtby" href="https://mountytechwv.github.io/apps/" target="_blank" rel="noopener">Built by MountyTech &#8599;</a>
+        <p>A nightly swing trading watchlist. It scans liquid US stocks for the setups of Qullamaggie, Minervini, O'Neil, Kell, Stockbee and Weinstein, plus relative strength and momentum lists, and badges every stock with each scan it passes.</p>
+      </div>
+      <div class="psect">
+        <h4>Data</h4>
+        <p id="aboutData"></p>
+        <p>Symbol lists from Nasdaq Trader. Sector, industry, market cap, earnings dates and growth numbers from Yahoo Finance. Charts open on TradingView or Webull.</p>
+      </div>
+      <div class="psect">
+        <h4>Not financial advice</h4>
+        <p>Swing Scout is for education and idea generation only. Nothing here is a recommendation to buy or sell. The traders named are used to describe their published methods; they aren't affiliated with Swing Scout and haven't reviewed it. Not affiliated with Yahoo, Nasdaq, TradingView or Webull.</p>
+      </div>
+      <div class="psect">
+        <h4>Privacy</h4>
+        <p>No accounts and nothing collected. Your settings, filters, My Scans and column order are kept only in this browser on this device.</p>
+      </div>
+      <div class="psect">
+        <a class="applink" href="https://mountytechwv.github.io/apps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span><b>All MountyTech apps</b><br><span class="sub">Leverage Scout, the Economic Calendar and more</span></span></a>
+      </div>
+    </div>
+
+  </div>
 </aside>
 
 <!-- Arrange columns drawer -->
@@ -599,11 +887,6 @@ body.compact .tline{margin-top:3px}
   <div class="dbody" id="arrBody" style="padding:10px 14px 30px"></div>
 </aside>
 
-<!-- Settings drawer -->
-<aside class="drawer" id="settings" aria-label="Settings">
-  <div class="dhead"><h3>Settings</h3><span class="grow"></span><button class="iconbtn" id="setClose">Close</button></div>
-  <div class="dbody" id="setBody" style="padding:4px 16px 30px"></div>
-</aside>
 <div class="pop" id="pop" hidden></div>
 <div class="toast" id="toast"></div>
 
@@ -1334,23 +1617,165 @@ function renderDrawer(focusKey, ticker){
   });
   $("#dbody").innerHTML = html || `<div class="empty">No badges match "${esc(drawer.q)}".</div>`;
 }
-function openDrawer(key, ticker){
+/* ---------- Settings & Help panel: one drawer, four tabs (Settings, Help, Install, About) ---------- */
+const panel = { tab:"settings", hsec:"use" };
+const PANEL_TITLES = {settings:"Settings", help:"Help", install:"Install", about:"About"};
+function showTab(tab){
+  panel.tab = tab;
+  $$("#panel .ptabs button").forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+  $$("#panel [data-pane]").forEach(p => p.hidden = p.dataset.pane !== tab);
+  $("#pTitle").textContent = PANEL_TITLES[tab];
+  if(tab === "settings") renderSettings();
+  if(tab === "help") showHelp(panel.hsec, true);
+  if(tab === "install") fillInstall();
+  if(tab === "about") renderAbout();
+  $("#bookBtn").classList.toggle("on", tab === "help"); $("#setBtn").classList.toggle("on", tab === "settings");
+}
+function showHelp(sec, keepScroll){
+  panel.hsec = sec;
+  $$("#hnav [data-hgo]").forEach(b => b.classList.toggle("on", b.dataset.hgo === sec));
+  $$("#panel [data-hsec]").forEach(x => x.hidden = x.dataset.hsec !== sec);
+  if(sec === "badges"){ renderDrawerTools(); renderDrawer(); }
+  if(sec === "traders") renderHelpTraders();
+  if(!keepScroll) $("#pbody").scrollTop = 0;
+}
+function openPanel(tab, sec){
   closePop();
+  $$(".drawer").forEach(d => d.classList.remove("on")); const a = $("#arrBtn"); if(a) a.classList.remove("on");
+  if(sec) panel.hsec = sec;
+  showTab(tab); $("#pbody").scrollTop = 0;
+  $("#panel").classList.add("on"); $("#scrim").classList.add("on");
+  setTimeout(() => $("#pClose").focus({preventScroll:true}), 30);
+}
+/* redraw the open tab after a theme change (badge colors are drawn in code), keeping the scroll spot */
+function refreshPanel(){ if(!$("#panel").classList.contains("on")) return; const y = $("#pbody").scrollTop; showTab(panel.tab); $("#pbody").scrollTop = y; }
+const panelOpen = tab => $("#panel").classList.contains("on") && (!tab || panel.tab === tab);
+/* Badge guide (Help > Badges). With a key it opens at that badge; with a ticker it also shows that stock's numbers. */
+function openDrawer(key, ticker){
   if(key){ drawer.q = ""; drawer.cat = "all"; drawer.trader = ""; $("#dq").value = ""; }
-  renderDrawerTools(); renderDrawer(key, ticker);
-  $$(".drawer").forEach(d => d.classList.remove("on")); $("#setBtn").classList.remove("on"); $("#arrBtn").classList.remove("on");
-  $("#drawer").classList.add("on"); $("#scrim").classList.add("on"); $("#bookBtn").classList.add("on");
-  if(key){ const el = document.getElementById("ent-" + key.replace(/[^A-Za-z0-9]/g,"_")); if(el) setTimeout(() => el.scrollIntoView({block:"start", behavior:"smooth"}), 60); }
+  openPanel("help", "badges");
+  if(key){
+    renderDrawer(key, ticker);
+    const el = document.getElementById("ent-" + key.replace(/[^A-Za-z0-9]/g,"_"));
+    if(el) setTimeout(() => el.scrollIntoView({block:"start"}), 60);
+  }
 }
 function closeDrawer(){ $$(".drawer").forEach(d => d.classList.remove("on")); $("#scrim").classList.remove("on"); $("#bookBtn").classList.remove("on"); $("#setBtn").classList.remove("on"); const a = $("#arrBtn"); if(a) a.classList.remove("on"); }
-function openSettings(){ closeDrawer(); closePop(); renderSettings(); $("#settings").classList.add("on"); $("#scrim").classList.add("on"); $("#setBtn").classList.add("on"); }
+function openSettings(){ openPanel("settings"); }
+
+/* Help > Traders: each trader's approach, universe, averages and scans. The scan lines come from the badge
+   guide (BADGE_INFO), so the numbers live in one place. */
+const TRADER_HELP = [
+  {id:"kq", codes:["KQ","EP","PSHORT"],
+   approach:"Momentum swing trader. He buys the strongest stocks as they break out of tight flags after a big move, buys Episodic Pivots (big gaps on news or earnings), and shorts parabolic runs once they crack. He sells part into strength after a few days and trails the rest with a short moving average.",
+   avgs:"10 and 20-day EMA, 50-day SMA.",
+   uni:"$10+ (your floor), $10M+ a day, no market cap floor. Flag breakouts also need ADR 5%+ and top 7% momentum.",
+   mkt:"His Nasdaq check (10-day vs. 20-day average and their slope). Flag breakouts are tagged \"market off\" when it isn't green.",
+   ours:"\"Surfing\" the averages, how tight a flag is, and the EP volume test (3x the 50-day stands in for his heavy first-15-minutes volume) are Swing Scout's numbers for things he judges on the chart.",
+   cant:"His intraday entry on the opening-range high, how strong the news is behind a gap, and which theme the market is leaning on."},
+  {id:"mm", codes:["MM","VCP","PP"],
+   approach:"Buys leading growth stocks in confirmed Stage 2 uptrends as they clear a tight pivot, after the swings and the volume in the base have contracted (the VCP). The Trend Template decides where he looks; it isn't a buy signal on its own.",
+   avgs:"50, 150 and 200-day SMA.",
+   uni:"$12+ (his floor), 100,000+ shares a day, no dollar volume or market cap floor.",
+   mkt:"When there's no confirmed uptrend, Market Pulse also shows where his 1% follow-through day rule stands.",
+   ours:"Counting the contractions, \"tight\" (last one 10% or less) and \"extremely quiet\" volume (a day at half the 50-day average or less) are Swing Scout's numbers for what he judges by eye.",
+   cant:"Earnings quality (EPS and sales are shown, not filtered), overhead supply as he draws it, and his cheat and recent-IPO base setups, which aren't built yet."},
+  {id:"on", codes:["ON","CWH","FB"],
+   approach:"CAN SLIM: buy stocks with strong earnings and sales growth, near new highs and with high RS, as they break out of a proper base on heavy volume, and only when the market is in a confirmed uptrend.",
+   avgs:"50-day SMA (his 10-week line).",
+   uni:"$15+ for Nasdaq stocks, $20+ for NYSE, $10M+ a day, $1B+ market cap.",
+   mkt:"Market Pulse: rally attempts, follow-through days and distribution days for each index.",
+   ours:"Base shapes (how deep a cup is, where its handle sits) are turned into numbers. EPS and sales growth come from Yahoo, not IBD's data, and RS rank is Swing Scout's version of IBD's rating.",
+   cant:"Quarter-by-quarter earnings acceleration, institutional buying, and the \"N\" in CAN SLIM (new products, management or highs)."},
+  {id:"kell", codes:["KFOCUS","KELL","KRE","KWARN","SNORT"],
+   approach:"Trades his Cycle of Price Action: the Reversal Extension at a low, then the Wedge Pop, EMA Crossback and Base n' Break on the way up, and the Exhaustion Extension and Wedge Drop at the top. He buys early in the cycle and sells into extension.",
+   avgs:"10 and 20-day EMA, 50 and 200-day SMA, and the 10 and 20-week EMA.",
+   uni:"Buy setups and warnings: $20+, $50M+ a day, 1M+ shares a day, $1B+ market cap; buy setups also need RS 85+. Bull Snort: $20+ and 500,000+ shares a day.",
+   mkt:"His QQQ checks against its 10-day and 50-day averages.",
+   ours:"Distances such as how stretched a stock is or how close it is to the EMAs are measured in ADRs, and the Focus 12 ranking is Swing Scout's.",
+   cant:"His intraday entries and his read of which groups are leading."},
+  {id:"sb", codes:["SB4","SBA","SB9","SBW"],
+   approach:"Hunts momentum bursts: a stock breaks out 4% or more from a quiet, orderly base and tends to run for 3 to 5 days. He trades many small positions and takes profits quickly.",
+   avgs:"No moving averages: Trend Intensity (TI65) plus price and volume.",
+   uni:"$10+ (your floor; he has none), 100,000+ shares today or on each of the last 3 days. No market cap or dollar volume floor, and ETFs are included. Breakout lists are sorted by close minus open, biggest first.",
+   mkt:"",
+   ours:"\"Orderly base\" and \"close near the high\" are turned into numbers.",
+   cant:"His intraday anticipation entries and his market breadth readings."},
+  {id:"wein", codes:["W2B","W4B"],
+   approach:"Stage Analysis: buy in Stage 2 as a stock breaks out of a Stage 1 base above its 30-week average, short in Stage 4 as it breaks down from a Stage 3 top, and only when the stock's group agrees. Every stock on the page shows its stage.",
+   avgs:"150-day SMA (his 30-week average), plus the 50 and 200-day.",
+   uni:"$10+, $10M+ a day, no market cap floor.",
+   mkt:"The Market tab shows each index and sector ETF with its stage.",
+   ours:"How long and flat a base must be is turned into numbers. Group health (the share of a group's stocks in Stage 1 or 2: 50%+ for longs, under 50% for shorts) is Swing Scout's version of his group check.",
+   cant:"The resistance and support zones he draws on weekly charts."},
+  {id:"rs", codes:["RSNH","RSUP","DDS","97C"], lists:true,
+   approach:"Leaders and future leaders. These aren't one trader's method: Minervini, O'Neil and Kell all watch for stocks whose RS line leads price and that hold up when the market falls.",
+   uni:"Core universe: $10+, $10M+ a day, $1B+ market cap, no ETFs."},
+  {id:"mom", codes:["TML","52W","HV","PEG"], lists:true,
+   approach:"General leadership lists: heavily traded growth stocks, new highs, record volume and Power Earnings Gaps.",
+   uni:"Core universe: $10+, $10M+ a day, $1B+ market cap, no ETFs. Power Earnings Gap needs $15+."},
+];
+function renderHelpTraders(){
+  const chip = code => { const label = HEAD_LABEL[code] || badgeLabel(code, {}); const key = HEAD_INFO[code] || code;
+    return `<span class="bd" style="${cvars(colorOf(code))}" data-info="${esc(key)}" title="Open the ${esc(label)} badge">${label}</span>`; };
+  const line = code => { const i = BADGE_INFO[HEAD_INFO[code] || code]; return i ? `${chip(code)}<span class="t"><b>${esc(i.name)}</b>: ${esc(i.short)}</span>` : ""; };
+  const nameOf = t => (TRADERS.find(x => x.id === t.id) || {}).name || t.id;
+  const famOf = t => FAMILIES.find(f => f.id === t.id);
+  $("#hTraders").innerHTML = `<div class="psect"><p>How each trader's method is turned into scans. Click a badge for exactly what it checks. Every scan follows the trader's own rules where he gives them; where he judges by eye, Swing Scout uses its own numbers, and those are named below.</p></div>` +
+    TRADER_HELP.map(t => { const f = famOf(t);
+      return `<div class="trd">
+        <h4><span class="sw" style="background:${f ? colorOf(f.codes[0]) : pal().muted}"></span>${esc(nameOf(t))}</h4>
+        <p>${esc(t.approach)}</p>
+        <div class="lbl2">${t.lists ? "Lists" : "His scans"}</div>
+        <div class="scl">${t.codes.map(line).join("")}</div>
+        ${t.uni ? `<div class="lbl2">Who gets scanned</div><p>${esc(t.uni)}</p>` : ""}
+        ${t.avgs ? `<div class="lbl2">Moving averages</div><p>${esc(t.avgs)}</p>` : ""}
+        ${t.mkt ? `<div class="lbl2">Market tab</div><p>${esc(t.mkt)}</p>` : ""}
+        ${t.ours ? `<div class="lbl2">Swing Scout's own numbers</div><p>${esc(t.ours)}</p>` : ""}
+        ${t.cant ? `<div class="lbl2">What a nightly scan can't see</div><p>${esc(t.cant)}</p>` : ""}
+        ${f ? `<button class="jump" data-btrader="${esc(t.id)}">All ${esc(nameOf(t))} badges in detail &rarr;</button>` : ""}
+      </div>`; }).join("");
+}
+
+/* ---------- Install tab ---------- */
+let installEvt = null, instPlat = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if(panelOpen("install")) fillInstall(); });
+addEventListener("appinstalled", () => { installEvt = null; if(panelOpen("install")) fillInstall(); });
+const isInstalled = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+const guessPlat = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios"
+  : /Android/.test(navigator.userAgent) ? "android" : "desktop";
+function setPlat(p){
+  instPlat = p;
+  $$("#plat button").forEach(b => b.classList.toggle("on", b.dataset.p === p));
+  $$("#instWeb [data-p]:not(button)").forEach(el => el.hidden = el.dataset.p !== p);
+}
+function fillInstall(){
+  const file = location.protocol === "file:";
+  $("#instWeb").hidden = file; $("#instFile").hidden = !file;
+  $("#instStatus").innerHTML = isInstalled() ? `<span class="okmsg">&#10003; You're using the installed app.</span>` : "";
+  $("#instNow").hidden = file || !installEvt || isInstalled();
+  setPlat(instPlat || guessPlat());
+}
+
+/* ---------- About tab ---------- */
+function renderAbout(){
+  const st = state.status, d = state.data;
+  const when = st && st.lastRun ? new Date(st.lastRun).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}) : "";
+  let html = !st ? "No scan status yet." : st.provider === "schwab"
+    ? `Prices from the <b>Schwab API</b>: this is the PC version, scanned on your computer.${when ? ` Last scan ${esc(when)}.` : ""}${st.tokenDaysLeft != null ? ` Schwab login good for ${fmt(st.tokenDaysLeft,1)} more days.` : ""}`
+    : `Prices from <b>Yahoo Finance</b>, scanned every weekday night on GitHub.${when ? ` Last scan ${esc(when)}.` : ""}`;
+  if(d && d.asOf) html += ` Showing the ${esc(d.asOf)} close: ${d.count} stocks from ${d.scanned} liquid names.`;
+  $("#aboutData").innerHTML = html;
+}
 
 /* ---------- Settings ---------- */
 const settings = { badges:"above", density:"comfortable", start:"last", tick:"details" };
-/* Theme: one choice shared by every MountyTech app on the same site ("mt-theme" in browser storage).
+/* Theme: Swing Scout's own choice ("mt-ss-theme" in browser storage). Each MountyTech app keeps its own theme
+   (Jeff, Dec 2026). The first time, the old shared "mt-theme" choice is carried over.
    denarii-forged = dark, harbor-light = light, auto = follow the device. */
+const THEME_KEY = "ss-theme";
 const THEMES = [["denarii-forged","Denarii Forged (dark)"],["harbor-light","Harbor Light (light)"],["auto","Match my device"]];
-function themeChoice(){ const t = store.get("theme"); return THEMES.some(x => x[0] === t) ? t : "denarii-forged"; }
+function themeChoice(){ const t = store.get(THEME_KEY) || store.get("theme"); return THEMES.some(x => x[0] === t) ? t : "denarii-forged"; }
 const darkMQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
 function resolveTheme(t){ return t === "auto" ? (darkMQ && !darkMQ.matches ? "harbor-light" : "denarii-forged") : t; }
 function applyTheme(){
@@ -1358,8 +1783,8 @@ function applyTheme(){
   document.documentElement.dataset.theme = t;
   const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = t === "harbor-light" ? "#C9D2DC" : "#0B0B0C";
 }
-/* another MountyTech app or tab on this site switched themes: follow it */
-addEventListener("storage", e => { if(e.key === "mt-theme"){ applyTheme(); if(state.data){ renderAll(); fitBadges(); } } });
+/* Swing Scout open in another tab switched themes: follow it */
+addEventListener("storage", e => { if(e.key === "mt-" + THEME_KEY){ applyTheme(); if(state.data){ renderAll(); fitBadges(); } refreshPanel(); } });
 if(darkMQ) darkMQ.addEventListener("change", () => { if(themeChoice() === "auto"){ applyTheme(); if(state.data) renderAll(); } });
 function loadSettings(){ try{ const o = JSON.parse(store.get("settings") || "{}"); delete o.theme; Object.assign(settings, o); }catch{} applySettings(); }
 function saveSettings(){ store.set("settings", JSON.stringify(settings)); applySettings(); if(state.data) renderAll(); }
@@ -1370,21 +1795,19 @@ function applySettings(){
 }
 const chartUrl = t => settings.tick === "webull" ? `https://www.webull.com/quote/${encodeURIComponent(t.toLowerCase())}` : `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol(t))}`;
 function renderSettings(){
-  const sel = (id, val, opts) => `<select data-set="${id}">${opts.map(([v,l,dis]) => `<option value="${v}" ${val===v?"selected":""} ${dis?"disabled":""}>${l}</option>`).join("")}</select>`;
+  const sel = (id, val, opts, label) => `<select data-set="${id}" aria-label="${label}">${opts.map(([v,l,dis]) => `<option value="${v}" ${val===v?"selected":""} ${dis?"disabled":""}>${l}</option>`).join("")}</select>`;
   const row = (title, sub, ctrl) => `<div class="set"><b>${title}</b><div class="ctrl">${ctrl}</div><span class="sub">${sub}</span></div>`;
-  const st = state.status;
-  const src = !st ? "No scan status yet." : st.provider === "schwab"
-    ? `Schwab API (PC version) · last scan ${esc(new Date(st.lastRun).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}))}${st.tokenDaysLeft!=null?` · login good for ${fmt(st.tokenDaysLeft,1)} more days`:""}`
-    : `Yahoo Finance (web version, nightly on GitHub) · last scan ${esc(new Date(st.lastRun).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}))}`;
   $("#setBody").innerHTML =
-    row("Theme", "Shared with your other MountyTech apps on this site.", sel("theme", themeChoice(), THEMES)) +
-    row("Badge position", "Where the badge row sits on each stock card.", sel("badges", settings.badges, [["above","Above the ticker"],["below","Below the stats"]])) +
-    row("Row density", "Compact fits more stocks on screen.", sel("density", settings.density, [["comfortable","Comfortable"],["compact","Compact"]])) +
-    row("Clicking a ticker", "What happens when you click a ticker symbol.", sel("tick", settings.tick, [["details","Show details"],["tv","Open TradingView"],["webull","Open Webull"]])) +
-    row("Open the app on", "Which tab you land on.", sel("start", settings.start, [["last","Last tab used"],["scans","Scans"],["watchlist","Watchlist"],["groups","Groups"],["sectors","Market"]])) +
-    row("Filters &amp; layout", "Clears all Scans filters, the category chip, the view and your column order.", `<button class="iconbtn" id="resetF">Reset</button>`) +
-    `<div class="set"><b>Data source</b><span class="sub">${src}</span></div>` +
-    `<a class="applink" href="https://mountytechwv.github.io/apps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><div><b>All MountyTech apps</b><div class="sub">mountytechwv.github.io/apps</div></div><span class="grow"></span>↗</a>`;
+    `<div class="psect"><h4>Display</h4>` +
+      row("Theme", "Saved for Swing Scout on this device. Your other MountyTech apps keep their own.", sel("theme", themeChoice(), THEMES, "Theme")) +
+      row("Badge position", "Where the badge row sits on each stock card.", sel("badges", settings.badges, [["above","Above the ticker"],["below","Below the stats"]], "Badge position")) +
+      row("Compact rows", "Fit more stocks on screen.", `<input type="checkbox" class="tog" data-set="density" aria-label="Compact rows" ${settings.density === "compact" ? "checked" : ""}>`) +
+    `</div><div class="psect"><h4>Behavior</h4>` +
+      row("Clicking a ticker", "What happens when you click a ticker symbol.", sel("tick", settings.tick, [["details","Show details"],["tv","Open TradingView"],["webull","Open Webull"]], "Clicking a ticker")) +
+      row("Open the app on", "Which tab you land on.", sel("start", settings.start, [["last","Last tab used"],["scans","Scans"],["watchlist","Watchlist"],["groups","Groups"],["sectors","Market"]], "Open the app on")) +
+    `</div><div class="psect"><h4>Reset</h4>` +
+      row("Filters &amp; layout", "Clears all Scans filters, badge picks, the category chip, the view and your column order. My Scans and these settings stay.", `<button class="iconbtn" id="resetF">Reset</button>`) +
+    `</div><div class="psect"><p class="sub">Data source and last scan are on the <button class="jump" data-goto="about">About</button> tab.</p></div>`;
 }
 
 function allocHTML(rows){
@@ -1857,7 +2280,7 @@ async function snap(el, name, width){
 /* ---------- Events ---------- */
 document.addEventListener("click", e => {
   const bd = e.target.closest(".bd[data-code]");
-  if(bd && !e.target.closest("#drawer")){
+  if(bd && !e.target.closest("#panel")){
     e.stopPropagation();
     const s = bd.dataset.t ? findStock(bd.dataset.t) : null;
     openDrawer(infoKey(bd.dataset.code, s ? s.badges[bd.dataset.code] : null), bd.dataset.t || null); return;
@@ -1920,6 +2343,10 @@ $("#tvAll").onclick = () => { const t = TRADERS.find(x => x.id === state.trader)
 $("#prev").onclick = () => stepCols(-1); $("#next").onclick = () => stepCols(1);
 document.addEventListener("keydown", e => {
   if(e.key === "Escape"){ closeDrawer(); closePop(); }
+  if(!e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
+    if(e.key === "?"){ e.preventDefault(); panelOpen("help") ? closeDrawer() : openPanel("help"); return; }
+    if(e.key === ","){ e.preventDefault(); panelOpen("settings") ? closeDrawer() : openPanel("settings"); return; }
+  }
   if(state.view === "scans" && state.mode === "board" && state.layout === "row" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
     if(e.key === "ArrowRight") stepCols(1); if(e.key === "ArrowLeft") stepCols(-1);
   }
@@ -1929,20 +2356,26 @@ $("#gExpand").onclick = () => { const all = $$("#groups details"); const open = 
 $("#gSnap").onclick = () => snap($("#groups"), "groups", 900);
 $("#sSnap").onclick = () => snap($("#sectorsWrap"), "sectors", 780);
 /* drawer */
-$("#bookBtn").onclick = () => $("#drawer").classList.contains("on") ? closeDrawer() : openDrawer();
-$("#drawerClose").onclick = closeDrawer; $("#scrim").onclick = closeDrawer;
+$("#bookBtn").onclick = () => panelOpen("help") ? closeDrawer() : openPanel("help");
+$("#pClose").onclick = closeDrawer; $("#scrim").onclick = closeDrawer;
+$("#panel .ptabs").onclick = e => { const b = e.target.closest("[data-tab]"); if(b){ showTab(b.dataset.tab); $("#pbody").scrollTop = 0; } };
+$("#hnav").onclick = e => { const b = e.target.closest("[data-hgo]"); if(b) showHelp(b.dataset.hgo); };
+$("#hTraders").addEventListener("click", e => { const b = e.target.closest("[data-btrader]"); if(!b) return;
+  drawer.trader = b.dataset.btrader; drawer.cat = "all"; drawer.q = ""; $("#dq").value = ""; showHelp("badges"); });
+$("#plat").onclick = e => { const b = e.target.closest("[data-p]"); if(b) setPlat(b.dataset.p); };
+$("#instNow").onclick = () => { if(!installEvt) return; installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; fillInstall(); }); };
 $("#dq").oninput = e => { drawer.q = e.target.value.trim(); renderDrawer(); };
 $("#dcats").onclick = e => { const c = e.target.closest("[data-dcat]"); if(!c) return; drawer.cat = c.dataset.dcat; renderDrawerTools(); renderDrawer(); };
 $("#dcats").onchange = e => { if(e.target.id === "dtrader"){ drawer.trader = e.target.value; renderDrawer(); } };
 /* settings */
-$("#setBtn").onclick = () => $("#settings").classList.contains("on") ? closeDrawer() : openSettings();
-$("#setClose").onclick = closeDrawer;
-$("#settings").onclick = e => {
+$("#setBtn").onclick = () => panelOpen("settings") ? closeDrawer() : openPanel("settings");
+$("#setBody").onclick = e => {
+  if(e.target.dataset.goto){ showTab(e.target.dataset.goto); $("#pbody").scrollTop = 0; return; }
   if(e.target.id === "resetF"){ state.f = {...F_DEFAULT}; resetOrder(); renderFilterPanel(); state.q = ""; $("#search").value = ""; saveFilters(); syncFilterInputs(); setMode("board"); applyLayout(touch || innerWidth < 900 ? "row" : "grid"); toast("Filters and layout reset"); }
 };
-$("#settings").onchange = e => { const k = e.target.dataset.set; if(!k) return;
-  if(k === "theme"){ store.set("theme", e.target.value); applyTheme(); if(state.data){ renderAll(); fitBadges(); } return; }
-  settings[k] = e.target.value; saveSettings(); };
+$("#setBody").onchange = e => { const k = e.target.dataset.set; if(!k) return;
+  if(k === "theme"){ store.set(THEME_KEY, e.target.value); applyTheme(); if(state.data){ renderAll(); fitBadges(); } refreshPanel(); return; }
+  settings[k] = k === "density" ? (e.target.checked ? "compact" : "comfortable") : e.target.value; saveSettings(); };
 
 
 /* ---------- More filters panel ---------- */
