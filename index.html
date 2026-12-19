@@ -258,8 +258,10 @@ body.compact .tline{margin-top:3px}
 .cols.grid .col{align-self:start;scroll-margin-top:70px}
 .cols.grid .colbody{max-height:70vh;overflow-y:auto}
 @media (hover:hover) and (pointer:fine){ .cols.row .colbody{max-height:calc(100vh - 300px);overflow-y:auto} }
-.colhead{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 11px;border-bottom:1px solid var(--border-subtle)}
+.colhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 8px 8px 11px;border-bottom:1px solid var(--border-subtle)}
 .colhead .nm{font-size:11.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.colhead .nm{min-width:0}
+.colhead .hbs{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px;margin-top:-3px}
 .colhead .hb{flex:none;cursor:pointer}
 .colhead .cnt{font-size:11.5px;color:var(--text-muted);font-weight:600}
 .colhead .cp{margin-left:auto;display:flex;gap:3px;flex:none}
@@ -450,6 +452,7 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
 .trd .lbl2{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--label);margin:9px 0 4px}
 .trd .scl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 9px;align-items:start}
 .trd .scl .bd{cursor:pointer;justify-self:start}
+.trd .scl .hbs,.fpanel .pk .hbs{display:inline-flex;flex-wrap:wrap;gap:3px;justify-self:start}
 .trd .scl span.t{color:var(--text-secondary);font-size:12.5px}
 .trd ul{margin:2px 0 4px;padding-left:18px;color:var(--text-secondary);font-size:12.5px}
 @media(max-width:600px){ .pbody{padding:0 12px 40px} .ptabs{padding:6px 6px 0} .ptabs button{padding:8px 8px} }
@@ -1494,13 +1497,28 @@ function badgeList(s, skip){
   return codes.map(k => badgeChip(k, s.badges[k], s.ticker)).join("");
 }
 
-/* Table header badge: shows which badge puts a stock in this table. Outlined, since filled means a breakout on a stock. */
-const HEAD_LABEL = {KELL:"KELL", KWARN:"WARN", KSHORT:"KS", SBS:"SBD", KFOCUS:"KF", HV:"HV", SB4:"SB4", W2B:"S2BO", PEG:"PEG", W4B:"S4"};
-const HEAD_INFO = {KELL:"KELL:WP", KWARN:"KWARN:EXT", KSHORT:"KSHORT:WD"};
+/* Table header badges: the real badges (down to the phase) that put a stock in this table. No made-up labels:
+   a table built from several phases lists each one. Top Watchlist and custom boards show none (too many). */
+const KELL_PHASES = [["WP","KELL:WP"],["EC","KELL:EC"],["B&amp;B","KELL:BB"],["WB","KELL:WB"],["B&amp;R","KELL:BR"]];
+const HEAD_BADGES = {
+  KELL: KELL_PHASES, KFOCUS: KELL_PHASES,   /* Focus 12 = the best-ranked Kell buy setups */
+  KWARN: [["EXT","KWARN:EXT"],["EXH","KWARN:EXH"],["X200","KWARN:X200"],["L20","KWARN:L20"]],
+  KSHORT:[["WD","KSHORT:WD"],["ECD","KSHORT:ECD"],["BBD","KSHORT:BBD"]],
+  SBS:   [["SBD4","SBS"],["SBD$","SBS"],["SBD9","SBS"],["SBDA","SBS"]],
+  SB4:   [["SB4","SB4"],["SB$","SB4"]],
+  W4B:   [["S4BD","W4B"],["S4FR","W4B"]],
+  HV:    [["HV1","HV"],["HV3","HV"],["HV5","HV"]],
+  PEG:   [["PEG","PEG"],["GAP","PEG"]],
+};
+function headBadges(code){
+  if(code === "WL" || code.startsWith("BRD:")) return [];
+  return (HEAD_BADGES[code] || [[badgeLabel(code, {}), code]]).filter(([, info]) => BADGE_INFO[info]);
+}
+const headChips = (code, cls, title) => headBadges(code).map(([label, info]) =>
+  `<span class="bd${cls}" style="${cvars(colorOf(code))}" data-info="${esc(info)}" title="${esc(title(label, info))}">${label}</span>`).join("");
 function headChip(code, name){
-  if(code === "WL" || !BADGE_INFO[HEAD_INFO[code] || code]) return "";   /* Top Watchlist and Rising RS have no badge of their own */
-  const label = HEAD_LABEL[code] || badgeLabel(code, {});
-  return `<span class="bd hb" style="${cvars(colorOf(code))}" data-info="${esc(HEAD_INFO[code] || code)}" title="Every stock here has the ${esc(label)} badge (${esc(name)}): click for details">${label}</span>`;
+  const chips = headChips(code, " hb", label => `${label}: one of the badges that puts a stock in ${name}. Click for details`);
+  return chips ? `<div class="hbs">${chips}</div>` : "";
 }
 
 function spark(s){
@@ -1869,9 +1887,11 @@ const TRADER_HELP = [
    uni:"Core universe: $10+, $10M+ a day, $1B+ market cap, no ETFs. Power Earnings Gap needs $15+."},
 ];
 function renderHelpTraders(){
-  const chip = code => { const label = HEAD_LABEL[code] || badgeLabel(code, {}); const key = HEAD_INFO[code] || code;
-    return `<span class="bd" style="${cvars(colorOf(code))}" data-info="${esc(key)}" title="Open the ${esc(label)} badge">${label}</span>`; };
-  const line = code => { const i = BADGE_INFO[HEAD_INFO[code] || code]; return i ? `${chip(code)}<span class="t"><b>${esc(i.name)}</b>: ${esc(i.short)}</span>` : ""; };
+  const line = code => { const hb = headBadges(code); if(!hb.length) return "";
+    const chips = `<span class="hbs">${headChips(code, "", label => `Open the ${label} badge`)}</span>`;
+    const i = BADGE_INFO[code], text = i ? `<b>${esc(i.name)}</b>: ${esc(i.short)}`
+      : `<b>${esc({KELL:"Kell Buy Setups", KWARN:"Kell Warnings", KSHORT:"Kell Short Setups"}[code] || scanMeta(code).name)}</b>: ${esc((SUBKEYS[code] || []).map(x => x[1]).join(", "))}`;
+    return `${chips}<span class="t">${text}</span>`; };
   const nameOf = t => (TRADERS.find(x => x.id === t.id) || {}).name || t.id;
   const famOf = t => FAMILIES.find(f => f.id === t.id);
   $("#hTraders").innerHTML = `<div class="psect"><p>How each trader's method is turned into scans. Click a badge for exactly what it checks. Every scan follows the trader's own rules where he gives them; where he judges by eye, Swing Scout uses its own numbers, and those are named below.</p></div>` +
@@ -2124,9 +2144,9 @@ function colRows(c){
 }
 /* Badge picker: every badge with a scan on this date, grouped like the Badge key */
 const pickCodes = () => { const have = new Set((state.data ? state.data.scans : []).map(x => x.code)); return BADGE_ORDER.filter(k => have.has(k)); };
-function headLabel(code){ return HEAD_LABEL[code] || badgeLabel(code, {}); }
+function headLabel(code){ return headBadges(code).map(x => x[0]).join(" / ") || badgeLabel(code, {}); }
 function pickItem(code, on, attr){
-  return `<label class="${on?"on":""}"><input type="checkbox" ${attr}="${esc(code)}" ${on?"checked":""}><span class="bd" style="${cvars(colorOf(code))}">${headLabel(code)}</span>${esc(scanMeta(code).name)}<span class="n">${scanRows(code).length}</span></label>`;
+  return `<label class="${on?"on":""}"><input type="checkbox" ${attr}="${esc(code)}" ${on?"checked":""}><span class="hbs">${headChips(code, "", () => "")}</span>${esc(scanMeta(code).name)}<span class="n">${scanRows(code).length}</span></label>`;
 }
 function renderBadgePanel(){
   const on = state.f.badges, all = state.f.ball !== false;
@@ -2204,8 +2224,9 @@ function renderScans(){
     $("#cols").innerHTML = cols.map(c => {
       const rows = colRows(c);
       return `<section class="col" id="col-${esc(c.code)}" data-c="${esc(c.code)}" style="--cc:${SCAN_COLORS[c.code] || pal().line}">
-        <div class="colhead" draggable="${cols.length > 1 && !touch}" title="${cols.length > 1 && !touch ? "Drag to move this column" : ""}"><span class="grip noexp" ${cols.length > 1 ? "" : "hidden"}>⋮⋮</span>${headChip(c.code, c.name)}<span class="nm" title="${esc(c.name)}">${esc(c.name)}</span><span class="cnt">(${rows.length})</span>
+        <div class="colhead" draggable="${cols.length > 1 && !touch}" title="${cols.length > 1 && !touch ? "Drag to move this column" : ""}"><span class="grip noexp" ${cols.length > 1 ? "" : "hidden"}>⋮⋮</span><span class="nm" title="${esc(c.name)}">${esc(c.name)}</span><span class="cnt">(${rows.length})</span>
           <div class="cp noexp"><button data-copy="tv" title="Save as a TradingView watchlist file (also copies it)">TV</button><button data-copy="x" title="Copy tickers for X">X</button><button data-snap title="Save image">IMG</button></div>
+          ${headChip(c.code, c.name)}
         </div>
         <div class="colbody">${rows.length ? rows.map(s => rowHTML(s, c.code)).join("") : `<div class="empty">${c.rows.length ? "Everything here is hidden by your filters." : c.code.startsWith("BRD:") ? "No stocks have these badges on this date." : "Nothing passed this scan."}</div>`}
           ${(state.data.dropped || {})[c.code] ? `<div class="dropped">Dropped since ${esc(state.data.prevDate)}: <b>${state.data.dropped[c.code].map(esc).join(", ")}</b></div>` : ""}</div>
