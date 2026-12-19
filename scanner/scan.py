@@ -175,7 +175,9 @@ CFG = {
     "kell_min_rs": 85,            # ours: buy setups only (not Bull Snort)
     "kell_snort_min_price": 20,   # SOURCED: his Bull Snort scan uses price > $20...
     "kell_snort_min_shares": 5e5, # ...and average volume > 500k shares, no RS or trend filter
-    "kell_rv_min": 2.0,           # SOURCED Bull Snort minimum RV; also the Wedge Pop / weekly-base volume
+    "kell_rv_min": 2.0,           # SOURCED Bull Snort minimum RV (also the Exhaustion Extension volume)
+    "kell_wp_rv": 1.5,            # ours: Wedge Pop volume. Kell gives no number; backtest 2026-12-18 beat 2.0
+    "kell_wb_rv": 1.5,            # ours: weekly-base breakout volume, same backtest (kell backtest results.md)
     "kell_rv_strong": 3.0,        # SOURCED "3x preferred"
     "kell_re_stretch_adr": 2.5,   # ours: close at the low was 2.5+ ADRs below the 10 EMA
     "kell_re_support_adr": 1.0,   # low within 1 ADR of the 200-day, 10/20-week EMA or a prior weekly pivot low
@@ -823,7 +825,7 @@ def _kell_wp_at(i, h, l, c, v, e10, e20, s200, a, cfg=CFG, allow_below200=False)
     cpos = (c[i] - l[i]) / rng if rng > 0 else 0.5
     below = int((c[i - 10:i] < e20[i - 10:i]).sum())
     if not (c[i] > e10[i] and c[i] > e20[i] and below >= cfg["kell_wp_below_bars"]
-            and rv >= cfg["kell_rv_min"] and cpos >= 0.5 and c[i] > h[i - 5:i].max()):
+            and rv >= cfg["kell_wp_rv"] and cpos >= 0.5 and c[i] > h[i - 5:i].max()):
         return None
     tight = (h[i - 5:i].max() - l[i - 5:i].min()) < (h[i - 15:i - 5].max() - l[i - 15:i - 5].min())
     higher_low = l[i - 5:i].min() > l[i - 10:i - 5].min()
@@ -928,7 +930,7 @@ def detect_kell(o, h, l, c, v, adr, cfg=CFG, wk=None, qqq_below200=False, buy_ok
             if depth <= cfg["kell_wb_max_depth"] and recent < early * 0.8:
                 info = {"phase": "WB", "baseHigh": round(bh, 2), "baseDepth": round(depth * 100, 1),
                         "baseDays": int(blen), "baseWeeks": round(blen / 5, 1), "trigger": round(bh, 2)}
-                if c[-1] > bh and rv >= cfg["kell_rv_min"]:
+                if c[-1] > bh and rv >= cfg["kell_wb_rv"]:
                     out["KELL"] = {"state": "breakout", **info, "rv": rv_r}
                 elif bh * 0.97 <= c[-1] <= bh:
                     out["KELL"] = {"state": "setup", **info, "distPct": round((c[-1] / bh - 1) * 100, 2)}
