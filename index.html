@@ -211,6 +211,13 @@ body.compact .tline{margin-top:3px}
 .scanlayout{display:grid;grid-template-columns:228px minmax(0,1fr);gap:14px;max-width:1920px;margin:0 auto;padding:0 14px}
 .side{position:sticky;top:70px;align-self:start;max-height:calc(100vh - 86px);overflow:auto;background:var(--side-bg);border:1px solid var(--side-border);border-radius:10px;padding:6px 6px 0;display:flex;flex-direction:column}
 .side h4{font-size:10.5px;letter-spacing:1px;color:var(--side-muted);margin:10px 10px 4px;text-transform:uppercase}
+.side .sh{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;cursor:pointer;font-size:10.5px;letter-spacing:1px;font-weight:700;color:var(--side-muted);margin:8px 0 2px;padding:4px 10px;text-transform:uppercase;text-align:left;border-radius:5px}
+.side .sh:hover{color:var(--side-text-active);background:var(--side-hover)}
+.side .sh .car{display:inline-block;width:10px;transition:transform .15s}
+.side .sgrp.shut .sh .car{transform:rotate(-90deg)}
+.side .sh .n{margin-left:auto;font-weight:500;letter-spacing:0;text-transform:none;font-size:11px;opacity:0;transition:opacity .15s}
+.side .sgrp.shut .sh .n{opacity:1}
+.side .sgrp.shut > .tr:not(.on), .side .sgrp.shut > .newboard{display:none}
 .side .tr{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;color:var(--side-text);padding:7px 10px;border-radius:6px;cursor:pointer;text-align:left;font-weight:600;font-size:13px}
 .side .tr:hover{background:var(--side-hover);color:var(--side-text-active)}
 .side .tr .dot{width:8px;height:8px;border-radius:50%;flex:none}
@@ -454,8 +461,9 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
   .scanlayout{grid-template-columns:1fr;padding:0}
   .side{position:static;max-height:none;flex-direction:row;overflow-x:auto;gap:6px;padding:6px;margin:0 12px;scrollbar-width:none}
   .side::-webkit-scrollbar{display:none}
-  .side h4,.side .subs,.srcfoot{display:none !important}
-  .side>div{display:contents}
+  .side h4,.side .sh,.side .subs,.srcfoot{display:none !important}
+  .side>div,.side .sgrp{display:contents}
+  .side .sgrp.shut > .tr{display:flex}
   .regime b{display:none}
   .regime span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .scanmain .toolbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 12px;margin:0 -12px 8px}
@@ -708,7 +716,7 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
         <div class="psect">
           <h4>On the Scans tab</h4>
           <dl>
-            <dt>Left side: which scans</dt><dd>All scans, Top Watchlist, Relative Strength, Short setups, Warnings, each trader, Momentum lists, and <b>My Scans</b>, your own picked list of tables (use <b>Edit My Scans</b>).</dd>
+            <dt>Left side: which scans</dt><dd>Three sections: <b>Overview</b>, <b>By trader</b> and <b>Custom</b>. Click a section's heading to hide or show it (on a computer). They hold All scans, Top Watchlist, Relative Strength, Short setups, Warnings, each trader, Momentum lists, and <b>My Scans</b>, your own picked list of tables (use <b>Edit My Scans</b>).</dd>
             <dt>Custom boards</dt><dd>Click <b>+ New board</b> under Custom to make your own named list of stocks by badge, down to the phase: for example only <b>Wedge Pops</b>, or Wedge Pop and EMA Crossback. <b>Any</b> shows stocks with at least one picked badge, <b>All</b> only stocks with every one (like MM and Wedge Pop). Each stock still shows all its badges. Rename, change or delete a board with <b>✎ Edit board</b>. Boards are saved on this device and browser.</dd>
             <dt>Board or Table</dt><dd><b>Board</b> shows one card per scan. <b>Table</b> shows one row per stock with extra numbers to sort on. On the board, <b>Columns: grid</b> wraps the cards and <b>side by side</b> scrolls them sideways (use &#9664; &#9654; or the arrow keys).</dd>
             <dt>Category chips</dt><dd><b>All badges, Momentum, Bases &amp; Patterns, RS &amp; Leadership, Short / Risk</b> choose which tables show.</dd>
@@ -1391,7 +1399,7 @@ TRADERS.filter(t => !t.board).forEach(t => Object.defineProperty(t, "color", {ge
 const SECTOR_COLORS = new Proxy([], {get: (_, k) => k === "length" ? pal().sectors.length : pal().sectors[k]});
 const touch = window.matchMedia("(hover:none)").matches;
 const state = { data:null, status:null, view:"scans", trader:"all", scan:null, sort:"score", q:"", layout:"grid", mode:"board",
-  f:{}, tsort:null, open:new Set(), order:[], my:[], myOpen:false, boards:[], brdOpen:false };
+  f:{}, tsort:null, open:new Set(), order:[], my:[], myOpen:false, boards:[], brdOpen:false, sideShut:[] };
 const F_DEFAULT = {rs:0, vol:0, stage:"", er:false, cat:"all",
   pmin:"", pmax:"", mcmin:0, mcmax:0, sector:"", industry:"", theme:"", grp:0,
   ma20:"", ma50:"", adr:0, hi:0, rvol:0, m1:"", rsup:false, newOnly:false, multi:0, si:0, badges:[], ball:true};
@@ -2100,7 +2108,9 @@ function renderSide(){
     const subs = codes.length > 1 && t.codes ? `<div class="subs">${codes.map(c => `<button class="sc2 ${state.scan===c?"on":""}" data-scan="${esc(c)}">${esc(scanMeta(c).name)}<span class="n">${scanRows(c).length}</span></button>`).join("")}</div>` : "";
     return `<button class="tr ${state.trader===t.id?"on":""}" data-tr="${t.id}"><span class="dot" style="background:${t.color}"></span>${esc(t.name)}<span class="n">${traderCount(t)}</span></button>${subs}`;
   };
-  $("#side").innerHTML = `<div><h4>Lists</h4>${TRADERS.filter(t=>t.list).map(item).join("")}<h4>By trader</h4>${TRADERS.filter(t=>!t.list && !t.mine && !t.board).map(item).join("")}<h4>Custom</h4>${TRADERS.filter(t=>t.mine || t.board).map(item).join("")}<button class="newboard" data-newboard>+ New board</button></div>${srcFoot()}`;
+  const grp = (id, name, items, extra = "") => { const shut = state.sideShut.includes(id);
+    return `<div class="sgrp ${shut?"shut":""}"><button class="sh" data-grp="${id}" aria-expanded="${!shut}" title="${shut?"Show":"Hide"} ${esc(name)}"><span class="car">▾</span>${esc(name)}<span class="n">${items.length}</span></button>${items.map(item).join("")}${extra}</div>`; };
+  $("#side").innerHTML = `<div>${grp("lists", "Overview", TRADERS.filter(t=>t.list))}${grp("traders", "By trader", TRADERS.filter(t=>!t.list && !t.mine && !t.board))}${grp("custom", "Custom", TRADERS.filter(t=>t.mine || t.board), `<button class="newboard" data-newboard>+ New board</button>`)}</div>${srcFoot()}`;
   const t = TRADERS.find(x => x.id === state.trader) || TRADERS[0], codes = traderCodes(t);
   const myEdit = t.mine ? `<span class="chip ${state.myOpen?"on":""}" data-myedit>✎ Edit My Scans</span>`
                : t.board ? `<span class="chip ${state.brdOpen?"on":""}" data-brdedit>✎ Edit board</span>` : "";
@@ -2475,6 +2485,9 @@ $("#wlCount").onchange = () => { renderWatchlist(); fitBadges(); }; $("#wlSort")
 $$("[data-copy-wl]").forEach(b => b.onclick = () => copyTickers(wlRows(), b.dataset.copyWl, "Top Watchlist"));
 $("#wlSnap").onclick = () => snap($("#wlCard"), "watchlist", 780);
 $("#side").onclick = e => {
+  const g = e.target.closest("[data-grp]");
+  if(g){ const id = g.dataset.grp; state.sideShut = state.sideShut.includes(id) ? state.sideShut.filter(x => x !== id) : [...state.sideShut, id];
+    store.set("sideshut", JSON.stringify(state.sideShut)); renderSide(); return; }
   const tr = e.target.closest("[data-tr]"); if(tr){ pickTrader(tr.dataset.tr, null); return; }
   const sc = e.target.closest("[data-scan]"); if(sc) pickTrader(state.trader, sc.dataset.scan || null);
 };
@@ -2674,6 +2687,7 @@ try{ const bs = JSON.parse(store.get("boards") || "[]");
   if(Array.isArray(bs)) state.boards = bs.filter(b => b && typeof b.id === "string" && Array.isArray(b.keys))
     .map(b => ({id:b.id, name:String(b.name || "Board").slice(0, 40), keys:b.keys.filter(k => typeof k === "string"), all:!!b.all})); }catch{}
 syncBoardTraders();
+try{ const sh = JSON.parse(store.get("sideshut") || "[]"); if(Array.isArray(sh)) state.sideShut = sh.filter(x => ["lists","traders","custom"].includes(x)); }catch{}
 state.trader = TRADERS.some(t => t.id === store.get("trader")) ? store.get("trader") : "all";
 applyLayout(store.get("layout") || (touch || innerWidth < 900 ? "row" : "grid"));
 state.mode = store.get("mode") === "table" ? "table" : "board";
