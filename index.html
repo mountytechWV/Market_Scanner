@@ -1349,6 +1349,9 @@ const SUBKEYS = {
   W4B:   [["S4BD","Stage 4 breakdown"],["S4FR","Failing rally"]],
   SB4:   [["4%","4% breakout"],["$","$ breakout"]],
   SBS:   [["4%","4% breakdown"],["$","$ breakdown"],["9M","Gap down on volume"],["ANT","Bearish anticipation"]],
+  MM:    [["5","Trend Template, 5-month (main list)"],["1-4","Trend Template, 1-4 months"]],
+  HV:    [["1","Highest volume in 1 year"],["3","Highest volume in 3 years"],["5","Highest volume in 5 years"]],
+  PEG:   [["E","Power Earnings Gap"],["GAP","Gap, no earnings"]],
 };
 function keyMatch(s, key){
   const i = key.indexOf(":"), code = i < 0 ? key : key.slice(0, i), sub = i < 0 ? null : key.slice(i + 1), b = s.badges[code];
@@ -1356,12 +1359,16 @@ function keyMatch(s, key){
   if(!sub) return true;
   if(code === "W4B") return sub === "S4FR" ? b.type === "rally" : b.type !== "rally";
   if(code === "SB4" || code === "SBS") return (b.type || "4%") === sub;
+  if(code === "MM") return sub === "5" ? (b.months || 1) >= 5 : (b.months || 1) < 5;
+  if(code === "HV") return String(b.years || 1) === sub;
+  if(code === "PEG") return sub === "GAP" ? b.earnings === false : b.earnings !== false;
   return b.phase === sub;
 }
 function keyLabel(key){
   const i = key.indexOf(":"); if(i < 0) return headLabel(key);
   const code = key.slice(0, i), sub = key.slice(i + 1);
-  return badgeLabel(code, code === "W4B" ? {type: sub === "S4FR" ? "rally" : ""} : (code === "SB4" || code === "SBS") ? {type: sub} : {phase: sub});
+  return badgeLabel(code, code === "W4B" ? {type: sub === "S4FR" ? "rally" : ""} : (code === "SB4" || code === "SBS") ? {type: sub}
+    : code === "HV" ? {years: +sub} : code === "PEG" ? {earnings: sub === "GAP" ? false : true} : code === "MM" ? {} : {phase: sub});
 }
 function keyName(key){
   const i = key.indexOf(":"); if(i < 0) return scanMeta(key).name;
@@ -1387,7 +1394,7 @@ const state = { data:null, status:null, view:"scans", trader:"all", scan:null, s
   f:{}, tsort:null, open:new Set(), order:[], my:[], myOpen:false, boards:[], brdOpen:false };
 const F_DEFAULT = {rs:0, vol:0, stage:"", er:false, cat:"all",
   pmin:"", pmax:"", mcmin:0, mcmax:0, sector:"", industry:"", theme:"", grp:0,
-  ma20:"", ma50:"", adr:0, hi:0, rvol:0, m1:"", rsup:false, newOnly:false, multi:0, si:0, badges:[]};
+  ma20:"", ma50:"", adr:0, hi:0, rvol:0, m1:"", rsup:false, newOnly:false, multi:0, si:0, badges:[], ball:true};
 state.f = {...F_DEFAULT};
 /* which filters live in the "More filters" panel (for the count on its button) */
 const MORE_KEYS = ["pmin","pmax","mcmin","mcmax","sector","industry","theme","grp","ma20","ma50","adr","hi","rvol","m1","rsup","newOnly","multi","si"];
@@ -2048,7 +2055,7 @@ const maPass = (mode, ext) => { if(!mode || ext == null) return true;
   return mode === "above" ? ext > 0 : mode === "below" ? ext < 0 : Math.abs(ext) <= 3; };
 function passFilters(s){
   const f = state.f, st = (s.stage && s.stage.stage) || "";
-  if(f.badges && f.badges.length && !f.badges.every(k => s.badges[k])) return false;
+  if(f.badges && f.badges.length && !(f.ball === false ? f.badges.some(k => keyMatch(s, k)) : f.badges.every(k => keyMatch(s, k)))) return false;
   if(f.rs && s.rs < f.rs) return false;
   if(f.vol && (s.dollarVol ?? 0) < f.vol) return false;
   if(f.stage === "2" && st[0] !== "2") return false;
@@ -2112,10 +2119,10 @@ function pickItem(code, on, attr){
   return `<label class="${on?"on":""}"><input type="checkbox" ${attr}="${esc(code)}" ${on?"checked":""}><span class="bd" style="${cvars(colorOf(code))}">${headLabel(code)}</span>${esc(scanMeta(code).name)}<span class="n">${scanRows(code).length}</span></label>`;
 }
 function renderBadgePanel(){
-  const have = pickCodes(), on = new Set(state.f.badges);
-  $("#bpanel").innerHTML = `<div class="pnote">Show only stocks that have <b>every</b> badge you pick, in whatever tables are shown. Works together with the buttons above.</div>` +
-    FAMILIES.map(f => { const cs = f.codes.filter(c => have.includes(c)); return cs.length ? `<div class="fsec">${esc(f.name)}</div><div class="pk">${cs.map(c => pickItem(c, on.has(c), "data-bk")).join("")}</div>` : ""; }).join("") +
-    `<div class="fend"><button class="iconbtn" data-bclear>Clear picks</button><button class="iconbtn" data-bdone>Done</button><span class="sub">${on.size ? `${on.size} picked` : "Nothing picked: all stocks show"}</span></div>`;
+  const on = state.f.badges, all = state.f.ball !== false;
+  $("#bpanel").innerHTML = `<div class="brdname">${anyAll(all, "data-banyall")}<span class="sub">Show only stocks with ${all ? "<b>every</b>" : "<b>any</b>"} badge you pick, in whatever tables are shown. Works together with the buttons above.</span></div>` +
+    badgeChecklist(on, "data-bk") +
+    `<div class="fend"><button class="iconbtn" data-bclear>Clear picks</button><button class="iconbtn" data-bsave ${on.length ? "" : "disabled"} title="Keep these picks as a named board under Custom">Save as board</button><button class="iconbtn" data-bdone>Done</button><span class="sub">${on.length ? `${on.length} picked` : "Nothing picked: all stocks show"}</span></div>`;
 }
 /* My Scans editor: every scan once, grouped by trader, then the lists */
 const MY_GROUPS = ["kq","mm","on","kell","sb","wein","mom","rs","short","warn","wl"];
@@ -2128,15 +2135,22 @@ function renderMyPanel(){
     `<div class="fend"><button class="iconbtn" data-myclear>Clear all</button><button class="iconbtn" data-mydone>Done</button><span class="sub">${on.size} table${on.size!==1?"s":""} picked</span></div>`;
 }
 function saveMy(){ store.set("myscans", JSON.stringify(state.my)); }
-function renderBoardPanel(b){
-  const have = new Set(state.data.scans.map(x => x.code)), on = new Set(b.keys);
+/* Every pickable badge, down to the phase, grouped by trader with tonight's counts (Pick badges and boards) */
+function badgeChecklist(onKeys, attr){
+  const have = new Set(state.data.scans.map(x => x.code)), on = new Set(onKeys);
   const item = key => { const n = state.data.stocks.filter(s => keyMatch(s, key)).length, code = key.split(":")[0];
-    return `<label class="${on.has(key)?"on":""}"><input type="checkbox" data-bdk="${esc(key)}" ${on.has(key)?"checked":""}><span class="bd" style="${cvars(colorOf(code))}">${keyLabel(key)}</span>${esc(keyName(key))}<span class="n">${n}</span></label>`; };
+    return `<label class="${on.has(key)?"on":""}"><input type="checkbox" ${attr}="${esc(key)}" ${on.has(key)?"checked":""}><span class="bd" style="${cvars(colorOf(code))}">${keyLabel(key)}</span>${esc(keyName(key))}<span class="n">${n}</span></label>`; };
+  return FAMILIES.map(f => { const keys = f.codes.filter(c => have.has(c)).flatMap(c => SUBKEYS[c] ? SUBKEYS[c].map(([k]) => `${c}:${k}`) : [c]);
+    return keys.length ? `<div class="fsec">${esc(f.name)}</div><div class="pk">${keys.map(item).join("")}</div>` : ""; }).join("");
+}
+const keyOk = k => { const code = k.split(":")[0]; return pickCodes().includes(code); };
+const anyAll = (all, attr) => `<span class="anyall" role="group" aria-label="Match"><button ${attr}="any" class="${all?"":"on"}" title="Stocks with at least one picked badge">Any</button><button ${attr}="all" class="${all?"on":""}" title="Only stocks with every picked badge">All</button></span>`;
+function renderBoardPanel(b){
+  const on = new Set(b.keys);
   $("#brdpanel").innerHTML = `<div class="brdname"><input id="brdName" value="${esc(b.name)}" maxlength="40" aria-label="Board name" placeholder="Board name">
-      <span class="anyall" role="group" aria-label="Match"><button data-anyall="any" class="${b.all?"":"on"}" title="Stocks with at least one picked badge">Any</button><button data-anyall="all" class="${b.all?"on":""}" title="Only stocks with every picked badge">All</button></span></div>
-    <div class="pnote">Pick the badges for <b>${esc(b.name)}</b>. <b>Any</b> = stocks with at least one of them; <b>All</b> = only stocks with every one. Saved on this device and browser.</div>` +
-    FAMILIES.map(f => { const keys = f.codes.filter(c => have.has(c)).flatMap(c => SUBKEYS[c] ? SUBKEYS[c].map(([k]) => `${c}:${k}`) : [c]);
-      return keys.length ? `<div class="fsec">${esc(f.name)}</div><div class="pk">${keys.map(item).join("")}</div>` : ""; }).join("") +
+      ${anyAll(b.all, "data-anyall")}</div>
+    <div class="pnote">Pick the badges for <b id="brdNote">${esc(b.name)}</b>. <b>Any</b> = stocks with at least one of them; <b>All</b> = only stocks with every one. Saved on this device and browser.</div>` +
+    badgeChecklist(b.keys, "data-bdk") +
     `<div class="fend"><button class="iconbtn" data-bdclear>Clear picks</button><button class="iconbtn" data-bddel>Delete board</button><button class="iconbtn" data-bddone>Done</button><span class="sub">${on.size} picked · ${boardRows(b).length} stocks</span></div>`;
 }
 
@@ -2146,10 +2160,10 @@ function renderScans(){
   renderSide();
   $("#scanTitle").textContent = state.scan ? scanMeta(state.scan).name : t.name;
   $("#scanBlurb").textContent = t.blurb;
-  state.f.badges = (state.f.badges || []).filter(k => pickCodes().includes(k));
+  state.f.badges = (state.f.badges || []).filter(keyOk);
   const nb = state.f.badges.length, bOpen = !$("#bpanel").hidden;
   $("#cats").innerHTML = CATS.map(c => `<span class="chip ${state.f.cat===c.id?"on":""}" data-cat="${c.id}">${esc(c.name)}</span>`).join("") +
-    `<span class="chip pick ${nb || bOpen ? "on" : ""}" data-bpick title="Show only stocks that have every badge you pick">Pick badges${nb ? ` <b>${nb}</b>` : ""} ${bOpen ? "▴" : "▾"}</span>` +
+    `<span class="chip pick ${nb || bOpen ? "on" : ""}" data-bpick title="Show only stocks with the badges you pick">Pick badges${nb ? ` <b>${nb}</b>` : ""} ${bOpen ? "▴" : "▾"}</span>` +
     (nb ? `<span class="chip" data-bclear title="Clear picked badges">✕ Clear picks</span>` : "");
   if(bOpen) renderBadgePanel();
   $("#mypanel").hidden = !(t.mine && state.myOpen);
@@ -2183,7 +2197,7 @@ function renderScans(){
         <div class="colhead" draggable="${cols.length > 1 && !touch}" title="${cols.length > 1 && !touch ? "Drag to move this column" : ""}"><span class="grip noexp" ${cols.length > 1 ? "" : "hidden"}>⋮⋮</span>${headChip(c.code, c.name)}<span class="nm" title="${esc(c.name)}">${esc(c.name)}</span><span class="cnt">(${rows.length})</span>
           <div class="cp noexp"><button data-copy="tv" title="Save as a TradingView watchlist file (also copies it)">TV</button><button data-copy="x" title="Copy tickers for X">X</button><button data-snap title="Save image">IMG</button></div>
         </div>
-        <div class="colbody">${rows.length ? rows.map(s => rowHTML(s, c.code)).join("") : `<div class="empty">${c.rows.length ? "Everything here is hidden by your filters." : "Nothing passed this scan."}</div>`}
+        <div class="colbody">${rows.length ? rows.map(s => rowHTML(s, c.code)).join("") : `<div class="empty">${c.rows.length ? "Everything here is hidden by your filters." : c.code.startsWith("BRD:") ? "No stocks have these badges on this date." : "Nothing passed this scan."}</div>`}
           ${(state.data.dropped || {})[c.code] ? `<div class="dropped">Dropped since ${esc(state.data.prevDate)}: <b>${state.data.dropped[c.code].map(esc).join(", ")}</b></div>` : ""}</div>
       </section>`;
     }).join("") || `<div class="empty">No scans in this category for ${esc(t.name)}.</div>`;
@@ -2480,6 +2494,12 @@ $("#tablewrap").onclick = e => {
   if(tr){ const t = tr.dataset.t; state.open.has(t) ? state.open.delete(t) : state.open.add(t); renderScans(); }
 };
 $("#bpanel").onclick = e => {
+  const aa = e.target.closest("[data-banyall]"); if(aa){ state.f.ball = aa.dataset.banyall === "all"; saveFilters(); renderScans(); fitBadges(); return; }
+  if(e.target.closest("[data-bsave]") && state.f.badges.length){
+    const id = Date.now().toString(36), name = state.f.badges.slice(0, 3).map(keyName).join(" + ").slice(0, 40).trim();
+    state.boards.push({id, name, keys:[...state.f.badges], all: state.f.ball !== false});
+    state.f.badges = []; saveFilters(); saveBoards(); syncBoardTraders(); $("#bpanel").hidden = true;
+    state.brdOpen = true; pickTrader("b:" + id); toast("Saved as a board under Custom. Rename it in the box above."); return; }
   if(e.target.closest("[data-bdone]")){ $("#bpanel").hidden = true; renderScans(); fitBadges(); return; }
   if(e.target.closest("[data-bclear]")){ state.f.badges = []; saveFilters(); renderScans(); fitBadges(); }
 };
@@ -2511,7 +2531,7 @@ $("#brdpanel").onchange = e => { const b = curBoard(); if(!b) return;
   if(e.target.id === "brdName"){ b.name = e.target.value.trim() || b.name; e.target.blur(); boardChanged(); } };
 $("#brdpanel").addEventListener("input", e => { const b = curBoard(); if(!b || e.target.id !== "brdName") return;
   const v = e.target.value.trim(); if(!v) return; b.name = v; saveBoards(); syncBoardTraders();
-  $("#scanTitle").textContent = v; const sb = $(`#side [data-tr="b:${b.id}"]`); if(sb) sb.childNodes[1].textContent = v; });
+  $("#scanTitle").textContent = v; const nt = $("#brdNote"); if(nt) nt.textContent = v; const sb = $(`#side [data-tr="b:${b.id}"]`); if(sb) sb.childNodes[1].textContent = v; });
 $("#brdpanel").addEventListener("keydown", e => { if(e.target.id === "brdName" && e.key === "Enter") e.target.blur(); });
 $("#mypanel").onclick = e => {
   if(e.target.closest("[data-mydone]")){ state.myOpen = false; renderScans(); fitBadges(); return; }
