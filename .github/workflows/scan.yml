@@ -45,6 +45,14 @@ jobs:
         if: steps.gate.outputs.go == '1'
         run: pip install -r scanner/requirements.txt
 
+      - name: Restore saved price history
+        if: steps.gate.outputs.go == '1'
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: bars-${{ github.run_id }}
+          restore-keys: bars-
+
       - name: Run scan
         if: steps.gate.outputs.go == '1'
         # Scheduled runs wait up to 2 hours for prices; manual runs check once and scan right away
@@ -54,6 +62,14 @@ jobs:
           else
             python scanner/scan.py --nightly
           fi
+
+      - name: Save price history
+        # Saved even after a failed scan: the bars it downloaded are still good, so the next run needs fewer
+        if: ${{ !cancelled() && steps.gate.outputs.go == '1' && hashFiles('cache/bars.pkl.gz') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: bars-${{ github.run_id }}
 
       - name: Commit results
         if: ${{ !cancelled() && steps.gate.outputs.go == '1' }}   # also after a failed scan, so the page says so

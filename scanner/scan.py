@@ -51,6 +51,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
+from zoneinfo import ZoneInfo
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -397,7 +398,7 @@ def fetch_info(tickers: list[str]) -> dict[str, dict]:
     out = _fetch_info_once(tickers)
     while True:
         missing = [t for t in tickers if not has_info(out.get(t))]
-        if len(missing) <= max(5, 0.10 * len(tickers)) or not INFO_WAITS:
+        if len(missing) <= max(10, 0.10 * len(tickers)) or not INFO_WAITS:   # a handful missing is normal (new listings)
             break
         pause = INFO_WAITS.pop(0)
         print(f"  Yahoo gave no company data for {len(missing)} of {len(tickers)}; retrying in {pause}s", flush=True)
@@ -460,8 +461,9 @@ def _schwab_syms(t: str) -> list[str]:
     return list(dict.fromkeys([t.replace("-", "."), t.replace("-", "/")]))
 
 
-def schwab_prefilter(client, tickers: list[str], cfg=CFG, limiter=None) -> list[str]:
-    """One quote call per 200 symbols to drop illiquid names before pulling bars."""
+def schwab_prefilter(client, tickers: list[str], cfg=CFG, limiter=None, quotes_out: dict | None = None) -> list[str]:
+    """One quote call per 200 symbols to drop illiquid names before pulling bars. With `quotes_out`, also keeps
+    each kept symbol's quote (today's open/high/low/close/volume and the previous close)."""
     from schwab.client import Client
 
     limiter = limiter or RateLimiter(110)
@@ -486,7 +488,79 @@ def schwab_prefilter(client, tickers: list[str], cfg=CFG, limiter=None) -> list[
             # Loosest floor of any scan: $10 (a little under, for intraday moves) and 100k shares a day
             if px >= cfg["min_price"] * 0.9 and vol >= cfg["sb4_min_vol"] * 0.7:
                 keep.append(t)
+                if quotes_out is not None:
+                    reg = q.get("regular") or {}
+                    ms = reg.get("regularMarketTradeTime") or quote.get("tradeTime")
+                    quotes_out[t] = {
+                        "day": (dt.datetime.fromtimestamp(ms / 1000, ZoneInfo("America/New_York")).date() if ms else None),
+                        "o": quote.get("openPrice"), "h": quote.get("highPrice"), "l": quote.get("lowPrice"),
+                        "c": reg.get("regularMarketLastPrice") or quote.get("lastPrice"),
+                        "v": quote.get("totalVolume"), "prev": quote.get("closePrice")}
     return keep
+
+
+def schwab_quote_bars(client, quotes: dict, cache, day: dt.date, tickers: list[str], limiter) -> tuple[dict, list[str]]:
+    """PC: build `day`'s bar from the quotes the prefilter already got, for symbols whose saved history ends on
+    the session before. That skips one price-history call per symbol (Schwab allows about 120 a minute).
+    First checks the quote bars against real daily bars on a sample; if they don't match, uses none of them."""
+    import barcache
+    from session import is_session
+    prev = day - dt.timedelta(days=1)
+    while not is_session(prev):
+        prev -= dt.timedelta(days=1)
+    today = day.toordinal()
+    due = sorted((t for t in tickers if today - cache.full.get(t, 0) > barcache.FULL_EVERY_DAYS),
+                 key=lambda t: cache.full.get(t, 0))[: barcache.FULL_MAX_PER_RUN]
+    due = set(due)
+    ok = {}
+    for t in tickers:
+        q = quotes.get(t)
+        a = cache.bars.get(t)
+        if (t in due or not q or q["day"] != day or a is None or int(a[-1, 0]) != prev.toordinal()
+                or not all(q[k] and q[k] > 0 for k in ("o", "h", "l", "c", "prev")) or q["v"] is None):
+            continue
+        if abs(q["prev"] / float(a[-1, 4]) - 1) > 0.01:   # previous close doesn't match: split or adjustment
+            continue
+        ok[t] = q
+    if len(ok) < 50:
+        return {}, tickers
+    import random
+    sample = [t for t in FRESH_PROBE if t in ok] + random.Random(day.toordinal()).sample(sorted(ok), min(60, len(ok)))
+    sample = list(dict.fromkeys(sample))
+    real = schwab_bars(client, sample, (day - dt.timedelta(days=10)).isoformat(), limiter=limiter)
+    good = n = 0
+    bad = []
+    for t in sample:
+        df = real.get(t)
+        if df is None or pd.Timestamp(day) not in df.index:
+            continue
+        r, q = df.loc[pd.Timestamp(day)], ok[t]
+        n += 1
+        if (abs(q["c"] / r["Close"] - 1) < 0.001 and abs(q["h"] / r["High"] - 1) < 0.002
+                and abs(q["l"] / r["Low"] - 1) < 0.002 and abs(q["o"] / r["Open"] - 1) < 0.002
+                and abs(q["v"] / max(r["Volume"], 1) - 1) < 0.05):
+            good += 1
+        elif len(bad) < 5:
+            bad.append(f"{t} quote c{q['c']} h{q['h']} l{q['l']} v{q['v']:.0f} vs bar c{r['Close']} h{r['High']} l{r['Low']} v{r['Volume']:.0f}")
+    print(f"quote check: {good} of {n} sample quotes match the daily bars", flush=True)
+    if n < 20 or good < 0.9 * n:
+        print("  quotes don't match closely enough; downloading price history for every symbol instead", flush=True)
+        for b in bad:
+            print("  " + b, flush=True)
+        return {}, tickers
+    out = {}
+    for t, q in ok.items():
+        old = cache.get(t)
+        if t in real and pd.Timestamp(day) in real[t].index:
+            new = real[t]
+        else:
+            new = pd.DataFrame([[q["o"], q["h"], q["l"], q["c"], float(q["v"])]], columns=barcache.COLS,
+                               index=pd.DatetimeIndex([pd.Timestamp(day)]))
+        merged = pd.concat([old[old.index < new.index[0]], new])
+        cache.put(t, merged, full=False, keep_from=-1, upto=today)
+        out[t] = merged
+    print(f"today's bar from quotes for {len(out)} symbols; price history for {len(tickers) - len(out)}", flush=True)
+    return out, [t for t in tickers if t not in out]
 
 
 def schwab_bars(client, tickers: list[str], start: str, per_min: int = 110, workers: int = 4,
@@ -2609,6 +2683,8 @@ def main() -> None:
                     help="kept for older commands: scanning the latest finished trading day is now the default")
     ap.add_argument("--live", action="store_true",
                     help="scan today's unfinished prices while the market is open (saved as today's scan)")
+    ap.add_argument("--no-cache", action="store_true",
+                    help="ignore the saved price history and download everything")
     ap.add_argument("--wait-min", type=int, default=0, metavar="N",
                     help="keep re-checking for that day's bars for up to N minutes")
     args = ap.parse_args()
@@ -2644,13 +2720,14 @@ def run_scan(args):
     start = (dt.date.today() - dt.timedelta(days=CFG["history_days"])).isoformat()
     etfs = ALL_ETFS
     days_left, bars_fn = None, download_bars
+    quotes: dict = {}
     if args.provider == "schwab":
         import local_setup
         client = local_setup.get_client()
         days_left = local_setup.token_days_left(client)
         print(f"Schwab login valid for {days_left:.1f} more days")
         limiter = RateLimiter(110)
-        tickers = schwab_prefilter(client, tickers, limiter=limiter)
+        tickers = schwab_prefilter(client, tickers, limiter=limiter, quotes_out=quotes)
         print(f"{len(tickers)} symbols pass the Schwab quote prefilter")
         bars_fn = lambda syms, st: schwab_bars(client, syms, st, limiter=limiter)
     target = None
@@ -2658,6 +2735,13 @@ def run_scan(args):
         from session import MANUAL_AT, READY_AT, target_session
         target = target_session(ready=READY_AT if args.wait_min else MANUAL_AT)
         print(f"target trading day: {target}")
+    cache = None
+    if target and not args.no_cache:   # saved history: download only the last few days (never with --live)
+        import barcache
+        cache = barcache.BarCache()
+        raw_fn = bars_fn
+        bars_fn = barcache.cached_fetch(raw_fn, cache, target, start)
+    if target:
         bars_fn = trim_after(bars_fn, target)
     fresh = wait_for_fresh(bars_fn, args.wait_until, day=target, wait_min=args.wait_min)
     if target and fresh["probePct"] < 50:
@@ -2670,7 +2754,15 @@ def run_scan(args):
         fresh["skipped"] = f"No {fresh['day']} bars after {fresh['checks']} checks (market holiday, or the data provider is late). Kept the last scan."
         print(fresh["skipped"])
         return days_left, fresh
-    bars = bars_fn(tickers + etfs, start)
+    pre: dict = {}
+    if cache is not None and args.provider == "yahoo" and not args.limit:
+        tickers, fresh["skippedFar"] = barcache.skip_far_symbols(tickers, cache, target, barcache.yahoo_wakeup(),
+                                                                 protect=set(etfs) | set(FRESH_PROBE))
+    if cache is not None and args.provider == "schwab" and quotes:
+        pre, tickers = schwab_quote_bars(client, quotes, cache, target, tickers, limiter)
+    bars = {**pre, **bars_fn(tickers + etfs, start)}
+    if cache is not None:
+        cache.save()
     # Scan day = the newest date most symbols have. Drop symbols whose data stops earlier, so no stock
     # is scanned on an old bar while the page says it's today's.
     last = pd.Series([pd.Timestamp(df.index[-1]).date() for df in bars.values() if len(df)])
@@ -2712,6 +2804,9 @@ def run_scan(args):
     kell_focus(stocks, groups)
     etf_tab = etf_table({k: v for k, v in etf_bars.items() if v is not None}, uni)
     print(f"groups: {len(groups['sectors'])} sectors ranked, {groups['coverage']}% of stocks have profiles")
+    if cache is not None:
+        cache.note_hits([s["ticker"] for s in stocks], as_of)
+        cache.save()
     path = write_output(stocks, len(tickers), scanned, as_of, etf_chg, groups=groups, etfs=etf_tab, removed=removed)
     print(f"wrote {path} in {time.time() - t0:.0f}s")
     return days_left, fresh

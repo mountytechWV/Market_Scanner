@@ -111,6 +111,12 @@ The page shows a yellow banner when the Schwab login has 2 days or less left, an
 
 **Scheduling notes:** the task runs when you're logged in to Windows. If the PC is asleep at scan time it will try to wake it. If the PC was off, the scan runs as soon as you log in. You can change the time in Windows Task Scheduler (task name: MT Setup Scanner).
 
+## Saved price history
+Each scan keeps about 14 months of daily prices in a `cache` folder (on GitHub, in the Actions cache), so a normal night only downloads the last couple of weeks for each symbol. A stock whose older prices change (a split) gets its full history again, and every symbol gets a full re-download about once a month, spread across nights. If the saved history is missing, the scan downloads everything and rebuilds it. Run with `--no-cache` to ignore it.
+
+- **PC:** today's prices come from the Schwab quotes the scan already gets, after checking a sample of 60 against Schwab's daily bars. If they don't match, it falls back to downloading price history for every symbol.
+- **GitHub:** symbols nowhere near any scan's cutoff (under $7 every day for 20 days, or never 50k shares and $5M in a day) are skipped on weeknights. They're still re-checked every 5-9 days, and anything Yahoo's screener shows trading at $10+ on 100k+ shares that day, or that was on a list in the last 3 months, is always scanned. If the screener fails, nothing is skipped.
+
 ## Where the data comes from
 - **Stock list:** Nasdaq Trader's daily symbol files
 - **Price and volume bars:** your Schwab account (about 2,000-3,000 liquid stocks; one quote pass first filters out illiquid names, and calls are paced under Schwab's 120 per minute limit)
