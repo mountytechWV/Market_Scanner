@@ -128,8 +128,12 @@ def cached_fetch(raw_fn, cache: BarCache, day: dt.date | None, history_start: st
         full, incr = [], {}
         big = len(syms) > 200     # only the main download, not the freshness probe, does the monthly refresh
         due = []
+        have = []                 # already saved through the target day (e.g. a second scan the same evening)
         for t in syms:
             last = cache.last_day(t)
+            if upto is not None and last is not None and last >= upto and today - cache.full.get(t, 0) <= FULL_EVERY_DAYS:
+                have.append(t)        # nothing new to download: only finished days are ever saved
+                continue
             if last is None or today - last > GAP_FULL_DAYS:
                 full.append(t)
             elif big and today - cache.full.get(t, 0) > FULL_EVERY_DAYS:
@@ -142,7 +146,9 @@ def cached_fetch(raw_fn, cache: BarCache, day: dt.date | None, history_start: st
             incr.pop(t)
             full.append(t)
 
-        out: dict[str, pd.DataFrame] = {}
+        out: dict[str, pd.DataFrame] = {t: cache.get(t) for t in have}
+        if big and have:
+            _log(f"  already saved through {dt.date.fromordinal(upto)}: {len(have)} symbols (no download)")
         if incr:
             groups: dict[str, list[str]] = {}
             for t, last in incr.items():

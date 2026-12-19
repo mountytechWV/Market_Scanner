@@ -158,6 +158,14 @@ CFG = {
     "sb9_lookback": 63, "sb9_max_prior": 1,   # APPROX "first or second time"
     "sb_min_price": 10.0,         # JEFF OVERRIDE (2026-12-15): $10 floor on every Stockbee scan (he has none)
     "sba_max_chg": 0.01,          # SOURCED Anticipation: quiet day, -1% to +1%
+    # Stockbee shorts (SBS, specs/stockbee.md §3H, §3F, §3D): his bearish scans, with his long setup rules mirrored
+    "sbs_min_vol": 1_000_000,     # SOURCED for shorts: breakdown-day volume above ~1M (T9 37:15)
+    "sbs_ti_max": 0.95,           # SOURCED bearish TI65 <= 0.95; he also says TI 1.05 stocks breaking from the top make good shorts
+    "sbs_gap_vol": 5_000_000, "sbs_gap_strong": 9_000_000,   # SOURCED gap down on 5M+ (9M+) volume after a long rally
+    "sbs_dollar_min_drop": 0.02,  # OURS: a $ breakdown must also be down 2%+ (90c is noise on a $300+ stock)
+    "sbs_gap_vol_mult": 2.0,      # OURS: the gap-down volume is at least 2x the 50-day average (a real event)
+    "sbs_ant_near": 0.03,         # OURS: bearish anticipation sits within 3% above the base low
+    "sbs_rally_mdt": 1.19,        # APPROX "months to years of rally": yesterday's close 19%+ over the 126-day average (his MDT)
 
     # ---- Oliver Kell (spec: oliver-kell.md). His own MAs: 10/20 EMA, 50/200 SMA (Jeff, 2026-12-14). ----
     # Volume = relative to the prior 20 days.
@@ -188,6 +196,13 @@ CFG = {
     "kell_exh_adr": 4.5,          # ours: Exhaustion Extension = 4.5+ ADRs, after a big run, on volume or a gap
     "kell_extreme_200": 1.40,     # SOURCED: ~140% above the 200-day is a level to be aware of
     "kell_wd_ext_lookback": 20,   # Wedge Drop needs an extension in the last 20 bars, else it's a "20 EMA loss"
+    # Kell short setups (KSHORT): his down cycle (Wedge Drop > EMA Crossback > Base n' Break) mirrored from the
+    # long rules in oliver-kell.md §3.4-3.5. The spec names the down cycle but gives no math: APPROXIMATIONS.
+    "kell_wd_days": 3,            # a Wedge Drop stays listed 3 sessions while still below the 20 EMA
+    "kell_ecd_max_bars_since_wd": 25,  # downside EMA Crossback = first rally into the EMAs within 25 bars of a Wedge Drop
+    "kell_ecd_max_rise_adr": 1.5, # orderly rally: 5-day gain no more than 1.5 ADRs
+    "kell_ecd_fresh": 7,          # OURS: no touch of the 10/20 EMA in the 7 bars before the rally (one signal per rally)
+    "kell_bbd_rv": 1.5,           # downside Base n' Break volume (mirror of kell_bb_rv)
     "kell_focus_n": 12,           # Kell Focus list size
     "kell_focus_er_days": 5,      # earnings this close pushes a stock down the Focus list
     "kell_focus_min_score": 60,   # Kell Focus: setup score must be 60+ too
@@ -279,7 +294,7 @@ SCANS = [
     ("EP", "Episodic Pivot"), ("PSHORT", "Parabolic Short"),
     ("VCP", "VCP"), ("PP", "Power Play"),
     ("CWH", "Cup with Handle"), ("FB", "Flat Base"),
-    ("KFOCUS", "Kell Focus 12"), ("KELL", "Kell Buy Setups"), ("KRE", "Kell Reversal Extension"), ("KWARN", "Kell Warnings"),
+    ("KFOCUS", "Kell Focus 12"), ("KELL", "Kell Buy Setups"), ("KRE", "Kell Reversal Extension"), ("KWARN", "Kell Warnings"), ("KSHORT", "Kell Short Setups"), ("SBS", "SB Breakdowns"),
     ("SNORT", "Bull Snort"),
     ("KQ", "Qullamaggie"), ("MM", "Minervini Trend Template"), ("ON", "O'Neil"),
     ("W2B", "Stage 2 Breakout"), ("W4B", "Stage 4 Breakdown"), ("PEG", "Power Earnings Gap"), ("SB4", "SB Momentum Burst"),
@@ -306,8 +321,9 @@ BAD_NAME = re.compile(
 # --------------------------------------------------------------------------
 EXCHANGES: dict[str, str] = {}   # ticker -> TradingView exchange prefix, filled by load_universe
 ETF_SET: set[str] = set()        # tickers that are ETFs (Stockbee scans only; see specs/stockbee.md)
+SHORT_CODES = {"PSHORT", "W4B", "KSHORT", "SBS"}     # short setups: tables keep (and sort) the weakest first
 QM_CODES = {"KQ", "EP", "PSHORT"}            # Qullamaggie: no market cap floor
-SB_CODES = {"SB4", "SBA", "SBW", "SB9"}      # Stockbee: no market cap floor, ETFs allowed
+SB_CODES = {"SB4", "SBA", "SBW", "SB9", "SBS"}      # Stockbee: no market cap floor, ETFs allowed
 MV_CODES = {"MM", "VCP", "PP"}                # Minervini: no market cap floor (Jeff, 2026-12-15)
 ON_CODES = {"ON", "CWH", "FB"}                # O'Neil
 NO_MCAP_CODES = QM_CODES | SB_CODES | MV_CODES | {"W2B", "W4B"}   # Weinstein: no cap floor (Jeff, 2026-12-15)
@@ -819,6 +835,18 @@ def _kell_wp_at(i, h, l, c, v, e10, e20, s200, a, cfg=CFG, allow_below200=False)
             "above200": above200}
 
 
+def _kell_wd_at(i, c, e10, e20, a, cfg=CFG):
+    """First close below the 10 and 20 EMA at bar i after a run above the 20 EMA. True = Wedge Drop (extended
+    within the prior 20 bars), False = plain 20 EMA loss, None = neither."""
+    L = cfg["kell_wd_ext_lookback"]
+    if i < L + 11 or a <= 0:
+        return None
+    if not (c[i] < e10[i] and c[i] < e20[i] and c[i - 1] >= e20[i - 1]
+            and int((c[i - 10:i] > e20[i - 10:i]).sum()) >= 8 and e20[i] > e20[i - 10]):
+        return None
+    return bool(float(np.max((c[i - L:i] / e10[i - L:i] - 1) / a)) >= cfg["kell_ext_adr"])
+
+
 def weekly_info(df: pd.DataFrame) -> dict | None:
     """Weekly bars for Kell's higher-timeframe checks: 10/20-week EMA, prior weekly pivot lows, last week's low."""
     try:
@@ -968,11 +996,60 @@ def detect_kell(o, h, l, c, v, adr, cfg=CFG, wk=None, qqq_below200=False, buy_ok
     elif e20[-1] > e20[-6] and ext_adr >= cfg["kell_ext_adr"]:
         out["KWARN"] = {"state": "hit", "phase": "EXT", "extAdr": round(float(ext_adr), 1), "ext10": round(ext10 * 100, 1),
                         **extra}
-    elif (c[-1] < e10[-1] and c[-1] < e20[-1] and c[-2] >= e20[-2]
-          and int((c[-11:-1] > e20[-11:-1]).sum()) >= 8 and e20[-1] > e20[-11]):
-        L = cfg["kell_wd_ext_lookback"]
-        was_ext = float(np.max((c[-L - 1:-1] / e10[-L - 1:-1] - 1) / a)) >= cfg["kell_ext_adr"]
-        out["KWARN"] = {"state": "hit", "phase": "WD" if was_ext else "L20", "rv": rv_r}
+    elif _kell_wd_at(n - 1, c, e10, e20, a, cfg) is False:
+        out["KWARN"] = {"state": "hit", "phase": "L20", "rv": rv_r}
+
+    # ---- Kell short setups (KSHORT): his down cycle Wedge Drop > EMA Crossback > Base n' Break, mirrored from
+    # the long rules (oliver-kell.md §3). Same $20 / $50M / 1M-share list as his buy setups; no RS gate. ----
+    rv_at = lambda i: round(float(v[i] / v[i - 20:i].mean()), 1) if v[i - 20:i].mean() > 0 else None
+    for k in range(cfg["kell_wd_days"]):                 # Wedge Drop: listed 3 sessions while under the 20 EMA
+        i = n - 1 - k
+        if _kell_wd_at(i, c, e10, e20, a, cfg) is True and (c[i:] < e20[i:]).all():
+            out["KSHORT"] = {"state": "breakout" if k == 0 else "hit", "phase": "WD", "daysAgo": k, "rv": rv_at(i),
+                             "dropHigh": round(float(h[i]), 2), "trigger": round(float(l[i]), 2),
+                             "ema20": round(float(e20[-1]), 2)}
+            break
+    downtrend = e10[-1] < e20[-1] < s50[-1] and s50[-1] < s50[-11]
+
+    # Downside Base n' Break: a 5-25 day base under the 20 EMA (resistance) that tightens, then breaks its low
+    if "KSHORT" not in out and downtrend:
+        w = cfg["kell_bb_base_bars"]
+        bl_i = n - 1 - w + int(np.argmin(l[-w - 1:-1]))
+        bl = float(l[bl_i])
+        blen = n - 1 - bl_i
+        hi_k = bl_i + int(np.argmax(h[bl_i:n - 1]))
+        height = float(h[hi_k]) / bl - 1
+        half = max(blen // 2, 3)
+        recent_rng = (h[-6:-1].max() - l[-6:-1].min()) / bl
+        early_rng = (h[bl_i:bl_i + half].max() - l[bl_i:bl_i + half].min()) / bl
+        tightening = bool(recent_rng < early_rng * 0.8)
+        capped = bool(h[hi_k] <= e20[hi_k] * (1 + cfg["kell_bb_ema_support_adr"] * a))
+        if blen >= cfg["kell_bb_min_bars"] and height <= cfg["kell_bb_max_depth"] and tightening and capped:
+            info = {"phase": "BBD", "baseLow": round(bl, 2), "baseHigh": round(float(h[hi_k]), 2),
+                    "baseHeight": round(height * 100, 1), "baseDays": int(blen), "trigger": round(bl, 2)}
+            if c[-1] < bl and rv >= cfg["kell_bbd_rv"]:
+                out["KSHORT"] = {"state": "breakout", **info, "rv": rv_r}
+            elif bl <= c[-1] <= bl * 1.03:
+                out["KSHORT"] = {"state": "setup", **info, "distPct": round((c[-1] / bl - 1) * 100, 2)}
+
+    # Downside EMA Crossback: orderly, light-volume rally up into the falling 10/20 EMA. "First" = first test after
+    # a Wedge Drop.
+    if "KSHORT" not in out and downtrend and e20[-1] < e20[-6] and c[-1] < s50[-1]:
+        touch = lambda k: h[k] >= e10[k] * 0.995 or h[k] >= e20[k] * 0.995
+        touched = any(touch(k) for k in range(n - 3, n))
+        prior_drop = float(np.max(1 - c[-20:-3] / e10[-20:-3])) >= 2 * a
+        light = v[-3:].mean() < base_vol
+        orderly = (c[-1] / c[-6] - 1) <= cfg["kell_ecd_max_rise_adr"] * a
+        fresh = not any(touch(k) for k in range(n - 3 - cfg["kell_ecd_fresh"], n - 3))   # a new rally, not hugging the EMAs
+        if touched and fresh and c[-1] <= e20[-1] and prior_drop and light and orderly:
+            wd_i = next((i for i in range(n - 2, n - 2 - cfg["kell_ecd_max_bars_since_wd"], -1)
+                         if _kell_wd_at(i, c, e10, e20, a, cfg) is True), None)
+            first = bool(wd_i is not None and (c[wd_i:] <= e20[wd_i:]).all()
+                         and not any(touch(k) for k in range(wd_i + 1, n - 3)))
+            out["KSHORT"] = {"state": "setup", "phase": "ECD", "first": first,
+                             "wdDaysAgo": int(n - 1 - wd_i) if wd_i is not None else None,
+                             "ema10": round(float(e10[-1]), 2), "ema20": round(float(e20[-1]), 2),
+                             "trigger": round(float(l[-1]), 2), "pullbackVol": round(float(v[-3:].mean() / base_vol), 2)}
     return out
 
 
@@ -1179,6 +1256,84 @@ def detect_sb9(o, h, l, c, v, cfg=CFG):
         return None
     return {"state": "breakout" if v[-1] >= cfg["sb9_strong_vol"] else "hit", "volM": round(v[-1] / 1e6, 1),
             "chg": round((c[-1] / c[-2] - 1) * 100, 1), "co": round(float(c[-1] - o[-1]), 2), "nth": int(prior + 1)}
+
+
+def _sb_up4(c, v, k, cfg=CFG):
+    return c[k] / c[k - 1] >= 1 + cfg["sb4_min_gain"] and v[k] > v[k - 1]
+
+
+def _sb_base_dn(h, l, c, v, end, cfg=CFG):
+    """Mirror of _sb_base for shorts: the consolidation before bar `end` measured from the lowest low of the last
+    40 bars. Returns (base start, length, height, 4% breakouts in the base, 4% breakouts in the leg before it)."""
+    w0 = max(1, end - cfg["sb_base_max"])
+    bl_i = w0 + int(np.argmin(l[w0:end]))
+    blen = end - bl_i
+    lo = float(l[bl_i])
+    height = (float(h[bl_i:end].max()) - lo) / lo
+    bo = sum(1 for k in range(max(bl_i, 1), end) if _sb_up4(c, v, k, cfg))
+    leg = sum(1 for k in range(max(1, bl_i - cfg["sb_leg_bars"]), bl_i) if _sb_up4(c, v, k, cfg))
+    return bl_i, blen, height, bo, leg
+
+
+def _sbs_base(h, l, c, v, end, ti_now, cfg=CFG):
+    """Orderly base for a short. Weak stock (TI65 <= 0.95): a sideways base off the lows with no 4% breakouts.
+    Momentum stock breaking from the top (TI65 >= 1.05): his long base rules (orderly top, no 4% breakdowns)."""
+    if ti_now <= cfg["sbs_ti_max"]:
+        i0, blen, size, bad, leg = _sb_base_dn(h, l, c, v, end, cfg)
+        trend = "down"
+    elif ti_now >= cfg["sb_ti_min"]:
+        i0, blen, size, bad, leg = _sb_base(h, l, c, v, end, cfg)
+        trend = "top"
+    else:
+        return None
+    if cfg["sb_base_min"] <= blen <= cfg["sb_base_max"] and size <= cfg["sb_base_max_depth"] and bad == 0 and leg == 0:
+        return {"trend": trend, "i0": i0, "baseDays": int(blen), "baseSize": round(size * 100, 1),
+                "baseLow": round(float(l[i0:end].min()), 2), "baseHigh": round(float(h[i0:end].max()), 2)}
+    return None
+
+
+def detect_sbs(o, h, l, c, v, ti, cfg=CFG):
+    """Stockbee shorts (specs/stockbee.md §3H, §3F, §3D). One badge, by type:
+    4% / $ breakdown (his bearish scans, with his long A-quality rules mirrored, 1M+ shares for shorts),
+    9M gap down after a long rally, and bearish anticipation (a quiet day before a breakdown)."""
+    n = len(c)
+    if n < max(cfg["min_bars_loose"], 130) or not np.isfinite(ti[-1]):
+        return None
+    rng = h[-1] - l[-1]
+    g = c[-1] / c[-2] - 1
+    # ---- gap down on 5M+ (9M+) volume after months of rally: "often signals end" (B12) ----
+    s126 = sma(c, 126)
+    if (v[-1] >= cfg["sbs_gap_vol"] and o[-1] < l[-2] and c[-1] < c[-2] and np.isfinite(s126[-2])
+            and c[-2] >= cfg["sbs_rally_mdt"] * s126[-2] and v[-1] >= cfg["sbs_gap_vol_mult"] * v[-51:-1].mean()):
+        return {"state": "breakout" if v[-1] >= cfg["sbs_gap_strong"] else "hit", "type": "9M",
+                "volM": round(v[-1] / 1e6, 1), "gapPct": round((o[-1] / c[-2] - 1) * 100, 1), "chg": round(g * 100, 1),
+                "rallyPct": round((c[-2] / s126[-2] - 1) * 100), "co": round(float(c[-1] - o[-1]), 2)}
+    # ---- 4% / $ breakdown ----
+    four = c[-1] / c[-2] <= 1 - cfg["sb4_min_gain"] and v[-1] > v[-2]
+    dollar = o[-1] - c[-1] >= cfg["sb_dollar_bo"] and g <= -cfg["sbs_dollar_min_drop"]
+    if (four or dollar) and v[-1] >= cfg["sbs_min_vol"]:
+        if rng <= 0 or (c[-1] - l[-1]) / rng > cfg["sb_close_pos_max"]:      # close near the low
+            return None
+        if c[-2] < c[-3] and c[-3] < c[-4]:                                  # would be the 3rd down day in a row
+            return None
+        if not (c[-2] > c[-3] or abs(c[-2] / c[-3] - 1) < cfg["sb_prior_max"]):   # day before: up or quiet
+            return None
+        base = _sbs_base(h, l, c, v, n - 1, float(ti[-2]), cfg)
+        if not base:
+            return None
+        return {"state": "breakout", "type": "4%" if four else "$", "trend": base["trend"], "chg": round(g * 100, 1),
+                "co": round(float(c[-1] - o[-1]), 2), "closePos": int(round(100 * (c[-1] - l[-1]) / rng)),
+                "baseDays": base["baseDays"], "baseSize": base["baseSize"], "ti": round(float(ti[-1]), 2),
+                "volM": round(v[-1] / 1e6, 1), "stop": round(float(h[-1]), 2)}
+    # ---- bearish anticipation: quiet day in a weak stock's orderly base (T5) ----
+    if (ti[-1] <= cfg["sbs_ti_max"] and abs(g) < cfg["sba_max_chg"] and v[-4:-1].min() >= cfg["sb_min_vol3"]
+            and v[-1] < v[-51:-1].mean()):
+        base = _sbs_base(h, l, c, v, n, float(ti[-1]), cfg)
+        if base and base["trend"] == "down" and c[-1] <= base["baseLow"] * (1 + cfg["sbs_ant_near"]):
+            return {"state": "setup", "type": "ANT", "trend": "down", "chg": round(g * 100, 2),
+                    "baseDays": base["baseDays"], "baseSize": base["baseSize"], "pivot": base["baseLow"],
+                    "distPct": round((c[-1] / base["baseLow"] - 1) * 100, 2), "ti": round(float(ti[-1]), 2)}
+    return None
 
 
 def _swing_highs(h, start, end, k=3):
@@ -1891,7 +2046,8 @@ def technical_pass(bars: dict[str, pd.DataFrame], names: dict[str, str], cfg=CFG
         if r["sb"]:
             ti = ti65(c)
             for code, res in (("SB4", detect_sb_burst(o, h, l, c, v, ti, cfg)), ("SBA", detect_sba(o, h, l, c, v, ti, cfg)),
-                              ("SBW", detect_sbw(c, v, cfg)), ("SB9", detect_sb9(o, h, l, c, v, cfg))):
+                              ("SBW", detect_sbw(c, v, cfg)), ("SB9", detect_sb9(o, h, l, c, v, cfg)),
+                              ("SBS", detect_sbs(o, h, l, c, v, ti, cfg))):
                 if res:
                     b[code] = res
 
@@ -2107,8 +2263,8 @@ def apply_info(cands: list[dict], info: dict[str, dict], as_of: str, etf_chg: di
         if "KQ" in s["badges"] and er is not None and er <= cfg["kq_er_days"]:
             s["badges"].pop("KQ")
         # Stockbee: skip if earnings is tomorrow; flag within about 5 trading days
-        for code in ("SB4", "SBA"):
-            if code in s["badges"] and er is not None:
+        for code in ("SB4", "SBA", "SBS"):
+            if code in s["badges"] and er is not None and not (code == "SBS" and s["badges"]["SBS"]["type"] == "9M"):
                 if er <= cfg["sb_er_skip_days"]:
                     s["badges"].pop(code)
                 elif er <= cfg["sb_er_flag_days"]:
@@ -2169,10 +2325,13 @@ def cap_per_scan(stocks: list[dict], cfg=CFG, removed: list | None = None) -> li
     sort_key = {   # Stockbee sorts his breakout lists by close minus open (biggest first), the study list by gain
         "SB4": lambda s: (-s["co"], -s["score"]), "SB9": lambda s: (-s["co"], -s["score"]),
         "SBW": lambda s: (-s["badges"]["SBW"]["weekChg"], -s["score"]),
+        "SBS": lambda s: (s["co"], s["score"]),   # his breakdowns: biggest drop from the open first
         # O'Neil: CAN SLIM bases first, then RS
         "CWH": lambda s: (not s["badges"]["CWH"].get("canslim"), -s["rs"], -s["score"]),
         "FB": lambda s: (not s["badges"]["FB"].get("canslim"), -s["rs"], -s["score"]),
     }
+    for code in SHORT_CODES:      # short lists keep the weakest stocks (lowest Setup score, then RS)
+        sort_key.setdefault(code, lambda s: (s["score"], s["rs"]))
 
     def pick(pool):
         chosen = set()
@@ -2352,7 +2511,13 @@ def kell_market(df: pd.DataFrame | None, cfg=CFG) -> dict | None:
 
 
 def apply_market_flags(stocks: list[dict], etf_bars: dict, cfg=CFG) -> None:
-    """Qullamaggie: flag KQ breakouts 'market off' when his Nasdaq filter is YELLOW or RED (EP / PSHORT unaffected)."""
+    """Qullamaggie: flag KQ breakouts 'market off' when his Nasdaq filter is YELLOW or RED (EP / PSHORT unaffected).
+    Kell shorts: tag whether QQQ is below its 20 EMA (his caution state), the market he'd lean short in."""
+    km = kell_market(etf_bars.get("QQQ"), cfg)
+    if km:
+        for s in stocks:
+            if "KSHORT" in s["badges"]:
+                s["badges"]["KSHORT"]["marketOk"] = km["below20"]
     qm = qm_market(etf_bars.get("QQQ"), cfg)
     if not qm:
         return

@@ -700,7 +700,7 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
         <div class="psect">
           <h4>On the Scans tab</h4>
           <dl>
-            <dt>Left side: which scans</dt><dd>All scans, Top Watchlist, Relative Strength, Short ideas, each trader, Momentum lists, and <b>My Scans</b>, your own picked list of tables (use <b>Edit My Scans</b>).</dd>
+            <dt>Left side: which scans</dt><dd>All scans, Top Watchlist, Relative Strength, Short setups, Warnings, each trader, Momentum lists, and <b>My Scans</b>, your own picked list of tables (use <b>Edit My Scans</b>).</dd>
             <dt>Board or Table</dt><dd><b>Board</b> shows one card per scan. <b>Table</b> shows one row per stock with extra numbers to sort on. On the board, <b>Columns: grid</b> wraps the cards and <b>side by side</b> scrolls them sideways (use &#9664; &#9654; or the arrow keys).</dd>
             <dt>Category chips</dt><dd><b>All badges, Momentum, Bases &amp; Patterns, RS &amp; Leadership, Short / Risk</b> choose which tables show.</dd>
             <dt>Pick badges</dt><dd>Choose one or more badges to keep only the stocks that have <b>all</b> of them, for example MM plus RSNH.</dd>
@@ -785,7 +785,7 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
                 <li><b>35%</b> closeness to the pivot: 100 at the pivot, 0 when 3 or more ADRs away. The pivot is the setup's own (flag high, VCP pivot, handle high, base high, gap-day high), or the 20-day high when there isn't one.</li>
                 <li><b>20%</b> tightness: the 5-day ATR compared with the 20-day ATR. A ratio of 0.25 or less scores 100, 1.25 or more scores 0.</li>
               </ul>
-              On short lists it reads as "how strong the stock is", not how good the short is.</dd>
+              On short lists it reads as "how strong the stock is", not how good the short is, so the Short setups tables list the lowest scores (weakest stocks) first.</dd>
             <dt>Kell Focus score</dt><dd>Ranks Kell buy setups that also have a Setup score of 60+: 30% RS rank, 20% industry group score, 15% tightness, 15% closeness to the trigger, 20% Setup score. Earnings within 5 days takes 30 points off. The top 12 make Focus 12.</dd>
           </dl>
         </div>
@@ -953,7 +953,7 @@ const themeKey = () => document.documentElement.dataset.theme === "harbor-light"
 const pal = () => PALETTES[themeKey()];
 
 const FAMILIES = [
-  {id:"short", name:"Short signals", color:"#ff5c5c", codes:["PSHORT","KWARN","W4B"]},
+  {id:"short", name:"Short signals", color:"#ff5c5c", codes:["PSHORT","W4B","KSHORT","SBS","KWARN"]},
   {id:"kq",    name:"Qullamaggie",   color:"#f2b84b", codes:["KQ","EP"]},
   {id:"mm",    name:"Minervini",     color:"#e9e46b", codes:["MM","VCP","PP"]},
   {id:"on",    name:"O'Neil / IBD",  color:"#6b9bff", codes:["ON","CWH","FB"]},
@@ -979,7 +979,7 @@ const CATS = [
   {id:"mom",   name:"Momentum",         codes:["KQ","EP","PP","SNORT","SB4","SBA","SBW","SB9","97C","52W","HV","PEG"]},
   {id:"base",  name:"Bases & Patterns", codes:["VCP","CWH","FB","DB","KFOCUS","KELL","KRE","W2B"]},
   {id:"rs",    name:"RS & Leadership",  codes:["RSNH","RSUP","DDS","MM","ON","TML"]},
-  {id:"short", name:"Short / Risk",     codes:["PSHORT","KWARN","W4B"]},
+  {id:"short", name:"Short / Risk",     codes:["PSHORT","W4B","KSHORT","SBS","KWARN"]},
 ];
 const catOf = code => (CATS.find(c => c.codes && c.codes.includes(code)) || {}).id;
 
@@ -1114,12 +1114,30 @@ const BADGE_INFO = {
         "On 2x+ volume or a gap up of at least 1 ADR."]},
   "KWARN:X200":{name:"Kell: 140%+ over the 200-day", short:"Extreme stretch above the 200-day", how:[
         "Close is 140% or more above the 200-day. Kell calls about 140% a level to be aware of (large caps have rarely gone past ~121%)."]},
-  "KWARN:WD":{name:"Kell Wedge Drop", short:"First close below the 10 and 20 EMA after an extension", how:[
+  "KSHORT:WD":{name:"Kell Wedge Drop", short:"First close below the 10 and 20 EMA after an extension: the down cycle's first short", how:[
+        "$20+ leaders list ($50M+ a day, 1M+ shares), the same list as his buy setups. No RS minimum.",
         "At least 8 of the prior 10 closes were above the 20 EMA, and the 20 EMA rose over the past 10 days.",
         "The stock was extended (3+ ADRs over the 10 EMA) within the last 20 days.",
-        "Today is the first close below both the 10 and 20 EMA."]},
+        "The first close below both the 10 and 20 EMA. It stays listed for 3 sessions while it holds under the 20 EMA.",
+        "Short below the drop day's low; the stop goes above the drop day's high (or back over the 20 EMA)."],
+        states:"Filled = dropped today. Outlined = dropped in the last 2 sessions and still under the 20 EMA."},
+  "KSHORT:ECD":{name:"Kell downside EMA Crossback", short:"First light-volume rally back up into the falling 10/20 EMA", how:[
+        "His long EMA Crossback turned upside down (Kell names it in his down cycle but gives no rules, so these are Swing Scout's numbers).",
+        "Downtrend: 10 EMA under the 20 EMA under the 50-day, the 50-day falling over 10 days and the 20 EMA over 5, close under the 50-day.",
+        "There was a drop first: a close 2+ ADRs under the 10 EMA in the past few weeks.",
+        "In the last 3 days the high reached the 10 or 20 EMA, after a week of not touching them (a fresh rally), and the close is still at or under the 20 EMA.",
+        "Light volume (last 3 days below the 20-day average) and orderly (up no more than 1.5 ADRs in 5 days).",
+        "ECD1 = the first rally into the EMAs after a Wedge Drop, his higher-odds version. Short below the rally's low; stop above the 20 EMA."],
+        states:"Outlined = setting up at the EMAs."},
+  "KSHORT:BBD":{name:"Kell downside Base n' Break", short:"A tight base capped by the 20 EMA, breaking its low", how:[
+        "His long Base n' Break turned upside down (Swing Scout's numbers; he gives none for the down cycle).",
+        "Same downtrend test as the downside EMA Crossback.",
+        "A 5-25 day base from its low, no more than 15% tall, that tightens (the last 5 days' range under 80% of the early range).",
+        "The base's high stayed within half an ADR of the 20 EMA: the falling EMA acts as a lid.",
+        "Breakdown: a close under the base low on 1.5x+ volume. Stop above the base or the 20 EMA."],
+        states:"Outlined = within 3% above the base low. Filled = broke down today."},
   "KWARN:L20":{name:"Kell: lost the 20 EMA", short:"First close below the 10 and 20 EMA (no extension first)", how:[
-        "Same as a Wedge Drop, but the stock wasn't extended beforehand, so it's a weaker warning."]},
+        "Same as a Wedge Drop (see Kell short setups), but the stock wasn't extended beforehand, so it's a weaker warning."]},
   RSNH:{name:"RS Line New High", short:"Stock vs. SPY at a 52-week high", how:[
         "RS line = the stock's price ÷ SPY's price.",
         "The RS line is at its highest level of the past 52 weeks."],
@@ -1159,6 +1177,15 @@ const BADGE_INFO = {
         "A 4% or $ breakout (see the momentum burst) on 9,000,000+ shares.",
         "The 1st or 2nd such day in 3 months, in a stock that doesn't normally trade 9M a day (50-day average under 9M)."],
         states:"Filled = 49M+ shares, his \"even better\" tier."},
+  SBS: {name:"Stockbee breakdowns (shorts)", short:"His short scans: 4% or $ breakdowns, big-volume gap downs, bearish anticipation", how:[
+        "$10+ (your floor; he has none), no market cap floor, ETFs included.",
+        "SBD4, 4% breakdown: down 4%+ on more volume than yesterday. SBD$: closed $0.90+ below the open, and (Swing Scout's rule) down 2%+, so it isn't noise on a high-priced stock. Both need 1M+ shares that day, his liquidity for shorts.",
+        "His long setup rules, upside down: closed in the bottom 20% of the day's range, not the 3rd down day in a row, yesterday up or quiet (under 2%).",
+        "Trend, his two views: a weak stock (TI65 0.95 or lower) breaking down from a 5–40 day base off its lows (no more than 20% tall, no 4% breakouts in it), or a momentum stock (TI65 1.05+) breaking down from an orderly top (his long base rules).",
+        "SBD9: a gap down below yesterday's low on 5M+ shares (filled at 9M+), at least twice normal volume, after a long rally (yesterday 19%+ over the 126-day average). He says this \"often signals the end\" of the run.",
+        "SBDA, bearish anticipation: a quiet day (-1% to +1%) on below-average volume in a weak stock (TI65 0.95 or lower), within 3% above the low of an orderly base, watched for a breakdown next morning.",
+        "His stop: the high of the entry day. Breakdowns are skipped if earnings is tomorrow and flagged within about a week. The 2% drop, 2x volume and 3% rules are Swing Scout's numbers."],
+        states:"Filled = broke down today (SBD9 filled = 9M+ shares). Outlined = SBD9 on 5-9M shares, or bearish anticipation. Sorted by close minus open, biggest drop first."},
   DB:  {name:"Darvas box", short:"Breakout from a box near 52-week highs", how:[
         "Box top = a high that isn't exceeded for the next 3 days. Box bottom = a low that isn't undercut for 3 days.",
         "Box top within 10% of the 52-week high, and the box no taller than 25%."],
@@ -1209,9 +1236,11 @@ const BADGE_WHAT = {
   SNORT: "Oliver Kell's Bull Snort: an up day on at least double normal volume. It's his daily discovery scan for big buyers stepping in, not a buy signal on its own.",
   "KWARN:EXT": "Kell's warning that a stock is stretched too far above its 10 EMA. Not a sell by itself, but a poor spot to buy; it usually needs to rest first.",
   "KWARN:EXH": "Kell's Exhaustion Extension: a climactic, overextended run that often marks a short-term top. His signal to sell or trim into strength.",
-  "KWARN:WD": "Kell's Wedge Drop: after an extended run, the stock loses both its 10 and 20 EMA. It often marks the end of that intermediate trend and is a warning to exit or a possible short.",
+  "KSHORT:WD": "Kell's Wedge Drop: after an extended run, the stock loses both its 10 and 20 EMA. It often marks the end of that intermediate trend: the first short of his down cycle and a sign to exit longs.",
+  "KSHORT:ECD": "The down cycle's EMA Crossback: after the drop, the stock rallies back up into its falling 10 and 20 EMA on light volume. Kell treats the first one after a Wedge Drop as the better short.",
+  "KSHORT:BBD": "The down cycle's Base n' Break: the stock moves sideways under its falling 20 EMA, tightens, then breaks the base low, often the second leg down.",
   "KWARN:X200": "Kell's extreme-stretch warning: price is about 140% or more above its 200-day, a level where big runs have tended to top.",
-  "KWARN:L20": "The stock lost its 10 and 20 EMA without being extended first. Worth watching, but a weaker signal than a true Wedge Drop.",
+  "KWARN:L20": "The stock lost its 10 and 20 EMA without being extended first. Worth watching, but a weaker signal than a true Wedge Drop (which is listed with Kell's short setups).",
   RSNH: "The RS line compares a stock with the S&P 500 (SPY). A new high means it's beating the market more than at any point in the past year. When the RS line hits a new high before the price does, it's a classic sign of a future leader.",
   RSUP: "Catches stocks whose relative strength is improving quickly, often a future leader before it shows up on the new-high lists. Best when the chart is also building a base or breaking out.",
   DDS: "Shows stocks that held up while the market was falling. Stocks that refuse to go down on the market's bad days are often the next leaders when the market turns up.",
@@ -1219,6 +1248,7 @@ const BADGE_WHAT = {
   SB4: "Pradeep Bonde's (Stockbee) momentum burst: a range-expansion day (4%+ or $0.90+) out of an orderly base in a stock with momentum. These often start a 3–5 day burst of 8–20%. Only the setups that pass his quality checks are listed.",
   SBA: "Stockbee's anticipation setup: a momentum stock resting quietly in an orderly base. He says most big movers showed up in anticipation scans first.",
   SBW: "Stockbee's study list: stocks up 20% or more in a week. He studies these every day to learn how big moves start. It's not a buy list.",
+  SBS: "Pradeep Bonde's (Stockbee) short side: the mirror of his momentum burst. A range-expansion day down (4%+ or $0.90+) out of an orderly base, a big-volume gap down that ends a long run, or a quiet day right above a breakdown point. Like his longs, these are 3 to 5 day trades.",
   SB9: "Stockbee's 9 million volume breakout: a stock breaking out for the first or second time on 9 million+ shares, a sign of heavy institutional interest.",
   W2B: "Stan Weinstein's Stage Analysis (Secrets for Profiting in Bull and Bear Markets): stocks move through four stages around the 30-week moving average. His favorite buy is the moment a stock leaves a long Stage 1 base and breaks into Stage 2 on a surge of volume with improving relative strength.",
   W4B: "Weinstein's short sale: the mirror image of his buy. After a Stage 3 top, the stock breaks below support and the 30-week moving average rolls over into Stage 4, the declining stage, with weak relative strength. His second short entry comes later: the stock rallies back up to a falling 50-day or 200-day and fails there (S4FR), which gives a close stop just above that average.",
@@ -1241,7 +1271,7 @@ const EXTRA_INFO = {
     "RS rank (1–99), weighted 45%.",
     "How close price is to the setup's pivot, in ADRs, weighted 35%. Within 0 ADRs scores 100, 3+ ADRs away scores 0.",
     "Volatility tightening (5-day average range vs. 20-day), weighted 20%."],
-    states:"90+ bright green, 80–89 teal, 70–79 amber, 50–69 slate, under 50 red. On short lists it reads as \"how strong the stock is\", not \"how good the short is\". In the Kell Focus 12 column the box shows the Focus score instead."},
+    states:"90+ bright green, 80–89 teal, 70–79 amber, 50–69 slate, under 50 red. On short lists it reads as \"how strong the stock is\", not \"how good the short is\", so the Short setups tables list the lowest scores first. In the Kell Focus 12 column the box shows the Focus score instead."},
   "X:RS":{name:"RS rank", short:"1–99 vs. every liquid stock", what:"Relative strength rank, in the style of IBD's RS Rating: how the stock has performed against every other liquid stock over the past year, with the most weight on the last 3 months.", how:[
     "Return over the last 3 months weighted 40%, then 6, 9 and 12 months at 20% each.",
     "Ranked against all liquid stocks in the scan (1 = weakest, 99 = strongest).",
@@ -1269,12 +1299,14 @@ const EXTRA_INFO = {
     "RVol = today's volume ÷ the 50-day average.",
     "Ext 10 / Ext 50 = % above the 10 EMA and the 50-day (shown on short lists)."]},
 };
-const infoKey = (code, b) => (code === "KELL" || code === "KWARN") && b && b.phase ? `${code}:${b.phase}` : code;
+const infoKey = (code, b) => (code === "KELL" || code === "KWARN" || code === "KSHORT") && b && b.phase ? `${code}:${b.phase}` : code;
 function badgeLabel(code, b){
   if(code === "KELL") return {WP:"WP",EC:b.first?"EC1":"EC",BB:"B&amp;B",WB:"WB",BR:"B&amp;R"}[b.phase] || "KELL";
   if(code === "KWARN") return b.phase || "WARN";
+  if(code === "KSHORT") return {WD:"WD", ECD:b.first?"ECD1":"ECD", BBD:"BBD"}[b.phase] || "KS";
   if(code === "KFOCUS") return b.rank ? "KF" + b.rank : "KF";
   if(code === "SB4" && b.type === "$") return "SB$";
+  if(code === "SBS") return {"4%":"SBD4", "$":"SBD$", "9M":"SBD9", ANT:"SBDA"}[b.type] || "SBD";
   return code === "W2B" && b.gap && b.state !== "setup" ? "S2BO GAP" : {KRE:"RE", DDS:"HOLD", PSHORT:"PS", CWH:"CwH", W2B:"S2BO", W4B:b.type === "rally" ? "S4FR" : "S4BD"}[code] || (code === "HV" ? "HV" + (b.years || 1) : code === "PEG" && b.earnings === false ? "GAP" : code);
 }
 function badgeChip(code, b, ticker){
@@ -1286,20 +1318,22 @@ const TRADERS = [
   {id:"all", name:"All scans", list:true, codes:null, blurb:"Every scan side by side. Pick a trader on the left to focus."},
   {id:"wl", name:"Top Watchlist", list:true, codes:["WL"], blurb:"The 25 highest Setup scores across every long setup (shorts left out)."},
   {id:"rs", name:"Relative Strength", list:true, codes:["RSNH","RSUP","DDS","97C"], blurb:"Leaders and future leaders: RS line at new highs (best when it leads price), RS rank climbing fast, stocks that held up on the market's down days, and the 97 Club."},
-  {id:"short", name:"Short ideas", list:true, codes:["PSHORT","KWARN","W4B"], blurb:"Parabolic runs that are cracking, Weinstein Stage 4 breakdowns and failing rallies, plus Kell warning signs (Exhaustion, Extended, Wedge Drop). Check the Market tab, borrow availability and your risk before shorting."},
+  {id:"short", name:"Short setups", list:true, codes:["PSHORT","W4B","KSHORT","SBS"], blurb:"Short entries: Qullamaggie's Parabolic Short, Weinstein's Stage 4 breakdowns and failing rallies, Kell's down-cycle setups (Wedge Drop, EMA Crossback, Base n' Break) and Stockbee's breakdowns. Each table lists the weakest stocks first. Check the Market tab, borrow availability and short interest before shorting."},
+  {id:"warn", name:"Warnings", list:true, codes:["KWARN"], blurb:"Kell's warning signs on stocks in uptrends: Extended, Exhaustion Extension, 140%+ over the 200-day, and a lost 20 EMA. Signals to trim, tighten stops or avoid chasing, not short entries."},
   {id:"kq", name:"Qullamaggie", codes:["KQ","EP","PSHORT"], blurb:"Kristjan Kullamägi, using his universe ($10M+ a day, no market cap floor) with your $10 floor: breakouts from tight flags after big moves (top 7% momentum, 5%+ ADR), Episodic Pivots on big news or earnings gaps, and Parabolic Shorts. The Market tab shows his Nasdaq 10/20 breakout filter."},
   {id:"mm", name:"Minervini", codes:["MM","VCP","PP"], blurb:"Mark Minervini, aligned to his spec on his own 50/150/200-day averages and his universe ($12+, 100k+ shares a day, no market cap floor): the Trend Template (filled = the 200-day has risen 5 months, his main list), Volatility Contraction Patterns and Power Plays. Breakouts need above-average volume and stay listed 3 sessions while they hold within 5% of the pivot."},
   {id:"on", name:"O'Neil / IBD", codes:["ON","CWH","FB"], blurb:"William O'Neil, aligned to his spec on his 10-week line (50-day): CAN SLIM stock filter plus Cup with Handle and Flat Base patterns in RS 80+ stocks within 15% of their high ($15 Nasdaq / $20 NYSE, $10M+ a day, $1B+). Bases that also pass CAN SLIM are tagged and listed first. Market direction (Follow-Through Days, distribution) is on the Market tab."},
-  {id:"kell", name:"Oliver Kell", codes:["KFOCUS","KELL","KRE","KWARN","SNORT"], blurb:"Oliver Kell's Cycle of Price Action on his own 10/20 EMA and 50/200-day. Focus 12 is the short list to actually watch. Buy setups and warnings: $20+ (his \"very rarely under $20\"), $50M+ a day, 1M+ shares, above the 200-day and 20-week EMA; buy setups also need RS 85+. Bull Snort is his $20+ discovery scan. His QQQ checks are on the Market tab."},
-  {id:"sb", name:"Stockbee", codes:["SB4","SBA","SB9","SBW"], blurb:"Pradeep Bonde's momentum burst scans on his universe ($10+, no market cap floor, ETFs included). Momentum burst and 9M lists show only setups that pass his quality checks; Anticipation is for next-morning breakouts; the 20% weekly list is his study list."},
+  {id:"kell", name:"Oliver Kell", codes:["KFOCUS","KELL","KRE","KSHORT","KWARN","SNORT"], blurb:"Oliver Kell's Cycle of Price Action on his own 10/20 EMA and 50/200-day. Focus 12 is the short list to actually watch. Buy setups and warnings: $20+ (his \"very rarely under $20\"), $50M+ a day, 1M+ shares, above the 200-day and 20-week EMA; buy setups also need RS 85+. Short setups follow his down cycle (Wedge Drop, then an EMA Crossback and Base n' Break under the falling EMAs). Bull Snort is his $20+ discovery scan. His QQQ checks are on the Market tab."},
+  {id:"sb", name:"Stockbee", codes:["SB4","SBA","SB9","SBW","SBS"], blurb:"Pradeep Bonde's momentum burst scans on his universe ($10+, no market cap floor, ETFs included). Momentum burst and 9M lists show only setups that pass his quality checks; Anticipation is for next-morning breakouts; the 20% weekly list is his study list. SB Breakdowns are his short scans: 4% and $ breakdowns, big-volume gap downs and bearish anticipation."},
   {id:"wein", name:"Stan Weinstein", codes:["W2B","W4B"], blurb:"Stan Weinstein's Stage Analysis on his own 50/150/200-day averages, aligned to his spec: Stage 2A breakouts out of a Stage 1 base (longs), and Stage 4 breakdowns out of a Stage 3 top plus failing rallies back to a falling average (shorts), only in groups that fit. No market cap floor."},
   {id:"mom", name:"Momentum lists", codes:["TML","52W","HV","PEG"], blurb:"General leadership lists: liquid growth, new highs, record volume and Power Earnings Gaps."},
 ];
 /* My Scans: the user's own list of scan tables, saved on this device (light browser storage, like the column order) */
 TRADERS.push({id:"my", name:"My Scans", mine:true, get codes(){ return state.my; }, blurb:"Your own list of scan tables. Use Edit My Scans to add or remove tables. Saved on this device and browser."});
-const SHORT_CODES = ["PSHORT","KWARN","W4B"];
+const SHORT_CODES = ["PSHORT","KWARN","W4B","KSHORT","SBS"];
+const SHORT_SETUPS = ["PSHORT","W4B","KSHORT","SBS"];   /* tables that sort weakest first */
 TRADERS.forEach(t => { const f = FAMILIES.find(x => x.id === t.id); if(f) t.color = f.color; });
-TRADERS.forEach(t => Object.defineProperty(t, "color", {get: () => ({all:1, wl:1}[t.id] ? pal().neutral : t.id === "my" ? "var(--accent-primary)" : pal().fam[t.id] || pal().muted)}));
+TRADERS.forEach(t => Object.defineProperty(t, "color", {get: () => ({all:1, wl:1}[t.id] ? pal().neutral : t.id === "my" ? "var(--accent-primary)" : pal().fam[t.id === "warn" ? "short" : t.id] || pal().muted)}));
 const SECTOR_COLORS = new Proxy([], {get: (_, k) => k === "length" ? pal().sectors.length : pal().sectors[k]});
 const touch = window.matchMedia("(hover:none)").matches;
 const state = { data:null, status:null, view:"scans", trader:"all", scan:null, sort:"score", q:"", layout:"grid", mode:"board",
@@ -1399,8 +1433,8 @@ function badgeList(s, skip){
 }
 
 /* Table header badge: shows which badge puts a stock in this table. Outlined, since filled means a breakout on a stock. */
-const HEAD_LABEL = {KELL:"KELL", KWARN:"WARN", KFOCUS:"KF", HV:"HV", SB4:"SB4", W2B:"S2BO", PEG:"PEG", W4B:"S4"};
-const HEAD_INFO = {KELL:"KELL:WP", KWARN:"KWARN:EXT"};
+const HEAD_LABEL = {KELL:"KELL", KWARN:"WARN", KSHORT:"KS", SBS:"SBD", KFOCUS:"KF", HV:"HV", SB4:"SB4", W2B:"S2BO", PEG:"PEG", W4B:"S4"};
+const HEAD_INFO = {KELL:"KELL:WP", KWARN:"KWARN:EXT", KSHORT:"KSHORT:WD"};
 function headChip(code, name){
   if(code === "WL" || !BADGE_INFO[HEAD_INFO[code] || code]) return "";   /* Top Watchlist and Rising RS have no badge of their own */
   const label = HEAD_LABEL[code] || badgeLabel(code, {});
@@ -1468,11 +1502,14 @@ function detailParts(s){
     if(k.phase==="BB") line("KELL", k.state==="setup"?"Base, near the break":"Base n' Break", `${k.baseDays?k.baseDays+"-day base, ":""}high $${fmt(k.baseHigh)}, ${fmt(k.baseDepth,1)}% deep${k.state==="setup"?`, ${fmt(k.distPct)}% below the break`:`, broke out on ${fmt(k.rv,1)}x volume`}`); }
   if(b.KRE) line("KRE", "Reversal Extension", `reversal day after closing ${fmt(b.KRE.stretchAdr,1)} ADRs below the 10 EMA, low $${fmt(b.KRE.low)} at the ${esc(b.KRE.support||"support")} on ${fmt(b.KRE.rv,1)}x volume. Aggressive, counter-trend entry; first target the 20 EMA`);
   if(b.SNORT) line("SNORT", "Bull Snort", `+${fmt(b.SNORT.chg,1)}% on ${fmt(b.SNORT.rv,1)}x relative volume${b.SNORT.rv>=3?" (strong)":""}, closed ${b.SNORT.closePos}% up the day's range`);
+  if(b.KSHORT){ const k = b.KSHORT, mk = k.marketOk===false ? " · QQQ above its 20 EMA (market not leaning short)" : k.marketOk ? " · QQQ below its 20 EMA (Kell's caution market)" : "";
+    if(k.phase==="WD") line("KSHORT", "Wedge Drop", `first close below the 10 and 20 EMA after an extension, ${k.daysAgo ? k.daysAgo+"d ago" : "today"}${k.rv!=null?` on ${fmt(k.rv,1)}x volume`:""}. Short under $${fmt(k.trigger)}, stop over $${fmt(k.dropHigh)} or the 20 EMA ($${fmt(k.ema20)})${mk}`);
+    if(k.phase==="ECD") line("KSHORT", k.first?"Downside EMA Crossback (first)":"Downside EMA Crossback", `rallied into the falling 10/20 EMA ($${fmt(k.ema10)} / $${fmt(k.ema20)}) on ${fmt(k.pullbackVol)}x avg volume${k.first?`, the first test since a Wedge Drop ${k.wdDaysAgo}d ago`:""}. Short under $${fmt(k.trigger)}, stop over the 20 EMA${mk}`);
+    if(k.phase==="BBD") line("KSHORT", k.state==="setup"?"Base under the EMAs, near the break":"Downside Base n' Break", `${k.baseDays}-day base $${fmt(k.baseLow)}–$${fmt(k.baseHigh)} (${fmt(k.baseHeight,1)}% tall) capped by the 20 EMA${k.state==="setup"?`, ${fmt(k.distPct)}% above the low`:`, broke the low on ${fmt(k.rv,1)}x volume`}${mk}`); }
   if(b.KWARN){ const w = b.KWARN;
     if(w.phase==="EXH") line("KWARN", "Exhaustion Extension", `${fmt(w.extAdr,1)} ADRs above the 10 EMA after a +${fmt(w.run,0)}% month. Kell sell / trim signal`);
     if(w.phase==="EXT") line("KWARN", "Extended", `${fmt(w.extAdr,1)} ADRs (${fmt(w.ext10,1)}%) above the 10 EMA. Don't chase`);
     if(w.phase==="X200") line("KWARN", "140%+ over the 200-day", `${w.s200Pct}% above the 200-day, an extreme stretch`);
-    if(w.phase==="WD") line("KWARN", "Wedge Drop", `first close below the 10 and 20 EMA after an extension`);
     if(w.phase==="L20") line("KWARN", "Lost the 20 EMA", `first close below the 10 and 20 EMA (no extension first, weaker warning)`);
     if(w.s200Pct!=null && w.phase!=="X200" && (w.phase==="EXT"||w.phase==="EXH")) P.KWARN.body += `. ${w.s200Pct}% over the 200-day${w.ext10w!=null?`, ${w.ext10w}% over the 10-week EMA`:""}`; }
   if(b.KQ){ const q = b.KQ, fl = [];
@@ -1500,6 +1537,10 @@ function detailParts(s){
     line("SB4", x.type==="$"?"$ breakout":"4% breakout", `+${fmt(x.chg,1)}% ($${fmt(x.co)} over the open)${x.volVsPrior!=null?` on ${fmt(x.volVsPrior)}x yesterday's volume`:""}, closed ${x.closePos}% up the range, out of a ${x.baseDays}-day base ${fmt(x.baseDepth,1)}% deep, breakout #${x.nth} of the trend (TI65 ${fmt(x.ti)})${fl.length?". "+fl.join("; "):""}`); }
   if(b.SBA) line("SBA", "Anticipation", `quiet day (${sign(b.SBA.chg)}) in a ${b.SBA.baseDays}-day base ${fmt(b.SBA.baseDepth,1)}% deep, range high $${fmt(b.SBA.pivot)} (${sign(b.SBA.distPct)}), next breakout would be #${b.SBA.nth}${b.SBA.erSoon?". Earnings within a week":""}`);
   if(b.SBW) line("SBW", "20% weekly (study)", b.SBW.type==="$20" ? `+$${fmt(b.SBW.weekDollar)} in 5 days (${sign(b.SBW.weekChg)})` : `+${fmt(b.SBW.weekChg,1)}% in 5 days`);
+  if(b.SBS){ const x = b.SBS, er = x.erSoon ? " · earnings within a week" : "", tr = x.trend==="top" ? "momentum stock breaking from the top (TI65 " + fmt(x.ti,2) + ")" : "weak stock (TI65 " + fmt(x.ti,2) + ")";
+    if(x.type==="9M") line("SBS", "Gap down on volume", `${fmt(x.volM,1)}M shares, gapped ${fmt(x.gapPct,1)}% and closed ${sign(x.chg)} after a rally ${x.rallyPct}% over the 126-day average${er}`);
+    else if(x.type==="ANT") line("SBS", "Bearish anticipation", `quiet day (${sign(x.chg)}) in a ${x.baseDays}-day base, ${fmt(x.distPct)}% above its low $${fmt(x.pivot)} · ${tr}${er}`);
+    else line("SBS", x.type==="$"?"$ breakdown":"4% breakdown", `${sign(x.chg)} ($${fmt(Math.abs(x.co))} under the open) on ${fmt(x.volM,1)}M shares, closed ${x.closePos}% up the range, out of a ${x.baseDays}-day base (${fmt(x.baseSize,1)}%) · ${tr} · stop over $${fmt(x.stop)}${er}`); }
   if(b.SB9) line("SB9", "9M breakout", `${fmt(b.SB9.volM,1)}M shares, ${sign(b.SB9.chg)}, 9M breakout #${b.SB9.nth} in 3 months`);
   if(b["97C"]) line("97C", "97 Club", `percentile week ${b["97C"].p1w} / month ${b["97C"].p1m}`);
   if(b["52W"]) line("52W", "52-week high", `$${fmt(b["52W"].high)} set ${b["52W"].daysAgo?b["52W"].daysAgo+"d ago":"today"}`);
@@ -1615,7 +1656,8 @@ function entryList(){
   const out = [];
   FAMILIES.forEach(f => f.codes.forEach(code => {
     const keys = code === "KELL" ? ["WP","WB","BB","BR","EC"].map(p => [`KELL:${p}`, {phase:p, state:"hit"}])
-               : code === "KWARN" ? ["EXT","EXH","X200","WD","L20"].map(p => [`KWARN:${p}`, {phase:p, state:"hit"}])
+               : code === "KWARN" ? ["EXT","EXH","X200","L20"].map(p => [`KWARN:${p}`, {phase:p, state:"hit"}])
+               : code === "KSHORT" ? ["WD","ECD","BBD"].map(p => [`KSHORT:${p}`, {phase:p, state:"hit"}])
                : [[code, {state:"hit"}]];
     keys.forEach(([key, b]) => out.push({key, code, b, f, info: BADGE_INFO[key], what: BADGE_WHAT[key]}));
   }));
@@ -1736,19 +1778,19 @@ const TRADER_HELP = [
    mkt:"Market Pulse: rally attempts, follow-through days and distribution days for each index.",
    ours:"Base shapes (how deep a cup is, where its handle sits) are turned into numbers. EPS and sales growth come from Yahoo, not IBD's data, and RS rank is Swing Scout's version of IBD's rating.",
    cant:"Quarter-by-quarter earnings acceleration, institutional buying, and the \"N\" in CAN SLIM (new products, management or highs)."},
-  {id:"kell", codes:["KFOCUS","KELL","KRE","KWARN","SNORT"],
-   approach:"Trades his Cycle of Price Action: the Reversal Extension at a low, then the Wedge Pop, EMA Crossback and Base n' Break on the way up, and the Exhaustion Extension and Wedge Drop at the top. He buys early in the cycle and sells into extension.",
+  {id:"kell", codes:["KFOCUS","KELL","KRE","KSHORT","KWARN","SNORT"],
+   approach:"Trades his Cycle of Price Action: the Reversal Extension at a low, then the Wedge Pop, EMA Crossback and Base n' Break on the way up, and the Exhaustion Extension at the top. The down cycle mirrors it: Wedge Drop, then an EMA Crossback and Base n' Break on the way down. He buys early in the up cycle, sells into extension, and shorts the down cycle.",
    avgs:"10 and 20-day EMA, 50 and 200-day SMA, and the 10 and 20-week EMA.",
-   uni:"Buy setups and warnings: $20+, $50M+ a day, 1M+ shares a day, $1B+ market cap; buy setups also need RS 85+. Bull Snort: $20+ and 500,000+ shares a day.",
-   mkt:"His QQQ checks against its 10-day and 50-day averages.",
-   ours:"Distances such as how stretched a stock is or how close it is to the EMAs are measured in ADRs, and the Focus 12 ranking is Swing Scout's.",
+   uni:"Buy setups, short setups and warnings: $20+, $50M+ a day, 1M+ shares a day, $1B+ market cap; buy setups also need RS 85+ (short setups have no RS rule). Bull Snort: $20+ and 500,000+ shares a day.",
+   mkt:"His QQQ checks against its 10-day and 50-day averages. Short setups are tagged with whether QQQ is below its 20 EMA, his caution market.",
+   ours:"Distances such as how stretched a stock is or how close it is to the EMAs are measured in ADRs, and the Focus 12 ranking is Swing Scout's. He names the down cycle but gives no rules for it, so the downside EMA Crossback and Base n' Break are his long rules turned upside down, plus a one-signal-per-rally rule.",
    cant:"His intraday entries and his read of which groups are leading."},
-  {id:"sb", codes:["SB4","SBA","SB9","SBW"],
-   approach:"Hunts momentum bursts: a stock breaks out 4% or more from a quiet, orderly base and tends to run for 3 to 5 days. He trades many small positions and takes profits quickly.",
+  {id:"sb", codes:["SB4","SBA","SB9","SBW","SBS"],
+   approach:"Hunts momentum bursts: a stock breaks out 4% or more from a quiet, orderly base and tends to run for 3 to 5 days. He trades many small positions and takes profits quickly. His short side is the mirror image: 4% breakdowns, big-volume gap downs and bearish anticipation.",
    avgs:"No moving averages: Trend Intensity (TI65) plus price and volume.",
    uni:"$10+ (your floor; he has none), 100,000+ shares today or on each of the last 3 days. No market cap or dollar volume floor, and ETFs are included. Breakout lists are sorted by close minus open, biggest first.",
    mkt:"",
-   ours:"\"Orderly base\" and \"close near the high\" are turned into numbers.",
+   ours:"\"Orderly base\" and \"close near the high\" are turned into numbers. On the short side, a $ breakdown must also be down 2%+, a gap down needs twice normal volume, and bearish anticipation must sit within 3% of the base low.",
    cant:"His intraday anticipation entries and his market breadth readings."},
   {id:"wein", codes:["W2B","W4B"],
    approach:"Stage Analysis: buy in Stage 2 as a stock breaks out of a Stage 1 base above its 30-week average, short in Stage 4 as it breaks down from a Stage 3 top or when a rally back to a falling average fails, and only when the stock's group agrees. Every stock on the page shows its stage.",
@@ -2008,7 +2050,11 @@ function renderSide(){
   $("#subpills").classList.toggle("mine", !!t.mine);
   $("#subpills").innerHTML = myEdit + (codes.length > 1 && t.codes ? [`<span class="chip ${!state.scan?"on":""}" data-scan="">All ${esc(t.name)}</span>`, ...codes.map(c => `<span class="chip ${state.scan===c?"on":""}" data-scan="${esc(c)}">${esc(scanMeta(c).name)} <b>${scanRows(c).length}</b></span>`)].join("") : "");
 }
-function colRows(c){ return c.code === "KFOCUS" ? sortRows(c.rows).sort((a,b) => a.badges.KFOCUS.rank - b.badges.KFOCUS.rank) : sortRows(c.rows); }
+function colRows(c){
+  if(c.code === "KFOCUS") return sortRows(c.rows).sort((a,b) => a.badges.KFOCUS.rank - b.badges.KFOCUS.rank);
+  const rows = sortRows(c.rows);
+  return SHORT_SETUPS.includes(c.code) && state.sort === "score" ? rows.reverse() : rows;   // shorts: weakest first
+}
 /* Badge picker: every badge with a scan on this date, grouped like the Badge key */
 const pickCodes = () => { const have = new Set((state.data ? state.data.scans : []).map(x => x.code)); return BADGE_ORDER.filter(k => have.has(k)); };
 function headLabel(code){ return HEAD_LABEL[code] || badgeLabel(code, {}); }
@@ -2022,7 +2068,7 @@ function renderBadgePanel(){
     `<div class="fend"><button class="iconbtn" data-bclear>Clear picks</button><button class="iconbtn" data-bdone>Done</button><span class="sub">${on.size ? `${on.size} picked` : "Nothing picked: all stocks show"}</span></div>`;
 }
 /* My Scans editor: every scan once, grouped by trader, then the lists */
-const MY_GROUPS = ["kq","mm","on","kell","sb","wein","mom","rs","short","wl"];
+const MY_GROUPS = ["kq","mm","on","kell","sb","wein","mom","rs","short","warn","wl"];
 function renderMyPanel(){
   const have = new Set(["WL", ...state.data.scans.map(x => x.code)]), seen = new Set(), on = new Set(state.my);
   const groups = MY_GROUPS.map(id => { const t = TRADERS.find(x => x.id === id); const cs = (t.codes || []).filter(c => have.has(c) && !seen.has(c)); cs.forEach(c => seen.add(c)); return [t, cs]; })
@@ -2103,7 +2149,8 @@ function tableRows(cols){
   let rows = [...seen.values()];
   const ts = state.tsort, col = ts && TCOLS.find(x => x.k === ts.k);
   if(col){ rows.sort((a,b) => { const x = col.sort(a), y = col.sort(b); const r = col.str ? String(x).localeCompare(String(y)) : x - y; return ts.dir * r; }); }
-  else { const key = sorters[state.sort]; rows.sort((a,b) => key(a)-key(b)); }
+  else { const key = sorters[state.sort]; rows.sort((a,b) => key(a)-key(b));
+    if(state.sort === "score" && (state.trader === "short" || SHORT_SETUPS.includes(state.scan))) rows.reverse(); }
   if(state.scan === "KFOCUS" && !col) rows.sort((a,b) => a.badges.KFOCUS.rank - b.badges.KFOCUS.rank);
   return rows;
 }
