@@ -716,7 +716,7 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
         <div class="psect">
           <h4>On the Scans tab</h4>
           <dl>
-            <dt>Left side: which scans</dt><dd>Three sections: <b>Overview</b>, <b>By trader</b> and <b>Custom</b>. Click a section's heading to hide or show it (on a computer). They hold All scans, Top Watchlist, Relative Strength, Short setups, Warnings, each trader, Momentum lists, and <b>My Scans</b>, your own picked list of tables (use <b>Edit My Scans</b>).</dd>
+            <dt>Left side: which scans</dt><dd>Three sections: <b>Overview</b>, <b>By trader</b> and <b>Custom</b>. Click a section's heading to hide or show it (on a computer). They hold All scans, Top Watchlist, Relative Strength, Momentum lists, Short setups, Warnings, each trader, and <b>My Scans</b>, your own picked list of tables (use <b>Edit My Scans</b>).</dd>
             <dt>Custom boards</dt><dd>Click <b>+ New board</b> under Custom to make your own named list of stocks by badge, down to the phase: for example only <b>Wedge Pops</b>, or Wedge Pop and EMA Crossback. <b>Any</b> shows stocks with at least one picked badge, <b>All</b> only stocks with every one (like MM and Wedge Pop). Each stock still shows all its badges. Rename, change or delete a board with <b>✎ Edit board</b>. Boards are saved on this device and browser.</dd>
             <dt>Board or Table</dt><dd><b>Board</b> shows one card per scan. <b>Table</b> shows one row per stock with extra numbers to sort on. On the board, <b>Columns: grid</b> wraps the cards and <b>side by side</b> scrolls them sideways (use &#9664; &#9654; or the arrow keys).</dd>
             <dt>Category chips</dt><dd><b>All badges, Momentum, Bases &amp; Patterns, RS &amp; Leadership, Short / Risk</b> choose which tables show.</dd>
@@ -1335,6 +1335,7 @@ const TRADERS = [
   {id:"all", name:"All scans", list:true, codes:null, blurb:"Every scan side by side. Pick a trader on the left to focus."},
   {id:"wl", name:"Top Watchlist", list:true, codes:["WL"], blurb:"The 25 highest Setup scores across every long setup (shorts left out)."},
   {id:"rs", name:"Relative Strength", list:true, codes:["RSNH","RSUP","DDS","97C"], blurb:"Leaders and future leaders: RS line at new highs (best when it leads price), RS rank climbing fast, stocks that held up on the market's down days, and the 97 Club."},
+  {id:"mom", name:"Momentum lists", list:true, codes:["TML","52W","HV","PEG"], blurb:"General leadership lists: liquid growth, new highs, record volume and Power Earnings Gaps."},
   {id:"short", name:"Short setups", list:true, codes:["PSHORT","W4B","KSHORT","SBS"], blurb:"Short entries: Qullamaggie's Parabolic Short, Weinstein's Stage 4 breakdowns and failing rallies, Kell's down-cycle setups (Wedge Drop, EMA Crossback, Base n' Break) and Stockbee's breakdowns. Each table lists the weakest stocks first. Check the Market tab, borrow availability and short interest before shorting."},
   {id:"warn", name:"Warnings", list:true, codes:["KWARN"], blurb:"Kell's warning signs on stocks in uptrends: Extended, Exhaustion Extension, 140%+ over the 200-day, and a lost 20 EMA. Signals to trim, tighten stops or avoid chasing, not short entries."},
   {id:"kq", name:"Qullamaggie", codes:["KQ","EP","PSHORT"], blurb:"Kristjan Kullamägi, using his universe ($10M+ a day, no market cap floor) with your $10 floor: breakouts from tight flags after big moves (top 7% momentum, 5%+ ADR), Episodic Pivots on big news or earnings gaps, and Parabolic Shorts. The Market tab shows his Nasdaq 10/20 breakout filter."},
@@ -1343,7 +1344,6 @@ const TRADERS = [
   {id:"kell", name:"Oliver Kell", codes:["KFOCUS","KELL","KRE","KSHORT","KWARN","SNORT"], blurb:"Oliver Kell's Cycle of Price Action on his own 10/20 EMA and 50/200-day. Focus 12 is the short list to actually watch. Buy setups and warnings: $20+ (his \"very rarely under $20\"), $50M+ a day, 1M+ shares, above the 200-day and 20-week EMA; buy setups also need RS 85+. Short setups follow his down cycle (Wedge Drop, then an EMA Crossback and Base n' Break under the falling EMAs). Bull Snort is his $20+ discovery scan. His QQQ checks are on the Market tab."},
   {id:"sb", name:"Stockbee", codes:["SB4","SBA","SB9","SBW","SBS"], blurb:"Pradeep Bonde's momentum burst scans on his universe ($10+, no market cap floor, ETFs included). Momentum burst and 9M lists show only setups that pass his quality checks; Anticipation is for next-morning breakouts; the 20% weekly list is his study list. SB Breakdowns are his short scans: 4% and $ breakdowns, big-volume gap downs and bearish anticipation."},
   {id:"wein", name:"Stan Weinstein", codes:["W2B","W4B"], blurb:"Stan Weinstein's Stage Analysis on his own 50/150/200-day averages, aligned to his spec: Stage 2A breakouts out of a Stage 1 base (longs), and Stage 4 breakdowns out of a Stage 3 top plus failing rallies back to a falling average (shorts), only in groups that fit. No market cap floor."},
-  {id:"mom", name:"Momentum lists", codes:["TML","52W","HV","PEG"], blurb:"General leadership lists: liquid growth, new highs, record volume and Power Earnings Gaps."},
 ];
 /* My Scans: the user's own list of scan tables, saved on this device (light browser storage, like the column order) */
 TRADERS.push({id:"my", name:"My Scans", mine:true, get codes(){ return state.my; }, blurb:"Your own list of scan tables. Use Edit My Scans to add or remove tables. Saved on this device and browser."});
@@ -2525,7 +2525,7 @@ $("#side").addEventListener("click", e => {
   if(!e.target.closest("[data-newboard]")) return;
   const id = Date.now().toString(36); let n = state.boards.length + 1;
   while(state.boards.some(b => b.name === "Board " + n)) n++;
-  state.boards.push({id, name:"Board " + n, keys:[], all:false});
+  state.boards.push({id, name:"Board " + n, keys:[], all:true});
   saveBoards(); syncBoardTraders(); state.brdOpen = true; pickTrader("b:" + id);
   setTimeout(() => { const x = $("#brdName"); if(x){ x.focus(); x.select(); } }, 60);
 });
